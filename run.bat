@@ -21,6 +21,7 @@ if not exist .venv\Scripts\python.exe (
 if errorlevel 1 goto pipfailed
 if /i "%~1"=="update" goto updated
 echo Wimm: http://127.0.0.1:8000   (stop with Ctrl+C)
+echo Information, not advice. No warranty; you use it at your own risk: see DISCLAIMER.md.
 start "" http://127.0.0.1:8000
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --log-level warning
 goto :eof

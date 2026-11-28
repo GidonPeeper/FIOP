@@ -165,6 +165,14 @@ Want to add a broker or fix a step? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Keeping the app right over the years (UK tax year, country pages, broker
 steps, dependencies, releases): [MAINTAINING.md](MAINTAINING.md).
 
+## Your responsibility
+
+Wimm gives information, not advice. Nothing in it is financial, investment or
+tax advice, or a recommendation to buy or sell. Figures can be wrong: check
+them against your broker, bank and tax authority before you rely on them.
+The software comes with no warranty, and you use it at your own risk. The
+full text is in [DISCLAIMER.md](DISCLAIMER.md); by using Wimm you accept it.
+
 ## License
 
 [AGPL-3.0](LICENSE). You can use, change and run it for free, for

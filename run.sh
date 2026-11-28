@@ -125,6 +125,7 @@ if .venv/bin/python -c "import socket,sys; s=socket.socket(); s.settimeout(1); s
   exit 1
 fi
 echo "Wimm: $URL   (stop with Ctrl+C)"
+echo "Information, not advice. No warranty; you use it at your own risk: see DISCLAIMER.md."
 if [ "$HOST" != "127.0.0.1" ] && [ "$HOST" != "localhost" ]; then
   # The address other devices use: this computer's address on the local network.
   # (Connecting a UDP socket sends nothing; it only picks the network card.)

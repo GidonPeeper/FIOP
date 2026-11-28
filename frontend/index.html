@@ -180,6 +180,7 @@
     .rules-old::before{ content:"!"; flex:0 0 20px; height:20px; border-radius:50%; background:var(--amber); color:var(--bg); display:grid; place-items:center; font-size:var(--fs-xs); font-weight:800; }
     .app-foot{ display:flex; flex-wrap:wrap; gap:4px 14px; justify-content:center; align-items:center; font-size:var(--fs-xs); color:var(--muted); padding:18px 0 4px; }
     .app-foot a{ display:inline-flex; align-items:center; min-height:44px; padding:0 4px; font-weight:600; }
+    .app-foot .foot-terms{ flex-basis:100%; text-align:center; padding-bottom:6px; }
     .linkbtn{ background:none; border:0; padding:0; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
     .note{ font-size:var(--fs-xs); color:var(--faint); margin-top:12px; line-height:1.5; }
 
@@ -624,6 +625,7 @@
           <li><span class="n">3</span><span><b>Come back here</b>The examples disappear and your own numbers show.</span></li>
         </ol>
         <div class="w-country" id="w-country" hidden></div>
+        <p>This app gives information, not advice, and you use it at your own risk. <a href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Read the terms ↗</a></p>
         <div class="w-acts">
           <a class="btn primary" href="/settings#add-account">Add your first account</a>
           <button class="btn ghost" type="button" onclick="hideWelcome(true)">Look around</button>
@@ -974,7 +976,9 @@
     </section>
     <footer class="app-foot" aria-label="About this app"><span id="app-ver">Where is my money</span>
       <a href="/settings#checkup">Check-up</a>
-      <a class="help-link" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help ↗</a></footer>
+      <a class="help-link" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Terms ↗</a>
+      <a class="help-link" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help ↗</a>
+      <span class="foot-terms">Information, not advice. Figures can be wrong: check them with your broker and tax authority. No warranty; you use this app at your own risk.</span></footer>
   </div>
 
   <!-- detail sheet -->

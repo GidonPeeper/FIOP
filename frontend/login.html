@@ -32,6 +32,7 @@
     img.logo { width:64px; height:64px; border-radius:16px; margin-bottom:12px; }
     h1 { font-size:20px; margin:0 0 4px; letter-spacing:-.02em; }
     p.sub { color:var(--muted); font-size:14px; margin:0 0 20px; }
+    p.terms { color:var(--muted); font-size:12px; text-align:center; margin:14px 0 0; }
     label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
     input { width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
       border-radius:10px; padding:0 14px; min-height:48px; font:inherit; font-size:16px; margin-bottom:14px; transition:border-color .15s, box-shadow .15s; }
@@ -60,6 +61,7 @@
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required />
     <button type="submit">Sign in</button>
+    <p class="terms">Information, not advice. No warranty; you use this app at your own risk.</p>
   </form>
   <script>
     const e = new URLSearchParams(location.search).get("e");
