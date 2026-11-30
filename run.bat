@@ -1,5 +1,5 @@
 @echo off
-rem Start Wimm on this computer and open it in your browser.
+rem Start Fiop on this computer and open it in your browser.
 rem Reachable from this computer only: http://127.0.0.1:8000
 rem   run.bat           start it
 rem   run.bat update    get the newest version (your data folder is never touched)
@@ -20,7 +20,7 @@ if not exist .venv\Scripts\python.exe (
 .venv\Scripts\python -m pip install -q --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto pipfailed
 if /i "%~1"=="update" goto updated
-echo Wimm: http://127.0.0.1:8000   (stop with Ctrl+C)
+echo Fiop: http://127.0.0.1:8000   (stop with Ctrl+C)
 echo Information, not advice. No warranty; you use it at your own risk: see DISCLAIMER.md.
 start "" http://127.0.0.1:8000
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --log-level warning
@@ -52,20 +52,20 @@ if not "%BEFORE%"=="%AFTER%" echo Updated from version %BEFORE% to %AFTER%.
 goto setup
 
 :updated
-echo Done. If Wimm is running, close its window and start run.bat again.
+echo Done. If Fiop is running, close its window and start run.bat again.
 exit /b 0
 
 :nogit
 echo Cannot update: the git program is not installed on this computer.
 echo Install it from https://git-scm.com/downloads and run "run.bat update" again,
-echo or download the newest version from https://github.com/GidonPeeper/Where-is-my-money
+echo or download the newest version from https://github.com/GidonPeeper/fiop
 echo and copy your data folder, and .env if you have one, into the new folder.
 pause
 exit /b 1
 
 :norepo
 echo Cannot update: this folder was not downloaded with git, it has no .git folder.
-echo Download the newest version from https://github.com/GidonPeeper/Where-is-my-money
+echo Download the newest version from https://github.com/GidonPeeper/fiop
 echo and copy your data folder, and .env if you have one, into the new folder.
 pause
 exit /b 1

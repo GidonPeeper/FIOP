@@ -1,6 +1,6 @@
-# Set up Wimm
+# Set up Fiop
 
-Wimm runs on your own computer. Your data stays in one folder on
+Fiop runs on your own computer. Your data stays in one folder on
 that computer and is sent nowhere. The app only reads your accounts: it can
 never trade or move money.
 
@@ -12,8 +12,8 @@ You need [Python 3.10 or newer](https://www.python.org/downloads/) and
 **Mac or Linux**, in Terminal:
 
 ```bash
-git clone https://github.com/GidonPeeper/Where-is-my-money.git
-cd Where-is-my-money
+git clone https://github.com/GidonPeeper/fiop.git
+cd fiop
 ./run.sh
 ```
 

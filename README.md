@@ -1,4 +1,4 @@
-# 📈 Where is my money (Wimm)
+# 📈 Fiop: finances in one place
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-blue)
@@ -28,8 +28,8 @@ All screenshots show the example data the app starts with.
 You need [Python 3.10+](https://www.python.org/downloads/) and Git.
 
 ```bash
-git clone https://github.com/GidonPeeper/Where-is-my-money.git
-cd Where-is-my-money
+git clone https://github.com/GidonPeeper/fiop.git
+cd fiop
 ./run.sh            # Windows: double-click run.bat
 ```
 
@@ -100,7 +100,7 @@ export file is the official route and stays the default.
 
 ## Ask Claude
 
-Wimm is an MCP server, so Claude can answer questions from your own
+Fiop is an MCP server, so Claude can answer questions from your own
 numbers: performance, holdings, dividends, net worth, risk and tax figures.
 Claude gets twelve read-only tools and nothing else, among them the price of
 any share and the tax overview for your country.
@@ -167,11 +167,11 @@ steps, dependencies, releases): [MAINTAINING.md](MAINTAINING.md).
 
 ## Your responsibility
 
-Wimm gives information, not advice. Nothing in it is financial, investment or
+Fiop gives information, not advice. Nothing in it is financial, investment or
 tax advice, or a recommendation to buy or sell. Figures can be wrong: check
 them against your broker, bank and tax authority before you rely on them.
 The software comes with no warranty, and you use it at your own risk. The
-full text is in [DISCLAIMER.md](DISCLAIMER.md); by using Wimm you accept it.
+full text is in [DISCLAIMER.md](DISCLAIMER.md); by using Fiop you accept it.
 
 ## License
 

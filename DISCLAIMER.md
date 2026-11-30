@@ -1,6 +1,6 @@
 # Disclaimer
 
-**In short:** Wimm is a free tool that shows you your own numbers. It gives
+**In short:** Fiop is a free tool that shows you your own numbers. It gives
 information, not advice. It can be wrong. You use it at your own risk.
 
 By using the software you accept everything on this page. If you do not
@@ -62,7 +62,7 @@ You alone are responsible for:
 
 ## 5. Other companies
 
-Wimm is an independent project. It is not connected to, approved by or
+Fiop is an independent project. It is not connected to, approved by or
 sponsored by any broker, bank, data provider or AI company it mentions.
 Their names and marks belong to them.
 

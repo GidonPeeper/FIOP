@@ -1,6 +1,6 @@
 # Ask Claude about your portfolio
 
-Wimm is an **MCP server** (Model Context Protocol). Connect it to
+Fiop is an **MCP server** (Model Context Protocol). Connect it to
 Claude and ask questions about your money in plain language. Claude looks up
 the answer in your own dashboard data.
 

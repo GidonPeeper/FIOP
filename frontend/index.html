@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Where is my money</title>
+  <title>Fiop</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Wimm" />
+  <meta name="apple-mobile-web-app-title" content="Fiop" />
   <meta name="theme-color" content="#0a0d10" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <!-- Neither blocks the first paint: Chart.js is deferred, the font swaps in.
@@ -547,7 +547,7 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="brand"><h1>Where is my money <span id="demo-pill" class="pill amber" hidden>Example data</span></h1><div id="live" class="live"></div></div>
+      <div class="brand"><h1>Fiop <span id="demo-pill" class="pill amber" hidden>Example data</span></h1><div id="live" class="live"></div></div>
       <!-- ---- lookup ---- the price of any share: search (a combobox; on phones it opens full width) -->
       <div class="lk-search" id="lk-search">
         <div class="lk-scrim" onclick="lkCloseSearch(true)"></div>
@@ -597,7 +597,7 @@
             <button type="button" role="menuitem" id="m-theme" onclick="closeMenu(true);toggleTheme()"><span class="m-ico" aria-hidden="true"></span><span>Dark theme</span></button>
             <a role="menuitem" id="m-settings" href="/settings"><span class="m-ico" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
             <button type="button" role="menuitem" onclick="closeMenu(true);refreshAll()"><span class="m-ico" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg></span>Refresh</button>
-            <a role="menuitem" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener" class="help-link"><span class="m-ico" aria-hidden="true">?</span>Help</a>
+            <a role="menuitem" href="https://github.com/GidonPeeper/fiop/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener" class="help-link"><span class="m-ico" aria-hidden="true">?</span>Help</a>
           </div>
         </div>
       </div>
@@ -616,7 +616,7 @@
     <section id="page-overview" class="page active" aria-label="Overview">
       <div class="card welcome" id="welcome" hidden>
         <span class="pill amber">Example data</span>
-        <h2>Welcome to Where is my money</h2>
+        <h2>Welcome to Fiop</h2>
         <p class="big">All your investments in one place, with live prices: what you have, how it is doing and what it pays you.</p>
         <p>The numbers below are examples, so you can look around first.</p>
         <ol class="w-steps">
@@ -625,7 +625,7 @@
           <li><span class="n">3</span><span><b>Come back here</b>The examples disappear and your own numbers show.</span></li>
         </ol>
         <div class="w-country" id="w-country" hidden></div>
-        <p>This app gives information, not advice, and you use it at your own risk. <a href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Read the terms ↗</a></p>
+        <p>This app gives information, not advice, and you use it at your own risk. <a href="https://github.com/GidonPeeper/fiop/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Read the terms ↗</a></p>
         <div class="w-acts">
           <a class="btn primary" href="/settings#add-account">Add your first account</a>
           <button class="btn ghost" type="button" onclick="hideWelcome(true)">Look around</button>
@@ -974,10 +974,10 @@
         </div>
       </div>
     </section>
-    <footer class="app-foot" aria-label="About this app"><span id="app-ver">Where is my money</span>
+    <footer class="app-foot" aria-label="About this app"><span id="app-ver">Fiop</span>
       <a href="/settings#checkup">Check-up</a>
-      <a class="help-link" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Terms ↗</a>
-      <a class="help-link" href="https://github.com/GidonPeeper/Where-is-my-money/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help ↗</a>
+      <a class="help-link" href="https://github.com/GidonPeeper/fiop/blob/main/DISCLAIMER.md" target="_blank" rel="noopener">Terms ↗</a>
+      <a class="help-link" href="https://github.com/GidonPeeper/fiop/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help ↗</a>
       <span class="foot-terms">Information, not advice. Figures can be wrong: check them with your broker and tax authority. No warranty; you use this app at your own risk.</span></footer>
   </div>
 
@@ -2475,7 +2475,7 @@
         if(n) $("m-settings").setAttribute("aria-label",`Settings: ${say}`); else $("m-settings").removeAttribute("aria-label");
         $("hdr-more").setAttribute("aria-label","More: currency, theme, settings, refresh"+(n?`. ${say}`:""));
         if(c.help) document.querySelectorAll(".help-link").forEach(a=>{ a.href=c.help; });
-        const v=c.version; if(v&&v.short) $("app-ver").textContent=`Where is my money · version ${v.short}${v.date?" of "+dateGB(v.date):""}`;
+        const v=c.version; if(v&&v.short) $("app-ver").textContent=`Fiop · version ${v.short}${v.date?" of "+dateGB(v.date):""}`;
       }).catch(()=>{});
     }
     async function refreshLive(){

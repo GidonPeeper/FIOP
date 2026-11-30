@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start Wimm on this computer and open it in your browser.
+# Start Fiop on this computer and open it in your browser.
 #   ./run.sh                 http://127.0.0.1:8000, reachable from this computer only
 #   PORT=9000 ./run.sh       another port
 #   HOST=0.0.0.0 ./run.sh    also reachable from your phone on the same Wi-Fi
@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
-REPO_PAGE="https://github.com/GidonPeeper/Where-is-my-money"
+REPO_PAGE="https://github.com/GidonPeeper/fiop"
 
 if [ "$1" = "update" ]; then
   # git only changes the app's own files; data/ and .env are yours and stay as they are.
@@ -88,14 +88,14 @@ if [ "$WANT" != "$(cat .venv/.requirements 2>/dev/null)" ]; then
 fi
 
 if [ "$1" = "update" ]; then
-  echo "Done. If Wimm is running, stop it (Ctrl+C in its window) and start it again: ./run.sh"
+  echo "Done. If Fiop is running, stop it (Ctrl+C in its window) and start it again: ./run.sh"
   exit 0
 fi
 
 if [ "$1" = "claude" ]; then
   DIR="$(pwd)"
   cat <<TEXT
-Connect Claude to Wimm (read-only; details in MCP.md).
+Connect Claude to Fiop (read-only; details in MCP.md).
 
 Claude Code: run this once.
 
@@ -117,14 +117,14 @@ TEXT
 fi
 
 URL="http://127.0.0.1:$PORT"
-# Something already answers on this port (often Wimm itself, started
+# Something already answers on this port (often Fiop itself, started
 # earlier): say so plainly instead of failing with a Python error.
 if .venv/bin/python -c "import socket,sys; s=socket.socket(); s.settimeout(1); sys.exit(s.connect_ex(('127.0.0.1', int(sys.argv[1]))) != 0)" "$PORT" 2>/dev/null; then
-  echo "Port $PORT is already in use. Wimm may already be running: open $URL"
+  echo "Port $PORT is already in use. Fiop may already be running: open $URL"
   echo "Or start this copy on another port:  PORT=$((PORT + 1)) ./run.sh"
   exit 1
 fi
-echo "Wimm: $URL   (stop with Ctrl+C)"
+echo "Fiop: $URL   (stop with Ctrl+C)"
 echo "Information, not advice. No warranty; you use it at your own risk: see DISCLAIMER.md."
 if [ "$HOST" != "127.0.0.1" ] && [ "$HOST" != "localhost" ]; then
   # The address other devices use: this computer's address on the local network.

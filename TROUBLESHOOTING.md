@@ -17,7 +17,7 @@ what to do.
 - **You see:** "This site can't be reached" at http://127.0.0.1:8000.
 - **Why:** the app is not running, or not yet. The first start takes about a minute.
 - **Do:** look at the window where you started it. If it says
-  `Wimm: http://127.0.0.1:8000`, wait a moment and reload. If the
+  `Fiop: http://127.0.0.1:8000`, wait a moment and reload. If the
   window is closed, start it again with `./run.sh` (Windows: `run.bat`). If it
   shows an error, find it below.
 
@@ -28,7 +28,7 @@ used another address. Open http://127.0.0.1:8000 instead, or add that name to
 ### Port already in use
 
 - **You see:** `Port 8000 is already in use.`
-- **Why:** something else uses that port, often Wimm itself, started
+- **Why:** something else uses that port, often Fiop itself, started
   earlier in another window.
 - **Do:** open http://127.0.0.1:8000: it may already be running. Or start this
   copy on another port: `PORT=8001 ./run.sh`.
@@ -54,7 +54,7 @@ used another address. Open http://127.0.0.1:8000 instead, or add that name to
 - Windows may ask whether Python may use the network: **Allow** for private
   networks.
 - The app uses port 8000 on Windows. If that is taken, close the other program
-  or the other Wimm window.
+  or the other Fiop window.
 - Stop the app with Ctrl+C in its window, or close the window.
 
 ### "Installing what the app needs failed"
@@ -260,7 +260,7 @@ When `./run.sh update` cannot update, it says why:
 
 ## Reporting a bug
 
-Open an issue at https://github.com/GidonPeeper/Where-is-my-money/issues. Include:
+Open an issue at https://github.com/GidonPeeper/fiop/issues. Include:
 
 - what you did, and the exact message you saw;
 - your version (Settings → Version and updates) and your system (Mac, Windows,
