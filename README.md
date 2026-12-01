@@ -11,7 +11,8 @@ earns you. Open source, and it runs on your own computer.
 - **Your data stays with you.** It lives in one folder on your computer.
   There is no account to create and no company server.
 - **Read-only.** The app can look, never trade or move money.
-- **Ask Claude.** Connect Claude and ask "how did my portfolio do this month?"
+- **Ask Claude (optional).** Chat in the app with your own Anthropic API key,
+  or connect the Claude app, and ask "how did my portfolio do this month?"
 
 ![The Overview tab: portfolio value, total return and a performance chart](docs/screenshots/overview.png)
 
@@ -100,16 +101,21 @@ export file is the official route and stays the default.
 
 ## Ask Claude
 
-Fiop is an MCP server, so Claude can answer questions from your own
-numbers: performance, holdings, dividends, net worth, risk and tax figures.
-Claude gets twelve read-only tools and nothing else, among them the price of
-any share and the tax overview for your country.
+Claude can answer questions from your own numbers: performance, holdings,
+dividends, net worth, risk and tax figures. It gets twelve read-only tools and
+nothing else, among them the price of any share and the tax overview for your
+country. Two ways, both optional:
+
+- **Chat in the app.** Paste your own Anthropic API key in Settings → Ask
+  Claude. You pay Anthropic per question, usually a few cents.
+- **Connect the Claude app** (uses your Claude Pro or Max plan). Fiop is an
+  MCP server:
 
 ```bash
 ./run.sh claude     # prints the command to connect Claude Code or Claude Desktop
 ```
 
-Details and privacy notes: [MCP.md](MCP.md).
+Steps, costs and privacy notes: [MCP.md](MCP.md).
 
 ## Your data and safety
 
@@ -126,7 +132,8 @@ Details and privacy notes: [MCP.md](MCP.md).
   your phone or the internet, set a password first ([SETUP.md](SETUP.md)).
 - Prices come from Yahoo Finance and news from public news sites. The app
   asks them only for prices and headlines: your amounts and files stay on
-  your computer. No AI service is needed; Claude is optional. Tax figures are
+  your computer. No AI service is needed; Claude is optional, and only the chat
+  you start sends your numbers to Anthropic. Tax figures are
   estimates, not advice.
 
 ## Use it away from home (optional)
@@ -152,6 +159,7 @@ prices from yfinance.
 | `backend/importers/` | Statement files (PDF, CSV) to the app's own format |
 | `backend/positions.py`, `realized.py`, `trend.py` | Cost basis, realized profit, and the daily history rebuilt from trades |
 | `backend/mcp_server.py`, `mcp_tools.py` | The Claude connector |
+| `backend/chat.py` | Chat in the app (your own Anthropic API key), using the connector's tools |
 | `backend/countries/` | One file per country: the tax overview and news feeds (data, see `SCHEMA.md` there) |
 | `backend/lookup.py` | The price lookup |
 | `backend/keynumbers.py` | Key numbers of a share or fund (P/E, EBITDA, margins...) |

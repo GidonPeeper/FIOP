@@ -28,7 +28,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 
 try:
     from dotenv import load_dotenv
@@ -1074,6 +1074,49 @@ def dismissed_save(body: dict = Body(...)) -> dict:
         raise HTTPException(400, str(e))
     github_sync.push_vault_async()
     return {"keys": keys}
+
+
+@app.get("/api/chat/status")
+def chat_status() -> dict:
+    """Whether the in-app chat can run: a key is saved or set on the host (chat.py)."""
+    from . import chat
+    return chat.status()
+
+
+@app.post("/api/chat/key")
+@_one_save_at_a_time
+def chat_key(body: dict = Body(...)) -> dict:
+    """Save the user's Anthropic API key ({"api_key"}, checked with Anthropic
+    first) and/or the model ({"model"}); {"forget": true} removes the key."""
+    from . import chat
+    try:
+        if body.get("forget"):
+            out = chat.forget()
+        else:
+            out = chat.save(body.get("api_key"), body.get("model"))
+    except chat.ChatError as e:
+        raise HTTPException(400, str(e))
+    github_sync.push_vault_async()
+    return out
+
+
+@app.post("/api/chat")
+def chat_ask(body: dict = Body(...)) -> StreamingResponse:
+    """Ask Claude: {"messages": [...]} (the conversation the browser keeps, last
+    one the new question). Answers as server-sent events (chat.ask)."""
+    import json as _json
+    from . import chat
+
+    def events():
+        try:
+            for ev in chat.ask(body.get("messages")):
+                yield "data: " + _json.dumps(ev, ensure_ascii=False) + "\n\n"
+        except Exception:   # noqa: BLE001 - the browser gets a message, the log the details
+            logging.getLogger("stock_overview.chat").exception("chat failed")
+            yield "data: " + _json.dumps({"t": "error", "v": "Something went wrong while asking Claude. Try again."}) + "\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/fx")

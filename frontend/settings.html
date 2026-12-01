@@ -149,6 +149,11 @@
     .steps li{ margin:5px 0; font-size:var(--fs-md); }
     .note{ font-size:var(--fs-sm); color:var(--muted); background:var(--panel2); border-radius:var(--r-sm); padding:8px 11px; margin:8px 0; }
     .note.warn{ color:var(--amber); }
+    .card > .form-h{ font-size:var(--fs-sm); font-weight:650; color:var(--text); margin:0 0 2px; }
+    .ai-steps{ font-size:var(--fs-sm); margin:6px 0 2px; }
+    .ai-steps summary{ cursor:pointer; color:var(--accent2); font-weight:550; min-height:32px; display:flex; align-items:center; }
+    .ai-steps ol{ margin:4px 0 6px; padding-left:20px; color:var(--muted); }
+    .ai-steps li{ margin:3px 0; }
     .fine{ font-size:var(--fs-xs); color:var(--faint); margin-top:8px; }
     .doc{ color:var(--accent); font-size:var(--fs-sm); text-decoration:none; }
     .fld{ display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); color:var(--text); font-weight:550; margin:10px 0; }
@@ -596,8 +601,33 @@
 
       <div class="card" id="mcp">
         <h2>Ask Claude about your portfolio</h2>
-        <div class="sub" style="margin-bottom:6px">Connect Claude and ask in plain words, for example “How did my investments do this year?”.
-          Claude can only read your numbers: it can never trade or change anything.</div>
+        <div class="sub" style="margin-bottom:6px">Ask in plain words, for example “How did my investments do this year?”.
+          Claude can only read your numbers: it can never trade or change anything. Optional: the app works fully without it.</div>
+
+        <div class="form-h" id="ai-h" style="margin-top:14px">Chat in this app</div>
+        <div id="ai-state" class="state" style="margin:6px 0"><div class="ph" style="--h:24px;flex:1"><span class="sr">Loading…</span></div></div>
+        <details class="ai-steps" id="ai-steps">
+          <summary>How to get an API key (5 minutes)</summary>
+          <ol>
+            <li>Go to <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> and sign up. This is separate from a Claude.ai account.</li>
+            <li>Under <b>Billing</b>, add some credit. $5 is plenty to start.</li>
+            <li>Under <b>API keys</b>, choose <b>Create key</b> and copy it. It starts with <code>sk-ant-</code>.</li>
+            <li>Paste it below and choose <b>Save key</b>.</li>
+          </ol>
+        </details>
+        <div class="form-grid" role="group" aria-labelledby="ai-h">
+          <label class="fld c3"><span>Anthropic API key</span><input id="ai-key" class="ipt" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
+          <label class="fld c3"><span>Model</span><select id="ai-model" class="ipt"></select></label>
+          <div class="form-acts"><button class="btn" type="button" id="ai-save">Save key</button>
+            <button class="btn ghost" type="button" id="ai-forget" hidden>Remove key</button></div>
+        </div>
+        <div class="msg" id="m-ai" role="status"></div>
+        <div class="note">You pay Anthropic directly for what you use. A question usually costs a few cents with Opus, about half with Sonnet,
+          and much less with Haiku; each answer shows its cost. Your questions and the numbers Claude reads go to Anthropic under your own account.
+          The key is kept with your data (encrypted in the cloud copy). A Claude Pro or Max plan can't be used here: Anthropic doesn't allow other
+          apps to use it. To use your plan, connect the Claude app instead (below).</div>
+
+        <div class="form-h" style="margin-top:18px">Or ask from the Claude app</div>
         <div id="mcp-how" class="sub" style="margin:0"></div>
         <div class="sub" style="margin:8px 0 0">All steps, and what Claude can see:
           <a href="https://github.com/GidonPeeper/fiop/blob/main/MCP.md" target="_blank" rel="noopener">MCP.md</a>.</div>
@@ -1414,6 +1444,49 @@
         loadVersion(); if (on) setTimeout(() => { loadVersion(); if (window.loadCheckup) loadCheckup(); }, 4000);
       });
       loadVersion();
+    })();
+  </script>
+  <script>
+    /* ---- chat in this app: the user's own Anthropic API key (/api/chat/*, backend/chat.py) ---- */
+    (() => {
+      const $ = id => document.getElementById(id);
+      function render(c) {
+        const sel = $("ai-model");
+        if (!sel.options.length) sel.innerHTML = (c.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("");
+        sel.value = c.model;
+        let html;
+        if (c.ready && c.source === "saved") html = `<span class="d" style="background:var(--green)"></span><span><b class="ok">On.</b> Using your key ${esc(c.hint)}. Open the chat with the <b>Ask Claude</b> button on the dashboard.</span>`;
+        else if (c.ready) html = `<span class="d" style="background:var(--green)"></span><span><b class="ok">On,</b> with the key set on the host (<code>ANTHROPIC_API_KEY</code>). A key saved here takes its place.</span>`;
+        else html = `<span class="d" style="background:var(--panel3)"></span><span><b>Off.</b> Add your own Anthropic API key to chat with Claude here.</span>`;
+        $("ai-state").innerHTML = html;
+        $("ai-forget").hidden = c.source !== "saved";
+        $("ai-steps").open = !c.ready;
+        $("ai-save").textContent = c.ready ? "Save" : "Save key";
+      }
+      async function post(body, ok) {
+        const m = $("m-ai"), btn = $("ai-save");
+        m.textContent = body.api_key ? "Checking the key with Anthropic…" : "Saving…"; m.className = "msg";
+        btn.disabled = true;
+        const r = await fetch("/api/chat/key", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).catch(() => null);
+        btn.disabled = false;
+        if (!r) { m.textContent = "✗ Could not reach the server. Nothing was saved."; m.className = "msg err"; return; }
+        const b = await r.json().catch(() => ({}));
+        if (!r.ok) { m.textContent = "✗ " + (typeof b.detail === "string" ? b.detail : "Could not save. Try again."); m.className = "msg err"; $("ai-key").setAttribute("aria-invalid", "true"); return; }
+        $("ai-key").value = ""; $("ai-key").removeAttribute("aria-invalid");
+        m.textContent = ok; m.className = "msg ok";
+        render(b);
+      }
+      $("ai-save").addEventListener("click", () => {
+        const key = $("ai-key").value.trim(), body = {model: $("ai-model").value};
+        if (key) body.api_key = key;
+        post(body, key ? "✓ Key works and is saved. Open the dashboard and choose Ask Claude." : "✓ Model saved.");
+      });
+      $("ai-key").addEventListener("keydown", e => { if (e.key === "Enter") $("ai-save").click(); });
+      $("ai-forget").addEventListener("click", () => {
+        if (confirm("Remove your Anthropic API key from this app?")) post({forget: true}, "✓ Key removed. The chat is off.");
+      });
+      window.loadAi = () => getJSON("/api/chat/status").then(render).catch(e => loadFailed(["ai-state"], "The chat setting", e, "loadAi()"));
+      loadAi();
     })();
   </script>
   <script>

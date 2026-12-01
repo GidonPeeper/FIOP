@@ -131,6 +131,10 @@ def touch() -> None:
     last_activity = time.time()
 
 
+# POSTs that change no data (asking Claude only reads): they keep the caches.
+_READS = frozenset({"/api/chat"})
+
+
 def after_request(method: str, path: str, status: int) -> None:
     """Called by main.py for every request. A successful write under /api/
     (upload, cash, finances, watchlist, or any endpoint added later) marks
@@ -139,7 +143,7 @@ def after_request(method: str, path: str, status: int) -> None:
     if not path.startswith("/api/") or status >= 400:
         return
     touch()
-    if method not in ("GET", "HEAD", "OPTIONS"):
+    if method not in ("GET", "HEAD", "OPTIONS") and path not in _READS:
         invalidate()
 
 

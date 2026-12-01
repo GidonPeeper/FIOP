@@ -179,7 +179,7 @@ class DataFolderIsIgnoredTest(unittest.TestCase):
         written = ["settings.json", "cash_accounts.json", "connections.json", "manual_holdings.json",
                    "finances.json", "watchlist.json", "degiro_account.csv", "trades_trade_republic.json",
                    "income_trade_republic.json", "trading212_statement.json", "vault.enc",
-                   "bank_link_states.json", "sectors.json", "t212_instruments.json", "tickers_found.json",
+                   "bank_link_states.json", "sectors.json", "t212_instruments.json", "tickers_found.json", "claude.json",
                    ".degiro_account.csv.123.tmp"]
         for name in written:
             self.assertTrue(self.ignored("data/" + name), name)

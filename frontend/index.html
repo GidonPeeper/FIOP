@@ -133,6 +133,51 @@
       .tabbar svg{ width:18px; height:18px; }
     }
 
+    /* ---------- ask Claude: the in-app chat (only when a key is set; backend/chat.py) ---------- */
+    .ch-fab{ position:fixed; right:16px; bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px); z-index:12; display:flex; align-items:center; gap:8px;
+      min-height:46px; padding:0 18px 0 14px; border-radius:var(--r-pill); border:none; background:var(--accent-fill); color:var(--on-accent);
+      font:inherit; font-size:var(--fs-md); font-weight:650; cursor:pointer; box-shadow:var(--shadow-pop); }
+    .ch-fab svg{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .ch-fab:hover{ filter:brightness(1.08); }
+    @media(min-width:900px){ .ch-fab{ bottom:20px; right:20px; } }
+    .cht{ position:fixed; inset:0; z-index:25; display:none; flex-direction:column; background:var(--panel); }
+    .cht.open{ display:flex; }
+    @media(min-width:720px){ .cht{ inset:auto 20px 20px auto; top:20px; width:min(440px, calc(100vw - 40px)); border:1px solid var(--border);
+      border-radius:var(--r-card); box-shadow:var(--shadow-pop); overflow:hidden; } }
+    .ch-head{ display:flex; align-items:center; gap:8px; padding:10px 12px 10px 16px; border-bottom:1px solid var(--border); padding-top:max(10px, env(safe-area-inset-top)); }
+    .ch-head h2{ font-size:var(--fs-lg); font-weight:650; margin:0; flex:1; }
+    .ch-new{ background:none; border:1px solid var(--border); color:var(--text); border-radius:var(--r-sm); min-height:40px; padding:0 12px; font:inherit; font-size:var(--fs-sm); cursor:pointer; }
+    .ch-new:hover{ border-color:var(--accent); }
+    .ch-log{ flex:1; overflow-y:auto; padding:14px 16px; display:flex; flex-direction:column; gap:12px; overscroll-behavior:contain; }
+    .ch-intro{ font-size:var(--fs-sm); color:var(--muted); background:var(--panel2); border-radius:var(--r-sm); padding:10px 12px; }
+    .ch-sugs{ display:flex; flex-wrap:wrap; gap:8px; }
+    .ch-sugs button{ background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:var(--r-pill); min-height:36px; padding:0 13px;
+      font:inherit; font-size:var(--fs-sm); cursor:pointer; text-align:left; }
+    .ch-sugs button:hover{ border-color:var(--accent); }
+    .ch-q{ align-self:flex-end; max-width:85%; background:var(--accent-bg); color:var(--text); border-radius:14px 14px 4px 14px; padding:9px 13px;
+      font-size:var(--fs-md); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .ch-a{ font-size:var(--fs-md); line-height:1.55; overflow-wrap:anywhere; }
+    .ch-a p{ margin:0 0 8px; } .ch-a ul, .ch-a ol{ margin:0 0 8px; padding-left:20px; } .ch-a li{ margin:2px 0; }
+    .ch-a code{ background:var(--panel2); border-radius:4px; padding:1px 5px; font-size:.92em; }
+    .ch-a a{ color:var(--accent); }
+    .ch-a .tw{ overflow-x:auto; margin:0 0 8px; }
+    .ch-a table{ border-collapse:collapse; font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
+    .ch-a th, .ch-a td{ border-bottom:1px solid var(--border); padding:5px 10px 5px 0; text-align:left; white-space:nowrap; }
+    .ch-a th{ color:var(--muted); font-weight:600; }
+    .ch-meta{ font-size:var(--fs-xs); color:var(--faint); margin-top:2px; }
+    .ch-status{ font-size:var(--fs-sm); color:var(--muted); display:flex; align-items:center; gap:8px; }
+    .ch-status::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); animation:chpulse 1s ease-in-out infinite alternate; }
+    @keyframes chpulse{ from{opacity:.3} to{opacity:1} }
+    .ch-err{ font-size:var(--fs-sm); color:var(--red); background:var(--red-bg); border-radius:var(--r-sm); padding:9px 12px; }
+    .ch-form{ display:flex; gap:8px; align-items:flex-end; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); }
+    .ch-form textarea{ flex:1; min-height:44px; max-height:160px; resize:none; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+      border-radius:var(--r-md); padding:11px 12px; font:inherit; font-size:16px; line-height:1.35; }
+    .ch-form textarea:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-bg); }
+    .ch-send{ min-width:44px; min-height:44px; border-radius:var(--r-md); border:none; background:var(--accent-fill); color:var(--on-accent); font:inherit;
+      font-weight:650; padding:0 14px; cursor:pointer; }
+    .ch-send:disabled{ opacity:.5; cursor:default; }
+    .ch-fine{ font-size:var(--fs-2xs); color:var(--faint); padding:0 14px 8px; text-align:center; }
+
     /* ---------- layout ---------- */
     .page{ display:none; } .page.active{ display:block; animation:fade .2s ease; }
     @keyframes fade{ from{opacity:0} to{opacity:1} }
@@ -1040,6 +1085,24 @@
       <div id="lk-newsbox" hidden><h3>Latest news</h3><div class="news" id="lk-news"></div></div>
     </div>
   </div>
+
+  <!-- ---- ask Claude ---- the in-app chat, with the user's own Anthropic API key (Settings → Ask Claude) -->
+  <button class="ch-fab" id="ch-fab" type="button" onclick="chOpen()" hidden aria-controls="ch" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/></svg>Ask Claude</button>
+  <section class="cht" id="ch" role="dialog" aria-modal="false" aria-labelledby="ch-title">
+    <div class="ch-head">
+      <h2 id="ch-title">Ask Claude</h2>
+      <button class="ch-new" type="button" onclick="chNew()">New chat</button>
+      <button class="x" type="button" onclick="chClose()" aria-label="Close the chat">✕</button>
+    </div>
+    <div class="ch-log" id="ch-log" aria-live="polite"></div>
+    <form class="ch-form" id="ch-form" onsubmit="chSend(event)">
+      <label for="ch-in" class="lk-sr">Your question</label>
+      <textarea id="ch-in" rows="1" placeholder="Ask about your money…" enterkeyhint="send"></textarea>
+      <button class="ch-send" id="ch-send" type="submit" aria-label="Send">Send</button>
+    </form>
+    <div class="ch-fine">Claude is an AI and can make mistakes. Information, not advice.</div>
+  </section>
 
   <script>
     const $=id=>document.getElementById(id);
@@ -3080,6 +3143,108 @@
           scales:{x:{ticks:{color:tc.tick,font:{size:11},maxTicksLimit:5,maxRotation:0,autoSkip:true,callback:v=>tick(labels[v])},grid:{display:false}},
             y:{position:"right",ticks:{color:tc.tick,font:{size:11},maxTicksLimit:5,callback:v=>lkFmt(v,q,v>=1000?0:Math.min(q.decimals??2,4))},grid:{color:tc.grid}}}}});
     }
+    // ---------------------------------------------------------------- ask Claude
+    // The conversation (the API's messages, unchanged) lives in this tab only
+    // (sessionStorage), and goes back to the server with every question.
+    const CH={messages:[],busy:false,ctl:null,ready:false};
+    const CH_SUGGEST=["How did my investments do this year?","What are my biggest risks?","How much did I get in dividends and interest?","Explain my tax overview in simple words"];
+    function chLoad(){ try{ const v=JSON.parse(sessionStorage.getItem("so.chat")||"null"); if(v&&Array.isArray(v.messages)) CH.messages=v.messages; CH.view=Array.isArray(v&&v.view)?v.view:[]; }catch(e){ CH.view=[]; } }
+    function chKeep(){ try{ sessionStorage.setItem("so.chat",JSON.stringify({messages:CH.messages,view:CH.view})); }catch(e){} }
+    // Claude's answer as HTML: everything escaped first; then paragraphs, "-" and "1." lists, small tables, **bold**, `code` and http(s) links.
+    function chMd(src){
+      const inline=t=>esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      const out=[], lines=String(src||"").replace(/\r/g,"").split("\n");
+      let i=0;
+      while(i<lines.length){
+        const l=lines[i];
+        if(!l.trim()){ i++; continue; }
+        if(/^\s*\|/.test(l)){
+          const rows=[]; while(i<lines.length&&/^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+          const cells=r=>r.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+          const body=rows.filter(r=>!/^\s*\|?[\s:|-]+\|?\s*$/.test(r));
+          const head=rows.length>1&&/^\s*\|?[\s:|-]+\|?\s*$/.test(rows[1])?cells(body.shift()):null;
+          out.push('<div class="tw"><table>'+(head?"<thead><tr>"+head.map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead>":"")+
+            "<tbody>"+body.map(r=>"<tr>"+cells(r).map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>");
+          continue;
+        }
+        const ul=/^\s*[-*•]\s+/, ol=/^\s*\d+[.)]\s+/;
+        if(ul.test(l)||ol.test(l)){
+          const re=ul.test(l)?ul:ol, tag=re===ul?"ul":"ol", items=[];
+          while(i<lines.length&&re.test(lines[i])) items.push(lines[i++].replace(re,""));
+          out.push("<"+tag+">"+items.map(t=>"<li>"+inline(t)+"</li>").join("")+"</"+tag+">");
+          continue;
+        }
+        const para=[]; while(i<lines.length&&lines[i].trim()&&!ul.test(lines[i])&&!ol.test(lines[i])&&!/^\s*\|/.test(lines[i])) para.push(lines[i++].replace(/^#+\s*/,""));
+        out.push("<p>"+para.map(inline).join("<br>")+"</p>");
+      }
+      return out.join("");
+    }
+    function chRender(){
+      const log=$("ch-log");
+      let html=`<div class="ch-intro">You're chatting with <b>Claude</b>, an AI made by Anthropic. It reads the numbers in this app, can't change anything, and can make mistakes: check what matters. It gives information, not advice.</div>`;
+      if(!CH.view.length) html+=`<div class="ch-sugs">${CH_SUGGEST.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+      html+=CH.view.map(v=>v.q!=null?`<div class="ch-q">${esc(v.q)}</div>`:v.err?`<div class="ch-err">${esc(v.err)}</div>`:
+        `<div class="ch-a">${chMd(v.a)}${v.cost!=null?`<div class="ch-meta">Cost about $${v.cost<0.01?"0.01 or less":v.cost.toFixed(2)}</div>`:""}</div>`).join("");
+      html+=`<div id="ch-live"></div>`;
+      log.innerHTML=html;
+      log.querySelectorAll(".ch-sugs button").forEach(b=>b.onclick=()=>{ $("ch-in").value=b.dataset.q; chSend(); });
+      log.scrollTop=log.scrollHeight;
+    }
+    function chOpen(){
+      if(!CH.view) chLoad();
+      $("ch").classList.add("open"); $("ch-fab").hidden=true; $("ch-fab").setAttribute("aria-expanded","true");
+      chRender(); setTimeout(()=>$("ch-in").focus(),50);
+    }
+    function chClose(){
+      $("ch").classList.remove("open"); $("ch-fab").hidden=!CH.ready; $("ch-fab").setAttribute("aria-expanded","false");
+      if(CH.ready) $("ch-fab").focus({preventScroll:true});
+    }
+    function chNew(){ if(CH.ctl) CH.ctl.abort(); CH.messages=[]; CH.view=[]; chKeep(); chRender(); $("ch-in").focus(); }
+    async function chSend(e){
+      if(e) e.preventDefault();
+      if(CH.busy){ if(CH.ctl) CH.ctl.abort(); return; }
+      const q=$("ch-in").value.trim(); if(!q) return;
+      $("ch-in").value=""; chGrow();
+      CH.view.push({q}); chRender();
+      CH.busy=true; $("ch-send").textContent="Stop"; $("ch-send").setAttribute("aria-label","Stop");
+      const live=$("ch-live"); live.innerHTML=`<div class="ch-status">Thinking…</div>`;
+      let text="", done=null, err=null, raf=0, status="Thinking…";
+      const paint=()=>{ raf=0; live.innerHTML=`<div class="ch-a">${chMd(text)}</div>`+(status?`<div class="ch-status">${esc(status)}</div>`:""); $("ch-log").scrollTop=$("ch-log").scrollHeight; };
+      CH.ctl=new AbortController();
+      try{
+        const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:CH.ctl.signal,
+          body:JSON.stringify({messages:[...CH.messages,{role:"user",content:q}]})});
+        if(r.status===401){ location.href="/login"; return; }
+        if(!r.ok||!r.body) throw new Error("The app did not answer ("+r.status+"). Try again.");
+        const rd=r.body.getReader(), dec=new TextDecoder(); let buf="";
+        for(;;){
+          const {value,done:end}=await rd.read(); if(end) break;
+          buf+=dec.decode(value,{stream:true});
+          let k; while((k=buf.indexOf("\n\n"))>=0){
+            const line=buf.slice(0,k); buf=buf.slice(k+2);
+            if(!line.startsWith("data: ")) continue;
+            const ev=JSON.parse(line.slice(6));
+            if(ev.t==="text"){ text+=ev.v; status=""; }
+            else if(ev.t==="tool"){ status="Reading: "+ev.v+"…"; if(text&&!/\n$/.test(text)) text+="\n\n"; }
+            else if(ev.t==="done") done=ev;
+            else if(ev.t==="error") err=ev.v;
+            if(!raf) raf=requestAnimationFrame(paint);
+          }
+        }
+      }catch(x){ err=x&&x.name==="AbortError"?"Stopped.":(x&&x.message&&!/fetch|network/i.test(x.message)?x.message:"Could not reach the app. Check the connection and try again."); }
+      if(raf) cancelAnimationFrame(raf);
+      CH.busy=false; CH.ctl=null; $("ch-send").textContent="Send"; $("ch-send").setAttribute("aria-label","Send");
+      if(done){ CH.messages=done.messages; CH.view.push({a:done.answer,cost:done.cost_usd}); }
+      else { if(text.trim()) CH.view.push({a:text}); CH.view.push({err:err||"The answer stopped early. Try again."}); }
+      chKeep(); chRender();
+    }
+    function chGrow(){ const t=$("ch-in"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,160)+"px"; }
+    $("ch-in").addEventListener("input",chGrow);
+    $("ch-in").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); chSend(); } });
+    document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&$("ch").classList.contains("open")&&!$("modal").classList.contains("open")&&!lkIsOpen()) chClose(); });
+    fetchJSON("/api/chat/status").then(c=>{ CH.ready=!!c.ready; if(!$("ch").classList.contains("open")) $("ch-fab").hidden=!CH.ready; }).catch(()=>{});
+
     // a direct link (/#lookup=NVDA): open once Chart.js has loaded
     function lkBoot(){ const t=lkHashTicker(); if(t&&!lkIsOpen()) lkOpen(t,{push:false}); }
     if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",lkBoot); else lkBoot();

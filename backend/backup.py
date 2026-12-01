@@ -66,6 +66,7 @@ LABELS = {
     "connections.json": "Connected accounts, with their keys",
     "manual_holdings.json": "Positions read from files",
     "settings.json": "Your choices in Settings (country, currency, colours)",
+    "claude.json": "Your Anthropic API key for the chat",
     "tickers_found.json": "Tickers the app looked up",
     "sectors.json": "Sectors of your holdings",
 }
