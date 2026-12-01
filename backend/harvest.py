@@ -1,6 +1,10 @@
-"""Tax-loss harvesting: positions outside tax-free accounts that are down enough
-to sell for a tax loss, what that saves, when you may buy back, and what to buy
-meanwhile so you stay invested.
+"""Tax-loss harvesting: positions outside tax-free accounts that are at a loss,
+what selling them would save in tax, and when a rebuy no longer cancels the loss.
+
+Facts and rules only: the card never names something to buy instead or tells
+the user to sell. Naming a replacement fund or share for someone's own holding
+is investment advice in the UK (RAO art. 53, PERG 8.28) and the EU (MiFID II),
+which needs a licence. See ~/fiop-launch/legal-options-2026-12-01.md.
 
 Works per account (a sale happens in one account), on the rows from
 main._open_holdings_rows(). Amounts come in as EUR and go out in the tax
@@ -63,15 +67,11 @@ section 104 pool after a sale and rebuy within 30 days.
 from __future__ import annotations
 
 import functools
-import json
 import os
 import re
-import threading
-import time
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
-from . import sectors, sources, uktax
+from . import sources, uktax
 from .fx import from_eur, to_eur
 from .positions import realized_events
 
@@ -86,13 +86,12 @@ DEFAULT_MIN_LOSS = 250.0
 UK_EXEMPT = uktax.CGT_ANNUAL_EXEMPT_GBP
 US_ORDINARY_OFFSET = 3000  # $1,500 if married filing separately (irs.gov/taxtopics/tc409)
 REBUY_DAYS = 30  # a rebuy within 30 days after the sale undoes the loss (CG51560; Pub. 550)
+DISCLAIMER = ("Estimates of the tax effect, not tax or investment advice. Fiop does not tell you "
+              "to buy or sell anything. Check with {who} before you act.")
 CLAIM_YEARS = 4  # UK: claim a loss within 4 years of the end of the tax year (gov.uk/capital-gains-tax/losses)
 
 # Accounts whose name or wrapper says tax-free / tax-deferred.
 SHELTERED = {"ISA", "IRA", "ROTH", "SIPP", "401K", "PENSION"}
-
-_LIB_FILE = Path(__file__).with_name("replacements.json")
-
 
 # ------------------------------------------------------------------ settings
 def residence() -> str:
@@ -188,191 +187,6 @@ def rebuy_from(sold_on: date) -> date:
     return sold_on + timedelta(days=REBUY_DAYS + 1)
 
 
-# ------------------------------------------------------------- replacements
-@functools.lru_cache(maxsize=1)
-def _library() -> dict:
-    lib = json.loads(_LIB_FILE.read_text())
-    funds: dict[str, tuple[dict, dict]] = {}
-    for group in lib["funds"]:
-        for m in group["members"]:
-            for k in [m["ticker"], m.get("isin"), *m.get("also", [])]:
-                if k:
-                    funds[k] = (group, m)
-    stocks = {k: s for s in lib["stocks"] for k in s["match"]}
-    return {"funds": funds, "stocks": stocks, "sector_etfs": lib["sector_etfs"]}
-
-
-def _member_keys(m: dict) -> set[str]:
-    return {k for k in [m.get("ticker"), m.get("isin"), *m.get("also", [])] if k}
-
-
-# Yahoo's sector names, in everyday words.
-_SECTOR_WORDS = {"Consumer Cyclical": "consumer brands and shops", "Consumer Defensive": "everyday-goods companies",
-                 "Financial Services": "banks and financial companies", "Basic Materials": "materials companies",
-                 "Communication Services": "media and internet companies", "Healthcare": "healthcare companies",
-                 "Technology": "tech companies", "Real Estate": "property companies"}
-
-
-def _sector_etf(key: str, market: str) -> dict | None:
-    etf = (_library()["sector_etfs"].get(key) or {}).get(market)
-    if not etf:
-        return None
-    what = "the same industry" if key.startswith("_") else _SECTOR_WORDS.get(key, f"{key.lower()} shares")
-    return {"kind": "similar", "ticker": etf["ticker"], "name": etf["name"],
-            "reason": etf.get("reason") or
-            f"Sector ETF: keeps you in {what} without betting on one company; it will track differently."}
-
-
-def replacement_options(row: dict, res: str, sector: str | None = None, limit: int = 3) -> list[dict]:
-    """Similar-but-not-identical things to buy right after selling `row`."""
-    lib = _library()
-    market = "us" if res == "US" else "uk"
-    held = {k for k in (row.get("isin"), row.get("ticker")) if k}
-    hit = next((lib["funds"][k] for k in (row.get("isin"), row.get("ticker")) if k in lib["funds"]), None)
-    if hit:
-        group, me = hit
-        same, other = [], []
-        for m in group["members"]:
-            if (m.get("market") or "UK").lower() != market or _member_keys(m) & held:
-                continue
-            opt = {"kind": "similar", "ticker": m["ticker"], "name": m["name"]}
-            if m["index"] == me["index"]:
-                # Same index: fine for HMRC (a different fund is a different
-                # security) but a share class of the same fund is too close, and
-                # in the US two funds on one index may be "substantially identical".
-                if market == "us" or m.get("provider") in {me.get("provider")} | {s["provider"] for s in same}:
-                    continue
-                same.append({**opt, "provider": m.get("provider"), "reason": f"Same index ({m['index']}), different provider: "
-                             "a different fund, so buying it does not undo the loss."})
-            else:
-                other.append({**opt, "reason": m.get("note") or f"Different index ({m['index']}) "
-                              "with almost the same companies; tracks very closely, not exactly."})
-        opts = same[:2] + other[:1] if market == "uk" else other[:2]
-        return opts[:limit] or [_generic_fund(market)]
-
-    stock = next((lib["stocks"][k] for k in (row.get("isin"), row.get("ticker")) if k in lib["stocks"]), None)
-    if stock:
-        opts = [{"kind": "similar", **p} for p in stock["peers"] if p["ticker"] not in held]
-        etf = _sector_etf(stock.get("etf") or stock["sector"], market)
-        if etf:
-            opts.append(etf)
-        return opts[:limit]
-
-    if sector == "ETF / Fund":
-        return [_generic_fund(market)]
-    etf = _sector_etf(sector, market) if sector else None
-    return [etf or _sector_etf("_global", market)]
-
-
-def _generic_fund(market: str) -> dict:
-    if market == "us":
-        return {"kind": "similar", "ticker": None, "name": "A fund on a different index",
-                "reason": "Two funds on the same index may count as 'substantially identical', "
-                          "so pick one that follows a different index."}
-    return {"kind": "similar", "ticker": None, "name": "The same index from another provider",
-            "reason": "A different fund is a different security, so buying it does not undo the loss."}
-
-
-def _bed_and_isa(value_gbp: float, isa: dict | None) -> dict | None:
-    """Buy the same shares back inside the ISA straight away (UK only)."""
-    base = ("Sell here, then buy the same shares straight back inside your ISA. "
-            "ISA shares are held separately, so the 30-day rule does not apply, "
-            "and future gains are tax-free.")
-    if not isa or not isa.get("tracked"):
-        return {"kind": "bed_and_isa", "ticker": None, "name": "Buy it back in your ISA",
-                "isa_left_gbp": None,
-                "reason": base + f" Only if you have ISA allowance left (£{uktax.ISA_ALLOWANCE_GBP:,} a year)."}
-    left = float(isa.get("left_gbp") or 0)
-    if left <= 0:
-        return None
-    fits = left >= value_gbp
-    return {"kind": "bed_and_isa", "ticker": None, "name": "Buy it back in your ISA",
-            "isa_left_gbp": round(left, 2), "fits": fits,
-            "reason": base + (f" You have £{left:,.0f} of ISA allowance left this tax year."
-                              if fits else
-                              f" Your £{left:,.0f} of ISA allowance left covers about "
-                              f"{left / value_gbp:.0%} of it; buy a similar fund for the rest.")}
-
-
-# --------------------------------------------------------------- correlation
-# Optional and never blocking: 1-year daily-return correlation between what you
-# sell and each swap, computed in a background thread and kept for a day.
-_CORR: dict[tuple[str, str], tuple[float | None, float]] = {}
-_CORR_TTL = 24 * 3600
-_corr_lock = threading.Lock()
-_corr_busy = False
-
-
-def _cached_corr(pairs: set[tuple[str, str]]) -> dict[tuple[str, str], float | None]:
-    now = time.time()
-    out, missing = {}, []
-    for p in pairs:
-        hit = _CORR.get(p)
-        if hit and now - hit[1] < _CORR_TTL:
-            out[p] = hit[0]
-        else:
-            missing.append(p)
-    if missing:
-        _start_corr(missing)
-    return out
-
-
-def _start_corr(pairs: list[tuple[str, str]]) -> None:
-    global _corr_busy
-    with _corr_lock:
-        if _corr_busy:
-            return
-        _corr_busy = True
-
-    def job():
-        global _corr_busy
-        try:
-            _compute_corr(pairs)
-        except Exception:
-            # retry in an hour rather than on every request
-            for p in pairs:
-                _CORR[p] = (None, time.time() - _CORR_TTL + 3600)
-        finally:
-            _corr_busy = False
-
-    threading.Thread(target=job, daemon=True).start()
-
-
-def _compute_corr(pairs: list[tuple[str, str]]) -> None:
-    import yfinance as yf
-
-    tickers = sorted({t for p in pairs for t in p})
-    closes = yf.download(tickers, period="1y", interval="1d", progress=False,
-                         auto_adjust=True)["Close"]
-    rets = closes.pct_change(fill_method=None)
-    now = time.time()
-    for a, b in pairs:
-        value = None
-        try:
-            both = rets[[a, b]].dropna()
-            if len(both) >= 60:
-                c = float(both[a].corr(both[b]))
-                value = round(c, 2) if c == c else None
-        except Exception:
-            pass
-        _CORR[(a, b)] = (value, now)
-
-
-# ------------------------------------------------------------------ sectors
-_warming: set[str] = set()
-
-
-def _sector_map(tickers: list[str]) -> dict[str, str]:
-    """Sectors from the on-disk cache only; unknown tickers are looked up in
-    the background so the request never waits on Yahoo."""
-    cache = sectors._load_cache()
-    missing = [t for t in set(tickers) if t and t not in cache and t not in _warming]
-    if missing:
-        _warming.update(missing)
-        threading.Thread(target=sectors.get_sectors, args=(missing,), daemon=True).start()
-    return {t: cache[t] for t in tickers if t in cache}
-
-
 # ---------------------------------------------------------------- candidates
 def find_candidates(rows: list[dict], min_pct: float, min_loss_eur: float,
                     pooled: bool) -> tuple[list[dict], list[dict]]:
@@ -419,10 +233,9 @@ def find_candidates(rows: list[dict], min_pct: float, min_loss_eur: float,
 # ------------------------------------------------------------------ the card
 def suggest(rows: list[dict], *, today: date | None = None, res: str | None = None,
             min_pct: float | None = None, min_loss: float | None = None,
-            uk: dict | None = None, corr: bool = True,
-            sector_map: dict[str, str] | None = None) -> dict:
+            uk: dict | None = None) -> dict:
     """Everything the 'Tax-loss harvesting' card shows. `uk` (uktax.summary())
-    and `sector_map` can be passed in; otherwise they are read here."""
+    can be passed in; otherwise it is read here."""
     asked = today
     today = today or date.today()
     res = (res or residence()).upper()
@@ -463,8 +276,6 @@ def suggest(rows: list[dict], *, today: date | None = None, res: str | None = No
         year_end, label = date(today.year, 12, 31), str(today.year)
         value_of = functools.partial(us_value, rate=rate)
 
-    if sector_map is None:
-        sector_map = _sector_map([c["ticker"] for c in found])
     rebuy = rebuy_from(today)
     # Ranked by loss, which is the same as by stand-alone tax value (it grows
     # with the loss). Each line is valued as if the ones above it are sold too,
@@ -477,19 +288,13 @@ def suggest(rows: list[dict], *, today: date | None = None, res: str | None = No
         value = from_eur(c["value_eur"], ccy)
         v = value_of(running, loss)
         running -= loss
-        options = replacement_options(c, res, sector_map.get(c["ticker"]))
-        if res == "UK":
-            bed = _bed_and_isa(value, isa)
-            if bed:
-                options.insert(0, bed)
         item = {
             "name": c["name"], "ticker": c["ticker"], "isin": c["isin"], "account": c["broker"],
             "quantity": c["quantity"], "value": round(value, 2), "loss": round(loss, 2),
             "loss_pct": round(c["loss_pct"], 1), "value_eur": c["value_eur"],
             "loss_eur": round(c["loss_eur"], 2), "pooled_with": c["pooled_with"],
             **v, "effect": _effect(v, ccy),
-            "sell_by": year_end.isoformat(), "rebuy_from": rebuy.isoformat(),
-            "options": options,
+            "tax_year_end": year_end.isoformat(), "rebuy_from": rebuy.isoformat(),
         }
         bought = [d for d in recent_buys.get(c["isin"] or c["ticker"], []) if d >= today - timedelta(days=REBUY_DAYS)]
         if bought:
@@ -498,29 +303,22 @@ def suggest(rows: list[dict], *, today: date | None = None, res: str | None = No
                                f"{rebuy_from(last).isoformat()} makes it a wash sale for those shares.")
         cands.append(item)
     if len(cands) > 1:
-        notes.append("Each line assumes you also sell the ones above it, so they add up to the total.")
-
-    if corr:
-        pairs = {(c["ticker"], o["ticker"]) for c in cands for o in c["options"]
-                 if c["ticker"] and o.get("ticker")}
-        known = _cached_corr(pairs)
-        for c in cands:
-            for o in c["options"]:
-                if (c["ticker"], o.get("ticker")) in known:
-                    o["corr"] = known[(c["ticker"], o["ticker"])]
+        notes.append("Each line assumes the ones above it are sold too, so they add up to the total.")
+    if cands and res == "UK" and isa and isa.get("tracked") and float(isa.get("left_gbp") or 0) >= 1:
+        notes.append(f"You have £{float(isa['left_gbp']):,.0f} of ISA allowance left this tax year. "
+                     "Shares bought inside an ISA are not caught by the 30-day rule.")
 
     total_loss = sum(c["loss"] for c in cands)
     totals = {"loss": round(total_loss, 2), **value_of(net, total_loss)} if cands else None
     out = {
         "residence": res, "applies": True, "currency": ccy, "today": today.isoformat(),
-        "tax_year": label, "sell_by": year_end.isoformat(), "rebuy_from": rebuy.isoformat(),
+        "tax_year": label, "tax_year_end": year_end.isoformat(), "rebuy_from": rebuy.isoformat(),
         "rate_pct": round(rate * 100, 1),
         "thresholds": {"min_loss_pct": min_pct, "min_loss": min_loss},
         "realised": {"gains": round(gains, 2), "net": round(net, 2), "brought_forward": bf},
         "candidates": cands, "totals": totals, "skipped": skipped, "notes": notes,
         "how_it_works": _how(res, rate),
-        "disclaimer": "Estimates, not tax advice. Check with HMRC or a tax adviser before you sell."
-                      if res == "UK" else "Estimates, not tax advice. Check with a tax adviser before you sell.",
+        "disclaimer": DISCLAIMER.format(who="HMRC or a tax adviser" if res == "UK" else "a tax adviser"),
     }
     if res == "UK":
         from . import rules
@@ -529,23 +327,23 @@ def suggest(rows: list[dict], *, today: date | None = None, res: str | None = No
         out["claim_by"] = date(year_end.year + CLAIM_YEARS, 4, 5).isoformat()
     out["headline"], out["tip"] = _headline(out, ccy)
     if not cands:
-        out["message"] = (f"Nothing to harvest: no position outside "
+        out["message"] = (f"No position outside "
                           f"{'your ISA' if res == 'UK' else 'tax-advantaged accounts'} is down at least "
                           f"{min_pct:g}% and {_money(min_loss, ccy)}.")
     return out
 
 
 def _effect(v: dict, ccy: str) -> str:
-    """One plain sentence: what selling this one does."""
+    """One plain sentence: what selling this one would do for tax."""
     m = functools.partial(_money, ccy=ccy)
     saved, carried, wasted = v["saved_now"], v["carried_forward"], v["wasted"]
-    parts = [f"Saves about {m(saved)} this year" if saved >= 1 else "Saves nothing this year"]
+    parts = [f"If sold: about {m(saved)} less tax this year" if saved >= 1 else "If sold: no tax saved this year"]
     if carried >= 1:
         later = v["tax_value"] - saved
-        parts.append(f"carries {m(carried)} forward (worth up to {m(later)} against future gains)")
+        parts.append(f"would carry {m(carried)} forward (worth up to {m(later)} against future gains)")
     text = "; ".join(parts) if saved < 1 else " and ".join(parts)
     if wasted >= 1:
-        text += f"; {m(wasted)} of it only cancels gains that are tax-free anyway"
+        text += f"; {m(wasted)} of it would only cancel gains that are tax-free anyway"
     return text + "."
 
 
@@ -555,24 +353,25 @@ def _headline(out: dict, ccy: str) -> tuple[str, str | None]:
         return "", None
     net = out["realised"]["net"]
     m = functools.partial(_money, ccy=ccy)
-    saves = f"saves about {m(t['saved_now'])}" if t["saved_now"] >= 1 else "saves nothing"
+    saves = f"would save about {m(t['saved_now'])}" if t["saved_now"] >= 1 else "would save nothing"
+    carries = f"carry {m(t['carried_forward'])} forward"
     if out["residence"] == "US":
-        return (f"You've realised {m(net) + ' of' if net > 0 else 'no'} net gains this year. Harvesting all of "
-                f"these now {saves} this year and carries {m(t['carried_forward'])} forward."), None
+        return (f"You've realised {m(net) + ' of' if net > 0 else 'no'} net gains this year. Selling all of "
+                f"these now {saves} this year and {carries}."), None
     exempt = m(UK_EXEMPT)
     if net <= 0:
-        return (f"You have no net gains this tax year, so harvesting saves no tax now; it carries "
-                f"{m(t['carried_forward'])} of losses forward to set against future gains."), None
+        return (f"You have no net gains this tax year, so selling these would save no tax now; it would "
+                f"carry {m(t['carried_forward'])} of losses forward to set against future gains."), None
     head = (f"You've realised {m(net)} of gains this tax year; {exempt} is tax-free anyway, so "
-            f"harvesting all of these now {saves} this year and carries {m(t['carried_forward'])} forward.")
+            f"selling all of these now {saves} this year and {carries}.")
     tip = None
     if t["wasted"] >= 1:
         useful = max(net - UK_EXEMPT, 0.0)
         tip = (f"{m(t['wasted'])} of these losses would only cancel gains that are already tax-free. "
-               + (f"About {m(useful)} of losses is enough this tax year; selling the rest after "
-                  f"5 April keeps their full value." if useful >= 1 else
-                  f"Your gains are under {exempt}, so selling after 5 April keeps the full loss, "
-                  f"unless you expect more gains before then."))
+               + (f"About {m(useful)} of losses covers this tax year's taxable gains; losses realised "
+                  f"after 5 April count towards the next tax year." if useful >= 1 else
+                  f"Your gains are under {exempt}; losses realised after 5 April count towards the "
+                  f"next tax year."))
     return head, tip
 
 
@@ -584,8 +383,8 @@ def _how(res: str, rate: float) -> list[str]:
             "then up to $3,000 of other income; the rest carries forward with no time limit.",
             "Wash-sale rule: if you buy the same or a 'substantially identical' security in the 30 days "
             "before or after the sale — in any account, your IRA included — the loss doesn't count yet.",
-            "To stay invested, buy something similar on a different index or a peer company, and switch "
-            "back after 30 days if you like.",
+            "A fund on a different index, or another company's shares, is not 'substantially identical', "
+            "so buying one does not cancel the loss.",
             f"Tax saved is an estimate at {pct} (set CGT_RATE); short-term gains are taxed as income.",
         ]
     return [
@@ -595,9 +394,9 @@ def _how(res: str, rate: float) -> list[str]:
         "tax-free anyway. What is left carries forward.",
         "Losses from earlier years are only used to bring gains down to £3,000. Report a loss to HMRC "
         "within 4 years of the end of the tax year, or you can't use it.",
-        "If you buy the same shares back outside an ISA within 30 days, HMRC ignores the sale. Wait "
-        "until the rebuy date, buy them back inside your ISA, or buy something similar but not the same. "
-        "Pause any regular buys of it outside your ISA too.",
+        "If you buy the same shares back outside an ISA within 30 days, HMRC ignores the sale. "
+        "Buying them inside an ISA, or buying a different fund or share, is not caught. "
+        "Regular buys of the same share outside an ISA count as a rebuy.",
         "If you hold the same share in more than one account outside your ISA, HMRC averages the cost "
         "across them, so the loss here uses that average.",
         f"Tax saved is an estimate at {pct}: the rate for higher-rate taxpayers (18% on gains inside "

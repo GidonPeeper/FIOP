@@ -53,8 +53,6 @@ def sample_world(case) -> None:
               mock.patch.dict(os.environ, env),
               mock.patch.object(fx, "_live_rates", return_value=dict(RATES)),
               mock.patch.object(sectors, "get_sectors", side_effect=lambda ts: {t: "Technology" for t in ts if t}),
-              mock.patch.object(harvest, "_sector_map", return_value={}),
-              mock.patch.object(harvest, "_start_corr"),
               mock.patch.object(trend, "series", return_value=[])):
         p.start()
         case.addClassCleanup(p.stop)

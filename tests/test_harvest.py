@@ -38,7 +38,7 @@ class Base(unittest.TestCase):
 
     def run_uk(self, rows, **kw):
         kw.setdefault("uk", uk())
-        return harvest.suggest(rows, today=TODAY, res="UK", corr=False, sector_map={}, **kw)
+        return harvest.suggest(rows, today=TODAY, res="UK", **kw)
 
 
 class ThresholdTest(Base):
@@ -67,7 +67,7 @@ class ThresholdTest(Base):
     def test_nothing_qualifies_message(self):
         out = self.run_uk([row("Up", 5000, 4000, isin="X1")])
         self.assertEqual(out["candidates"], [])
-        self.assertIn("Nothing to harvest", out["message"])
+        self.assertIn("No position outside your ISA", out["message"])
 
 
 class IsaTest(Base):
@@ -135,14 +135,14 @@ class CardTest(Base):
     def test_headline_and_tip(self):
         out = self.run_uk([row("Keeps", 2500, 6250, isin="X3")], uk=uk(net=4000))   # £3,000 loss
         self.assertIn("You've realised £4,000 of gains this tax year; £3,000 is tax-free anyway", out["headline"])
-        self.assertIn("saves about £240 this year and carries £0 forward", out["headline"])
+        self.assertIn("would save about £240 this year and carry £0 forward", out["headline"])
         self.assertIn("£2,000 of these losses would only cancel gains that are already tax-free", out["tip"])
         self.assertEqual(out["claim_by"], "2031-04-05")
 
     def test_rebuy_date_is_day_31(self):
         self.assertEqual(harvest.rebuy_from(date(2026, 11, 14)), date(2026, 12, 15))
         (c,) = self.run_uk([row("Keeps", 3000, 4000, isin="X3")])["candidates"]
-        self.assertEqual((c["rebuy_from"], c["sell_by"]), ("2026-12-15", "2027-04-05"))
+        self.assertEqual((c["rebuy_from"], c["tax_year_end"]), ("2026-12-15", "2027-04-05"))
 
     def test_ranked_by_tax_value(self):
         rows = [row("Small", 3000, 4000, isin="X1"), row("Big", 3000, 8000, isin="X2")]
@@ -159,72 +159,43 @@ class CardTest(Base):
         self.assertEqual((small["saved_now"], small["wasted"]), (0.0, 1000.0))
         for k in ("saved_now", "carried_forward", "wasted"):
             self.assertAlmostEqual(big[k] + small[k], out["totals"][k])
-        self.assertIn("Saves nothing this year; £1,000 of it only cancels gains", small["effect"])
+        self.assertIn("If sold: no tax saved this year; £1,000 of it would only cancel gains", small["effect"])
 
-    def test_bed_and_isa_first_when_allowance_left(self):
-        (c,) = self.run_uk([row("Keeps", 3000, 4000, isin="X3")], uk=uk(isa_left=5000))["candidates"]
-        self.assertEqual(c["options"][0]["kind"], "bed_and_isa")
-        self.assertTrue(c["options"][0]["fits"])
+    def test_isa_allowance_left_is_a_note(self):
+        out = self.run_uk([row("Keeps", 3000, 4000, isin="X3")], uk=uk(isa_left=5000))
+        self.assertTrue(any("£5,000 of ISA allowance left" in n for n in out["notes"]))
 
-    def test_no_bed_and_isa_when_allowance_used(self):
-        (c,) = self.run_uk([row("Keeps", 3000, 4000, isin="X3")], uk=uk(isa_left=0))["candidates"]
-        self.assertNotIn("bed_and_isa", [o["kind"] for o in c["options"]])
-
-    def test_partial_bed_and_isa(self):
-        (c,) = self.run_uk([row("Keeps", 3000, 4000, isin="X3")], uk=uk(isa_left=1200))["candidates"]
-        self.assertFalse(c["options"][0]["fits"])
-        self.assertIn("about 50%", c["options"][0]["reason"])   # £1,200 of £2,400
+    def test_no_isa_note_when_allowance_used(self):
+        out = self.run_uk([row("Keeps", 3000, 4000, isin="X3")], uk=uk(isa_left=0))
+        self.assertFalse(any("ISA allowance" in n for n in out["notes"]))
 
     def test_netherlands_explains_instead(self):
-        out = harvest.suggest([row("Keeps", 3000, 4000, isin="X3")], today=TODAY, res="NL", corr=False)
+        out = harvest.suggest([row("Keeps", 3000, 4000, isin="X3")], today=TODAY, res="NL")
         self.assertFalse(out["applies"])
         self.assertEqual(out["candidates"], [])
         self.assertIn("box 3", out["message"])
 
 
-class ReplacementTest(Base):
-    def test_sp500_uk_gets_other_provider_not_same_fund(self):
-        (c,) = self.run_uk([row("Vanguard S&P 500", 3000, 4000, isin="IE00B3XXRP09", ticker="VUSA.L")])["candidates"]
-        tickers = [o["ticker"] for o in c["options"] if o["kind"] == "similar"]
-        # not VUAG.L (same fund, other share class), not IUSA.L (second iShares
-        # pick); then a different index. UCITS listings only.
-        self.assertEqual(tickers, ["CSP1.L", "SPXP.L", "CSUS.L"])
+class NoAdviceTest(Base):
+    """Facts and rules only: naming something to buy instead, or telling the user
+    to sell, would be investment advice (RAO art. 53; MiFID II)."""
 
-    def test_held_listing_never_offered(self):
-        opts = harvest.replacement_options({"isin": "IE00B5BMR087", "ticker": "SXR8.DE"}, "UK")
-        self.assertNotIn("CSP1.L", [o["ticker"] for o in opts])
+    def test_no_replacement_products(self):
+        out = self.run_uk([row("Vanguard S&P 500", 3000, 4000, isin="IE00B3XXRP09", ticker="VUSA.L")],
+                          uk=uk(isa_left=5000))
+        (c,) = out["candidates"]
+        self.assertNotIn("options", c)
+        text = json.dumps(out)
+        for ticker in ("CSP1.L", "SPXP.L", "CSUS.L", "VUAG.L", "IUSA.L", "VWRP.L"):
+            self.assertNotIn(ticker, text)
 
-    def test_us_resident_gets_different_index_only(self):
-        opts = harvest.replacement_options({"isin": "US9229083632", "ticker": "VOO"}, "US")
-        self.assertEqual([o["ticker"] for o in opts], ["VTI", "SCHX"])
-
-    def test_stock_peer_and_sector_etf(self):
-        opts = harvest.replacement_options({"isin": "NL0010273215", "ticker": "ASML.AS"}, "UK")
-        self.assertEqual([o["ticker"] for o in opts], ["ASM.AS", "SEMI.L"])
-
-    def test_unknown_stock_falls_back_to_sector(self):
-        opts = harvest.replacement_options({"isin": "XX0000000000", "ticker": "ZZZ"}, "UK", "Healthcare")
-        self.assertEqual(opts[0]["ticker"], "XDWH.L")
-        opts = harvest.replacement_options({"isin": "", "ticker": "ZZZ"}, "UK", None)
-        self.assertEqual(opts[0]["ticker"], "VWRP.L")
-
-    def test_library_is_consistent(self):
-        lib = json.loads(harvest._LIB_FILE.read_text())
-        seen = set()
-        for g in lib["funds"]:
-            for m in g["members"]:
-                for k in harvest._member_keys(m):
-                    self.assertNotIn(k, seen, k)
-                    seen.add(k)
-                self.assertTrue(m["index"] and m["name"] and m["provider"])
-        for s in lib["stocks"]:
-            self.assertTrue(set(s["match"]).isdisjoint(seen), s["name"])
-            seen.update(s["match"])
-            self.assertIn(s.get("etf") or s["sector"], lib["sector_etfs"])
-            for p in s["peers"]:
-                self.assertTrue(p["ticker"] and p["reason"])
-        for v in lib["sector_etfs"].values():
-            self.assertTrue(v["uk"]["ticker"] and v["us"]["ticker"])
+    def test_wording_states_effects_not_instructions(self):
+        out = self.run_uk([row("Keeps", 2500, 6250, isin="X3")], uk=uk(net=4000))
+        text = " ".join([out["headline"], out["tip"] or "", out["disclaimer"], *out["how_it_works"],
+                         *(c["effect"] for c in out["candidates"])])
+        for phrase in ("you should", "Sell ", "Buy ", "switch to", "sell by"):
+            self.assertNotIn(phrase, text)
+        self.assertIn("not tax or investment advice", out["disclaimer"])
 
 
 class UsTest(Base):
@@ -233,10 +204,10 @@ class UsTest(Base):
                         amount=100, currency="USD", ticker="CO")]
         with mock.patch.object(sources, "trade_sources", return_value={"Broker": (False, lambda: trades)}):
             out = harvest.suggest([row("Co", 3000, 4000, broker="Broker", isin="US0000000001", ticker="CO")],
-                                  today=TODAY, res="US", corr=False, sector_map={})
+                                  today=TODAY, res="US")
         (c,) = out["candidates"]
         self.assertEqual(out["currency"], "USD")
-        self.assertNotIn("bed_and_isa", [o["kind"] for o in c["options"]])
+        self.assertFalse(any("ISA" in n for n in out["notes"]))
         self.assertIn("2026-12-02", c["warning"])
         self.assertEqual(c["loss"], 1250.0)     # €1,000 at $1 = €0.80
 

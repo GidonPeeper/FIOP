@@ -12,8 +12,8 @@ accept it, do not use the software.
   financial, investment, tax, legal or accounting advice.
 - Nothing is a recommendation to buy, sell or hold anything.
 - The app does not know your full situation. The health score, risk figures,
-  projections, stress test, "ways to save", tax-loss checks, replacement
-  ideas, screeners, key numbers and country tax pages are general information
+  projections, stress test, "ways to save", tax-loss checks,
+  screeners, key numbers and country tax pages are general information
   and rough estimates.
 - The author and contributors are not financial advisers or tax advisers, and
   are not authorised or regulated by the FCA or any other regulator.

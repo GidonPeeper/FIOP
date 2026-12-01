@@ -204,7 +204,11 @@ class FundFeeTest(Base):
         t = tip(run(rows, tax=tax()), "fund_fees")
         self.assertAlmostEqual(t["saving_gbp"], 10_000 * (0.46 + 0.08) / 100)
         self.assertEqual(len(t["items"]), 2)  # India and World only
-        self.assertIn("FRIN.L", t["items"][0]["detail"])
+        # the fee gap as a number, never the fund to switch to (that would be advice)
+        self.assertIn("0.19%", t["items"][0]["detail"])
+        text = " ".join([t["title"], t["explanation"], t["action"], *(i["detail"] for i in t["items"])])
+        for name in ("FRIN.L", "Franklin", "switch to", "cheaper fund"):
+            self.assertNotIn(name, text)
 
     def test_table_is_consistent(self):
         groups = adv._fund_table()

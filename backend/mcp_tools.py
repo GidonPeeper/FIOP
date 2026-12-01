@@ -536,7 +536,7 @@ def _tip(t: dict, ccy: str) -> dict:
         "deadline": t.get("deadline"),
         "explanation": _money_text(t.get("explanation", ""), ccy),
         "how_worked_out": _money_text(t.get("how", ""), ccy),
-        "what_to_do": _money_text(t.get("action", ""), ccy),
+        "how_the_rules_work": _money_text(t.get("action", ""), ccy),
         "details": [f"{i.get('label')}: {_money_text(i.get('detail', ''), ccy)}" for i in t.get("items") or []],
     }
 
@@ -562,16 +562,15 @@ def get_tax_overview(currency: Currency = None) -> dict:
                "amounts_currency": hv.get("currency")}
     if hv.get("applies"):
         harvest.update({
-            "tax_year": hv.get("tax_year"), "sell_by": hv.get("sell_by"),
-            "can_rebuy_from": hv.get("rebuy_from"), "tax_rate_pct": hv.get("rate_pct"),
+            "tax_year": hv.get("tax_year"), "tax_year_ends": hv.get("tax_year_end"),
+            "rebuy_outside_isa_cancels_loss_until": hv.get("rebuy_from"), "tax_rate_pct": hv.get("rate_pct"),
             "thresholds": hv.get("thresholds"),
             "candidates": [{
                 "name": c["name"], "ticker": c["ticker"], "account": c["account"],
                 "value": c["value"], "loss": c["loss"], "loss_pct": c["loss_pct"],
-                "tax_saved_this_year": c.get("saved_now"), "loss_carried_forward": c.get("carried_forward"),
+                "tax_saved_this_year_if_sold": c.get("saved_now"),
+                "loss_carried_forward_if_sold": c.get("carried_forward"),
                 "effect": c.get("effect"), "warning": c.get("warning"),
-                "ways_to_stay_invested": [o.get("name") or o.get("ticker") or o.get("kind")
-                                          for o in (c.get("options") or [])[:3]],
             } for c in hv.get("candidates", [])],
             "totals": hv.get("totals"), "tip": hv.get("tip"), "notes": hv.get("notes") or [],
             "how_it_works": hv.get("how_it_works") or [],

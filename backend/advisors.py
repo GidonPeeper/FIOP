@@ -325,7 +325,7 @@ class _Ctx:
                "period": period, "how": how, "data_used": data_used, "action": action,
                "items": items or [], "deadline": None, "deadline_label": None,
                "days_left": None, "urgency": "low", "link": link,
-               "in_total": in_total}  # False: advice to not do something
+               "in_total": in_total}  # False: a saving from not doing something
         if deadline:
             tip.update(self.deadline())
         if isa_gbp > 0:
@@ -390,7 +390,7 @@ def check_isa_allowance(c: _Ctx) -> None:
         if take < 50:
             continue
         g = gain * take / value
-        items.append({"label": _label(r), "detail": f"move {_m(take)} (gain {_m(g)})",
+        items.append({"label": _label(r), "detail": f"{_m(take)} of shares, with {_m(g)} of gain",
                       "amount_eur": round(to_eur(take, "GBP"), 2)})
         filled += take
         gain_used += g
@@ -398,9 +398,11 @@ def check_isa_allowance(c: _Ctx) -> None:
     explanation = (f"You have {_m(left)} of your £20,000 ISA allowance left, and it doesn't "
                    f"carry over after 5 April. You hold {_m(c.taxable_gbp)} outside the ISA, "
                    "where dividends and gains can be taxed. Inside the ISA they're tax-free for good.")
-    action = ("Before 5 April, sell holdings outside the ISA and buy them back inside it "
-              "(\"Bed & ISA\"). The 30-day rule doesn't apply to buying back inside an ISA."
-              + (" The holdings below fit within your CGT allowance." if items else ""))
+    action = ("Selling outside the ISA and buying the same holding back inside it is called "
+              "\"Bed & ISA\". The 30-day rule doesn't apply to buying back inside an ISA, and the "
+              "allowance resets on 6 April."
+              + (" The list shows the holdings with the least gain per pound, up to amounts that "
+                 "stay within your £3,000 CGT allowance." if items else ""))
     if items and filled < move - 1:
         action += (f" Moving more than {_m(filled)} would realise gains above your "
                    "£3,000 CGT allowance this year.")
@@ -409,7 +411,7 @@ def check_isa_allowance(c: _Ctx) -> None:
            f"{_pct(ASSUMED_GROWTH)} assumed growth × CGT {c.rate_note('cgt')}). Tax you avoid "
            "each year from then on; your £500 dividend and £3,000 CGT allowances lower it "
            "while your taxable holdings are small.")
-    c.add("isa_allowance", "Use your ISA allowance before 5 April", explanation, saving, "year",
+    c.add("isa_allowance", "ISA allowance left before 5 April", explanation, saving, "year",
           how, ["ISA deposits this tax year", "holdings outside the ISA",
                 "dividend forecast" if c.div_by_row is not None else "dividend forecast (loading)"],
           action, items, deadline=True, isa_gbp=move)
@@ -439,26 +441,25 @@ def check_cgt_allowance(c: _Ctx) -> None:
         take = min(gain, need)
         sell = value * take / gain
         items.append({"label": _label(r),
-                      "detail": f"sell {_m(sell)} to realise {_m(take)} of gain",
+                      "detail": f"{_m(take)} of gain on {_m(sell)} of shares",
                       "amount_eur": round(to_eur(sell, "GBP"), 2)})
         need -= take
     if need >= 1:
         items.append({"label": "Other holdings with gains",
-                      "detail": f"realise the remaining {_m(need)} of gain", "amount_eur": None})
+                      "detail": f"the remaining {_m(need)} of gain", "amount_eur": None})
 
     explanation = (f"Each tax year the first £3,000 of gains is tax-free. You have {_m(left)} "
                    f"of it left and {_m(total)} of gains sitting in accounts outside the ISA. "
-                   "Selling some now and buying back resets your cost, so that slice of "
-                   "gain is never taxed. The allowance doesn't carry over.")
-    action = ("Before 5 April, sell the amounts below. Buy back inside your ISA straight away "
-              "(this is the Bed & ISA tip), or outside it after 30 days: buying the same "
-              "share back within 30 days cancels the effect. Losses sold in the same tax "
-              "year cancel these gains first, so sell losing positions (see Tax-loss "
-              "harvesting) after 5 April.")
+                   "Gains realised within the allowance are never taxed, and buying back "
+                   "resets your cost. The allowance doesn't carry over.")
+    action = ("Buying the same share back inside an ISA is not caught by the 30-day rule; "
+              "buying it back outside an ISA within 30 days cancels the effect. Losses realised "
+              "in the same tax year cancel gains first, before the allowance is used. The list "
+              "shows the holdings with the most gain.")
     how = (f"{_m(use)} of gain (allowance left, or all your gains if less) × CGT "
            f"{c.rate_note('cgt')}. One-off. Gains use each broker's average cost at today's "
            "exchange rate, so HMRC's figure can differ a little.")
-    c.add("cgt_allowance", "Use your £3,000 CGT allowance before it resets", explanation,
+    c.add("cgt_allowance", "£3,000 CGT allowance left before it resets", explanation,
           saving, "once", how, ["gains and losses this tax year", "unrealised gains outside the ISA"],
           action, items, deadline=True)
 
@@ -500,16 +501,16 @@ def check_dividend_allowance(c: _Ctx) -> None:
     explanation = (f"You can expect about {_m(total)} a year in dividends outside the ISA. "
                    f"Above the £500 allowance they're taxed at {c.rate_note('div')}: about "
                    f"{_m(tax_now)} a year. Dividends inside an ISA are tax-free.")
-    action = ("Hold your biggest dividend payers in the ISA first (sell outside, buy back "
-              "inside, before 5 April while you have allowance left), and keep growth "
-              "shares that pay little outside.")
+    action = ("Dividends from holdings inside an ISA are tax-free. The list shows the holdings "
+              "outside the ISA that pay the most dividend per pound held. This year's ISA allowance ends on "
+              "5 April.")
     how = (f"Forecast dividends outside the ISA ({_m(total)}) − £500 allowance, × {c.rate_note('div')}"
            f" = {_m(tax_now)}. Saving = that tax minus what's left after moving the highest "
            "yielders into the ISA" + (f" (limited by the {_m(c.isa_left)} ISA allowance left)."
                                       if c.isa_left is not None else
                                       " (at most the £20,000 a year the ISA allowance takes).")
            + " The forecast is last year's dividends per share × shares you hold.")
-    c.add("dividend_allowance", "Shelter dividends above the £500 allowance", explanation,
+    c.add("dividend_allowance", "Dividends above the £500 allowance", explanation,
           saving, "year", how, ["dividend forecast", "holdings outside the ISA"], action, items,
           deadline=c.isa_left is not None, isa_gbp=start_room - room)
 
@@ -535,9 +536,9 @@ def check_reporting_funds(c: _Ctx) -> None:
                    f"whole gain as income ({c.rate_note('income')}) instead of capital gains "
                    f"({c.rate_note('cgt')}), and the £3,000 CGT allowance doesn't help."
                    + (f" On today's gain of {_m(gain)} that's {_m(gain * diff)} extra." if gain > 1 else ""))
-    action = ("Check each fund on HMRC's reporting funds list. If it's not there, hold that kind "
-              "of fund in your ISA (no tax either way), or switch to a UK-reporting version "
-              "(often the Irish 'UCITS' one) for new money.")
+    action = ("HMRC's reporting funds list says which funds have the status. Inside an ISA "
+              "there is no tax either way. Irish and Luxembourg 'UCITS' funds usually have "
+              "reporting status.")
     how = (f"{_m(value)} in these funds × {_pct(ASSUMED_GROWTH)} assumed growth × "
            f"{_pct(diff)} (income tax minus CGT) = extra tax on each year's growth. "
            "Funds are spotted by name and ISIN country; individual shares are not affected.")
@@ -547,7 +548,10 @@ def check_reporting_funds(c: _Ctx) -> None:
 
 
 def check_fund_fees(c: _Ctx) -> None:
-    """Funds with a cheaper equivalent (curated table in fund_fees.json)."""
+    """Funds whose fee is above the lowest fee we know of on the same (or a very close)
+    index, from fund_fees.json. Shows the fee gap as a number, never the name of a
+    fund to switch to: naming one for the user's own holding would be investment
+    advice (see harvest.py)."""
     by_key: dict[str, tuple[dict, dict]] = {}
     for g in _fund_table():
         for f in g["funds"]:
@@ -568,25 +572,27 @@ def check_fund_fees(c: _Ctx) -> None:
         if s < MIN_SAVING_GBP:
             continue  # too small to be worth a trade
         saving += s
+        mine = _gbp(r["value_eur"]) * f["ter_pct"] / 100
         items.append({"label": _label(r),
-                      "detail": f"{f['ter_pct']}% a year → {cheap['name']} ({cheap['yahoo']}, "
-                                f"{cheap['ter_pct']}%): saves {_m(s)} a year. {cheap['note'].capitalize()}.",
+                      "detail": f"fee {f['ter_pct']}% a year, about {_m(mine)} a year on your holding. "
+                                f"Lowest fee we know of on this or a very close index: "
+                                f"{cheap['ter_pct']}% ({_m(s)} a year less).",
                       "amount_eur": round(to_eur(s, "GBP"), 2), "_s": s})
     if not items:
         return
     items.sort(key=lambda x: -x.pop("_s"))
-    explanation = ("Some of your funds have a cheaper fund that tracks the same index. The fee "
-                   "comes out of your returns every year, so a lower one is money in your pocket.")
-    action = ("Inside an ISA you can switch with no tax. Outside it, selling realises gains: "
-              "switch only within your £3,000 CGT allowance, or simply put new money into the "
-              "cheaper fund. Watch the trading cost of the switch."
-              if c.uk else
-              "Selling to switch can realise taxable gains: check that first, or put new money "
-              "into the cheaper fund. Watch the trading cost of the switch.")
-    how = ("Value of each holding × (its yearly fee − the cheaper fund's fee). Fees from the "
-           "fund providers via justETF, checked " + _fees_checked() + ".")
-    c.add("fund_fees", "Cheaper funds that track the same index", explanation, saving, "year",
-          how, ["holdings (ISIN, value)", "fund fee table"], action, items[:MAX_ITEMS])
+    explanation = ("Some of your funds charge more than other funds on the same or a very close "
+                   "index. The fee comes out of your returns every year.")
+    action = ("The fee is one difference between funds; tracking difference, fund size, "
+              "currency and how the fund pays dividends differ too. "
+              + ("Inside an ISA a sale is not taxed. Outside it, selling can realise taxable gains. "
+                 if c.uk else "Selling can realise taxable gains. ")
+              + "Trades can cost fees. justETF lists the funds on each index with their fees.")
+    how = ("Value of each holding × (its yearly fee − the lowest fee we know of on that index). "
+           "Fees from the fund providers via justETF, checked " + _fees_checked() + ".")
+    c.add("fund_fees", "Fund fees compared with the same index", explanation, saving, "year",
+          how, ["holdings (ISIN, value)", "fund fee table"], action, items[:MAX_ITEMS],
+          link="https://www.justetf.com/uk/")
 
 
 def _fees_checked() -> str:
@@ -666,9 +672,9 @@ def check_pension(c: _Ctx) -> None:
             "your yearly income before tax. Your and your employer's pension payments entered "
             "there count towards the annual allowance; payments made elsewhere and unused "
             "allowance carried forward from earlier years aren't known here.")
-    action = ("Pay more into your pension: ask your employer about salary sacrifice, or pay "
-              "into a personal pension (the provider adds 20%; claim the rest on your Self "
-              "Assessment). Before 5 April for this tax year. The money is locked until age "
+    action = ("Ways to pay in: salary sacrifice through your employer, or a personal pension "
+              "(the provider adds 20%; the rest is claimed on Self Assessment). Payments before "
+              "5 April count for this tax year. The money is locked until age "
               f"{PENSION_ACCESS_AGE}.")
     c.add("pension_relief", title, explanation, relief, "year", how,
           ["income (Settings)"], action, deadline=True)
@@ -708,28 +714,28 @@ def check_loans_vs_cash(c: _Ctx) -> None:
             amount = min(bal, spare)
             spare -= amount
             saving = amount * (r - after_tax) / 100
-            c.add(f"loan_payoff:{loan['name']}", f"Pay down {loan['name']} with spare cash",
+            c.add(f"loan_payoff:{loan['name']}", f"{loan['name']} costs more than your cash earns",
                   f"{loan['name']} costs {r:g}% a year, while {cash_says}. Paying off "
                   f"{_m(amount)} saves the difference." + fx_note,
                   saving, "year",
                   f"{_m(amount)} (the smaller of the loan and your cash above "
                   f"{CASH_BUFFER_MONTHS} months of payments) × ({r:g}% − {after_tax:.2f}%).",
                   ["loans (Settings)", "cash accounts and rates (Settings)", "monthly payments"],
-                  f"Overpay {_m(amount)} on {loan['name']} and keep {CASH_BUFFER_MONTHS} months "
-                  "of payments as a buffer. Check for early-repayment fees first; some student "
-                  "loans have income-linked repayments or are written off after a set time.")
+                  f"The figure keeps {CASH_BUFFER_MONTHS} months of payments as cash. Some loans "
+                  "charge early-repayment fees; some student loans have income-linked repayments "
+                  "or are written off after a set time.")
         elif r + RATE_MARGIN_PCT < after_tax and spare > 1:
             amount = min(bal, spare)
             keep = amount * (after_tax - r) / 100
-            c.add(f"loan_keep:{loan['name']}", f"Don't overpay {loan['name']}",
+            c.add(f"loan_keep:{loan['name']}", f"{loan['name']} costs less than your cash earns",
                   f"{loan['name']} costs only {r:g}% a year, while {cash_says}. Keeping "
                   f"{_m(amount)} in savings earns more than paying the loan off early." + fx_note,
                   keep, "year",
                   f"{_m(amount)} (the smaller of the loan and your cash above "
                   f"{CASH_BUFFER_MONTHS} months of payments) × ({after_tax:.2f}% − {r:g}%).",
                   ["loans (Settings)", "cash accounts and rates (Settings)", "monthly payments"],
-                  "Make the normal payments only and keep spare cash in your best savings account."
-                  + (" The Cash Optimizer on the Overview tab shows where your cash earns most."
+                  "Paying a loan early saves its rate; cash in savings earns the savings rate."
+                  + (" The Cash Optimizer on the Overview tab compares your accounts' rates."
                      if optimiser else ""),
                   link="/#cashopt" if optimiser else None, in_total=False)
         else:
@@ -767,9 +773,10 @@ def check_savings_interest(c: _Ctx) -> None:
                    f"{allowance} it's taxed at {c.rate_note('savings')}: "
                    f"about {_m(tax)} a year. From April 2027 that rate goes up by 4 points. "
                    "Interest in a cash ISA is tax-free.")
-    action = (f"Move about {_m(movable)} into a cash ISA at a similar rate (it uses the same "
-              "£20,000 yearly ISA allowance as investing), before 5 April for this year's "
-              "allowance. Premium Bonds are another tax-free option.")
+    action = (f"Interest in a cash ISA is tax-free: about {_m(movable)} at a similar rate would "
+              "cover the taxed part. A cash ISA uses the same £20,000 yearly allowance as "
+              "investing, and this year's allowance ends on 5 April. Premium Bond prizes are "
+              "tax-free too.")
     how = (f"({_m(interest)} interest − {_m(free)} tax-free) × {c.rate_note('savings')} = "
            f"{_m(tax)}. Moving {_m(movable)} at your average rate ({avg_rate * 100:.2f}%) "
            "takes that interest out of tax"
@@ -836,10 +843,11 @@ def check_fig_regime(c: _Ctx) -> None:
               "outside the ISA, which a sale this year would reset" if reset else "")
            + ". The lost £3,000 CGT allowance is inside the CGT figure. 'Foreign' = ISIN not "
            "starting with GB, a rough stand-in for HMRC's rules on where an asset is.")
-    action = ("Check you qualify (10 years abroad before arriving), then tick the foreign "
-              "income and gains boxes on the SA109 pages of your Self Assessment for this year."
-              + (" Realise gains before 5 April; buy back after 30 days or inside the ISA."
-                 if reset else "") + " Worth a quick check with a tax adviser.")
+    action = ("It applies if you were not UK resident in the 10 tax years before arriving. "
+              "The claim is made on the SA109 pages of Self Assessment for the year."
+              + (" Gains count for the year they are realised in; buying back after 30 days or "
+                 "inside an ISA keeps the new cost." if reset else "")
+              + " A tax adviser can say whether it fits your case.")
     c.add("fig_regime", "New to the UK: no tax on foreign income and gains", explanation, saving,
           "once", how, ["UK_RESIDENT_FROM", "income (Settings)", "holdings outside the ISA",
                         "dividend forecast", "sales this tax year"],

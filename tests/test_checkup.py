@@ -451,9 +451,9 @@ class TaxCardNoticeTest(unittest.TestCase):
     def test_tax_loss_harvesting(self):
         from backend import harvest
         uk = {"net_gain_gbp": 0, "gains_gbp": 0, "to": f"{_Y + 2}-04-05", "tax_year": NEXT, "isa": None}
-        out = harvest.suggest([], today=NEW_YEAR, res="UK", uk=uk, corr=False, sector_map={})
+        out = harvest.suggest([], today=NEW_YEAR, res="UK", uk=uk)
         self.assertEqual(out["outdated"]["rules_year"], RULES)
-        out = harvest.suggest([], today=LAST_DAY, res="UK", uk=uk, corr=False, sector_map={})
+        out = harvest.suggest([], today=LAST_DAY, res="UK", uk=uk)
         self.assertIsNone(out["outdated"])
 
     def test_take_home_pay(self):

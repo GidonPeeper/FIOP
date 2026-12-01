@@ -53,7 +53,10 @@ pass `currency`). Dates are ISO; percentages are plain numbers (12.5 = 12.5%).
 - Start with get_portfolio_summary for general questions. Use get_data_status when numbers \
 look wrong or stale. For the price of any share, fund, index, currency or crypto, held or not, \
 use get_quote.
-- Tax and money-saving figures are the app's estimates, not advice: keep their caveats."""
+- Tax and money-saving figures are the app's estimates, not advice: keep their caveats. They \
+show what the rules allow, not what the user should do.
+- Do not tell the user to buy, sell or hold a specific investment, or name a fund, share or \
+broker for them to switch to."""
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
                              idempotent_hint=True, open_world_hint=False)

@@ -1016,7 +1016,7 @@
             <div class="ch"><h2>Tax-loss harvesting</h2>
               <div class="acts"><button class="info" data-help="harvest-how" aria-expanded="false" aria-label="How does it work?"><span>?</span></button></div></div>
             <div class="help" id="harvest-how" hidden></div>
-            <div class="lead">Selling a share that is down, to lower your tax bill.</div>
+            <div class="lead">Holdings outside tax-free accounts that are at a loss, and what selling them would mean for tax.</div>
             <div id="harvest" class="ph"></div>
           </div>
         </div>
@@ -1836,11 +1836,11 @@
           ${badge(t)?`<div style="margin-top:4px">${badge(t)}</div>`:""}
           <div style="font-size:var(--fs-md);margin-top:6px">${txt(t.explanation)}</div>
           ${t.items.map(i=>`<div class="small muted" style="margin-top:3px">• ${esc(i.label)}: ${txt(i.detail)}</div>`).join("")}
-          <div style="font-size:var(--fs-md);margin-top:6px"><b>What to do:</b> ${txt(t.action)}${more(t)}</div>
+          <div style="font-size:var(--fs-md);margin-top:6px"><b>How it works:</b> ${txt(t.action)}${more(t)}</div>
           <div ${how}>${txt(t.how)}<br>Uses: ${t.data_used.map(esc).join(", ")}.</div></div>`).join("");
-      if(!s.tips.length) html+='<div class="empty">Nothing to act on right now.</div>';
+      if(!s.tips.length) html+='<div class="empty">Nothing found right now.</div>';
       html+=s.prompts.map(p=>`<div style="font-size:var(--fs-sm);margin-top:8px">＋ ${p.link?`<a href="${esc(p.link)}">${esc(p.text)}</a>`:esc(p.text)}</div>`).join("");
-      if(s.all_clear.length) html+=`<div ${how}><b>Also checked, nothing to do:</b><br>${s.all_clear.map(txt).join("<br>")}</div>`;
+      if(s.all_clear.length) html+=`<div ${how}><b>Also checked:</b><br>${s.all_clear.map(txt).join("<br>")}</div>`;
       html+=`<div ${how}>${esc(s.assumptions)} UK rates for ${esc(s.rules_year||s.tax_year)}, checked ${esc(s.rates_checked)}.</div>`;
       if(s.note) html+=`<div class="small muted" style="margin-top:8px">${esc(s.note)}</div>`;
       html+=`<div class="note">${esc(s.disclaimer)}</div>`;
@@ -1944,7 +1944,7 @@
     }
     function harvestTag(r){
       return HARVEST&&(HARVEST.candidates||[]).some(c=>c.isin?c.isin===r.isin:c.ticker===r.ticker)
-        ?'<span class="tag red" title="Down enough to sell for a tax loss: see the Money tab">tax loss</span>':"";
+        ?'<span class="tag red" title="At a loss that could count for tax: see the Money tab">tax loss</span>':"";
     }
     function renderHarvest(){
       const h=HARVEST, el=$("harvest"); if(!h) return; el.className="";
@@ -1953,7 +1953,7 @@
       const t0=n=>sym+Math.abs(Number(n)).toLocaleString("en-GB",{maximumFractionDigits:0});
       $("harvest-how").innerHTML=(h.how_it_works||[]).map(p=>`<p>${p}</p>`).join("");
       const foot=`<div class="note">${h.disclaimer||""}</div>`, old=h.outdated?`<div class="rules-old" role="note">${esc(h.outdated.text)}</div>`:"";
-      if(!h.applies||!h.candidates.length){ el.innerHTML=old+`<div class="empty">${h.message||"Nothing to do right now."}</div>`+(h.skipped||[]).map(s=>`<div class="tiny" style="margin-top:4px">${esc(s.name)}: ${esc(s.reason)}</div>`).join("")+foot; return; }
+      if(!h.applies||!h.candidates.length){ el.innerHTML=old+`<div class="empty">${h.message||"Nothing found right now."}</div>`+(h.skipped||[]).map(s=>`<div class="tiny" style="margin-top:4px">${esc(s.name)}: ${esc(s.reason)}</div>`).join("")+foot; return; }
       el.innerHTML=old+`<div style="font-size:var(--fs-md);margin-bottom:6px">${h.headline}</div>`+
         (h.tip?`<div class="small muted" style="margin-bottom:6px">${h.tip}</div>`:"")+
         (h.notes||[]).map(n=>`<div class="small muted">${n}</div>`).join("")+
@@ -1961,12 +1961,9 @@
           <div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c.name)} <span class="tag">${esc(c.account)}</span></span>
             <span class="num neg" style="white-space:nowrap;font-weight:600">−${t0(c.loss)} <span class="small">−${c.loss_pct}%</span></span></div>
           <div class="small" style="margin-top:2px"><span class="pos">${c.effect}</span>
-            <span class="muted">If you sell, buy the same shares back outside an ISA from <b>${c.rebuy_from}</b>.</span></div>
+            <span class="muted">${h.residence==="US"?"Buying the same shares back":"Buying the same shares back outside an ISA"} before <b>${c.rebuy_from}</b> would cancel the loss.</span></div>
           ${c.pooled_with.length?`<div class="tiny">Cost averaged with ${c.pooled_with.map(esc).join(", ")} (HMRC pools them).</div>`:""}
           ${c.warning?`<div class="neg small">${c.warning}</div>`:""}
-          <div style="margin-top:6px">${c.options.map(o=>`<div class="small" style="padding:2px 0">
-            <span class="tag ${o.kind==="bed_and_isa"?"green":""}">${esc(o.ticker||(o.kind==="bed_and_isa"?"Bed & ISA":"idea"))}</span>
-            ${esc(o.name)} <span class="tiny">${esc(o.reason)}${o.corr!=null?` 1-year correlation ${o.corr}.`:""}</span></div>`).join("")}</div>
         </div>`).join("")+foot;
     }
 
