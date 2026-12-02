@@ -6,14 +6,48 @@ never trade or move money.
 
 ## 1. Start it
 
-You need [Python 3.10 or newer](https://www.python.org/downloads/) and
+### The app (easiest)
+
+Download it for your computer:
+[Mac with Apple silicon](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac.dmg) ·
+[Mac with Intel](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac-Intel.dmg) ·
+[Windows](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Windows-Setup.exe).
+On a Mac, Apple menu → About This Mac shows "Chip: Apple M…" for Apple silicon.
+The app needs macOS 13 or newer (Intel Macs: macOS 15), or Windows 10 or 11.
+On an older Mac, use [From the code](#from-the-code).
+
+**Mac:** open the download, drag Fiop to Applications and open it from there.
+The first time, the Mac says it can't check Fiop, because the app isn't signed
+by Apple yet. Click **Done**, open **System Settings → Privacy & Security**,
+scroll down and click **Open Anyway**. You only do this once.
+
+**Windows:** open the download to install Fiop. If your browser warns about
+the file, choose **Keep**. When "Windows protected your PC" appears, click
+**More info → Run anyway**. Fiop is then in the Start menu.
+
+Fiop opens in your browser. While it runs you see its icon: in the Dock on a
+Mac, by the clock on Windows. Click the icon to open Fiop again; quit it from
+the icon's menu. Your data is kept in your own folder, separate from the app:
+
+- Mac: `~/Library/Application Support/Fiop`
+- Windows: `%APPDATA%\Fiop`
+
+**Updates:** Fiop checks once a day whether a new version is out and shows a
+download button in Settings → Version and updates. Install the new version
+over the old one; your data stays. (To switch the check off, use the same
+setting.)
+
+### From the code
+
+For Linux, or if you want to change the app. You need
+[Python 3.10 or newer](https://www.python.org/downloads/) and
 [Git](https://git-scm.com/downloads).
 
 **Mac or Linux**, in Terminal:
 
 ```bash
-git clone https://github.com/GidonPeeper/fiop.git
-cd fiop
+git clone https://github.com/GidonPeeper/FIOP.git
+cd FIOP
 ./run.sh
 ```
 

@@ -26,18 +26,41 @@ All screenshots show the example data the app starts with.
 
 ## Start
 
-You need [Python 3.10+](https://www.python.org/downloads/) and Git.
+Download the app and open it:
+
+- [**Mac** with Apple silicon (M1 or newer, macOS 13+)](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac.dmg)
+- [**Mac** with an Intel processor, macOS 15+](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac-Intel.dmg)
+- [**Windows** 10 or 11](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Windows-Setup.exe)
+
+An older Mac, or Linux? Use the steps under **From the code** below.
+
+Not sure which Mac you have? Apple menu → About This Mac: "Chip: Apple M…"
+is Apple silicon.
+
+The app isn't signed by Apple or Microsoft yet, so the first time your
+computer asks if you trust it:
+
+- **Mac:** open the download and drag Fiop to Applications, then open Fiop.
+  When the Mac says it can't check Fiop, click **Done**, open **System
+  Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+- **Windows:** if your browser warns about the download, choose **Keep**.
+  When "Windows protected your PC" appears, click **More info → Run anyway**.
+
+Fiop opens in your browser with example data. Add your first account in
+**Settings** and the examples disappear. Fiop tells you when a new version is
+out. Full guide: [SETUP.md](SETUP.md). Something not working?
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+**From the code** (Linux, or to change the app): you need
+[Python 3.10+](https://www.python.org/downloads/) and Git.
 
 ```bash
-git clone https://github.com/GidonPeeper/fiop.git
-cd fiop
+git clone https://github.com/GidonPeeper/FIOP.git
+cd FIOP
 ./run.sh            # Windows: double-click run.bat
 ```
 
-Your browser opens http://127.0.0.1:8000 with sample data. Add your first
-account in **Settings** and the samples disappear. Full guide:
-[SETUP.md](SETUP.md). Update later with `./run.sh update`. Something not
-working? [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+Update later with `./run.sh update`.
 
 ## What you get
 

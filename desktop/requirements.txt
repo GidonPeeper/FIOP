@@ -1,0 +1,5 @@
+# Only for building the downloadable app (desktop/build.py), on top of ../requirements.txt.
+pyinstaller==6.22.3
+pyobjc-framework-Cocoa==13.1; sys_platform == "darwin"
+pystray==0.19.5; sys_platform == "win32"
+pillow>=10; sys_platform == "win32"

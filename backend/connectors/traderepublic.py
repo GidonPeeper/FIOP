@@ -38,7 +38,7 @@ from ..datafiles import resolve as _resolve_data
 from ..instruments import prefetch, price_currency, ticker_for
 from ..positions import Trade, compute_positions
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+from ..datafiles import DATA_DIR
 LABEL = "Trade Republic"
 UPLOAD_LABEL = "Trade Republic (upload)"
 CONNECTOR = "traderepublic"

@@ -72,6 +72,19 @@ the commands below with your own path already filled in.
 Otherwise, replace `/path/to/stock-overview` below with the full path of your
 copy (run `pwd` inside the folder to see it).
 
+### With the downloaded app
+
+The app starts the connection itself. Settings → Ask Claude shows the exact
+command for your computer. On a Mac it is:
+
+```bash
+claude mcp add stock-overview --scope user -- /Applications/Fiop.app/Contents/MacOS/Fiop --mcp
+```
+
+For Claude Desktop, use the same program and `--mcp` in the config below:
+`"command": "/Applications/Fiop.app/Contents/MacOS/Fiop", "args": ["--mcp"]`
+(Windows: `"C:\\Users\\you\\AppData\\Local\\Programs\\Fiop\\Fiop.exe"`), and no `env`.
+
 ### Claude Code
 
 ```bash

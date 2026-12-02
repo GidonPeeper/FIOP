@@ -15,7 +15,8 @@ a default, so an existing copy keeps working unchanged:
                  "#rrggbb", or "" for the built-in colours.
   news_country   country code for the news, or "" to follow `country`.
   update_check   true to ask GitHub once a day whether a newer version of the
-                 app exists (version.py). Off unless switched on in Settings.
+                 app exists (version.py). Off unless switched on in Settings;
+                 on in the downloadable app (FIOP_DESKTOP) unless switched off.
 
 Other modules read one value with `prefs.value("country")`. A value that is
 not valid is refused on save and ignored on read.
@@ -106,7 +107,7 @@ _KEYS = {
     "color_base": (_color, lambda: ""),
     "color_secondary": (_color, lambda: ""),
     "news_country": (_country, lambda: ""),
-    "update_check": (_switch, lambda: False),
+    "update_check": (_switch, lambda: bool(os.getenv("FIOP_DESKTOP"))),
 }
 
 

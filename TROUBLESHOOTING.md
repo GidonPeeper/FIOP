@@ -12,6 +12,18 @@ what to do.
 
 ## Starting
 
+### The downloaded app does not open
+
+- **Mac says Fiop "can't be opened" or "could not be verified":** the app isn't
+  signed by Apple yet. Open **System Settings → Privacy & Security**, scroll
+  down and click **Open Anyway**.
+- **"Windows protected your PC":** click **More info → Run anyway**.
+- **Fiop opens nothing:** it may already be running. Click its icon (Dock or
+  by the clock) to open it, or open http://127.0.0.1:8000.
+- **Fiop says it could not start:** what went wrong is in `fiop.log` in your
+  data folder (Mac: `~/Library/Application Support/Fiop`, Windows:
+  `%APPDATA%\Fiop`). Add that file when you report the problem.
+
 ### The page does not open
 
 - **You see:** "This site can't be reached" at http://127.0.0.1:8000.
@@ -260,7 +272,7 @@ When `./run.sh update` cannot update, it says why:
 
 ## Reporting a bug
 
-Open an issue at https://github.com/GidonPeeper/fiop/issues. Include:
+Open an issue at https://github.com/GidonPeeper/FIOP/issues. Include:
 
 - what you did, and the exact message you saw;
 - your version (Settings → Version and updates) and your system (Mac, Windows,

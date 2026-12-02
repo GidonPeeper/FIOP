@@ -38,7 +38,7 @@ from pathlib import Path
 import requests
 
 from .base import Holding
-from ..datafiles import resolve as _resolve_data
+from ..datafiles import DATA_DIR as _DATA_DIR, resolve as _resolve_data
 from ..fx import to_eur, unit
 from ..instruments import TICKERS, price_currency, ticker_for
 from ..positions import Trade
@@ -312,7 +312,7 @@ def account_holdings(acct: Account) -> list[Holding]:
 
 
 # The instrument list is large and static; only the legacy path needs it.
-_META_CACHE = Path(__file__).resolve().parents[2] / "data" / "t212_instruments.json"
+_META_CACHE = _DATA_DIR / "t212_instruments.json"
 _META_TTL = 7 * 24 * 3600  # 1 week
 
 

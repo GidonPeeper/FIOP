@@ -27,7 +27,7 @@ from .connectors import traderepublic, trading212
 from .datafiles import resolve as _resolve_data
 from .fx import to_eur
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+from .datafiles import DATA_DIR
 
 
 def _zero() -> dict:

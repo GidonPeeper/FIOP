@@ -14,7 +14,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-CACHE_FILE = Path(__file__).resolve().parents[1] / "data" / "sectors.json"
+from .datafiles import DATA_DIR as _DATA_DIR
+CACHE_FILE = _DATA_DIR / "sectors.json"
 
 # Tickers that are funds/ETFs (no single sector).
 _FUNDS = {"ZPRR.DE", "ZPRRd", "QDV5.DE"}

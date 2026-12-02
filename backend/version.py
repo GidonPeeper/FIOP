@@ -2,14 +2,18 @@
 newer one is available.
 
 The version is the git commit this copy runs: read straight from the .git
-folder (no git program needed), or from RENDER_GIT_COMMIT on Render. A copy
-without .git (a downloaded zip, a Docker image) says "unknown".
+folder (no git program needed), or from RENDER_GIT_COMMIT on Render. The
+downloadable app (desktop/) carries backend/build.json instead, with its
+release number. Any other copy without .git (a downloaded zip, a Docker
+image) says "unknown".
 
 The check for a newer version is off until it is switched on in Settings
-(prefs "update_check"). Then, at most once a day, it asks GitHub for the
-newest commit on the project's main branch:
+(prefs "update_check"); the downloadable app has it on unless switched off.
+Then, at most once a day, it asks GitHub for the newest commit on the
+project's main branch, or for the app the newest release:
 
     GET https://api.github.com/repos/<owner>/<repo>/commits/<branch>
+    GET https://api.github.com/repos/<owner>/<repo>/releases/latest
 
 That request carries nothing about you or your data (no token, no account,
 no numbers): only the usual things any web request has, such as your IP
@@ -34,11 +38,13 @@ from pathlib import Path
 from . import appstate
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REPO = "GidonPeeper/fiop"
+BUILD_FILE = ROOT / "backend" / "build.json"    # written when the app is built (desktop/build.py)
+DEFAULT_REPO = "GidonPeeper/FIOP"
 DEFAULT_BRANCH = "main"
 CHECK_EVERY = 24 * 3600        # at most one request a day
 TIMEOUT = 10
 
+_RELEASE = re.compile(r"^v?\d+(\.\d+){1,3}$")
 _GITHUB = re.compile(r"github\.com[:/]+([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _info: dict | None = None
@@ -184,12 +190,30 @@ def _default_branch(common: Path) -> str | None:
     return text.rsplit("/", 1)[-1] if text.startswith("ref: refs/remotes/origin/") else None
 
 
-def read(root: Path = ROOT) -> dict:
-    """{commit, short, date (YYYY-MM-DD) , branch, repo, default_branch, source}.
+def _build(path: Path) -> dict | None:
+    """{release, commit, date} from the app's build.json, or None."""
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    rel = str(data.get("release") or "").strip()
+    if not _RELEASE.match(rel):
+        return None
+    sha = str(data.get("commit") or "").strip().lower()
+    day = str(data.get("date") or "")[:10]
+    return {"release": rel.lstrip("v"), "commit": sha if _SHA.match(sha) else None,
+            "date": day if re.match(r"^\d{4}-\d{2}-\d{2}$", day) else None}
+
+
+def read(root: Path = ROOT, build_file: Path | None = None) -> dict:
+    """{commit, short, date (YYYY-MM-DD) , branch, repo, default_branch, source, release}.
     Fields that cannot be read are None (repo falls back to the project's own)."""
     out = {"commit": None, "short": None, "date": None, "branch": None, "source": "unknown",
-           "repo": None, "default_branch": None}
-    gd = _git_dir(root)
+           "repo": None, "default_branch": None, "release": None}
+    built = _build(build_file or root / "backend" / "build.json")
+    gd = None if built else _git_dir(root)
+    if built:
+        out.update(commit=built["commit"], date=built["date"], release=built["release"], source="release")
     if gd is not None:
         common = _common_dir(gd)
         try:
@@ -227,12 +251,15 @@ def info() -> dict:
             _info = read()
         except Exception:
             _info = {"commit": None, "short": None, "date": None, "branch": None, "source": "unknown",
-                     "repo": DEFAULT_REPO, "default_branch": DEFAULT_BRANCH}
+                     "repo": DEFAULT_REPO, "default_branch": DEFAULT_BRANCH, "release": None}
     return dict(_info)
 
 
 def where() -> str:
-    """'host' (Render), 'docker' or 'computer': decides how to update."""
+    """'app' (the downloadable app), 'host' (Render), 'docker' or 'computer':
+    decides how to update."""
+    if os.getenv("FIOP_DESKTOP"):
+        return "app"
     if os.getenv("RENDER"):
         return "host"
     if os.path.exists("/.dockerenv"):
@@ -247,8 +274,34 @@ def docs_url(name: str = "TROUBLESHOOTING.md", anchor: str = "") -> str:
             + (f"#{anchor}" if anchor else ""))
 
 
+# The downloads attached to each release (desktop/build.py names them).
+ASSETS = {"mac": "Fiop-Mac.dmg", "mac-intel": "Fiop-Mac-Intel.dmg", "windows": "Fiop-Windows-Setup.exe"}
+
+
+def _platform() -> str | None:
+    import platform
+    import sys
+    if sys.platform == "darwin":
+        return "mac" if platform.machine() == "arm64" else "mac-intel"
+    if sys.platform == "win32":
+        return "windows"
+    return None
+
+
+def download_url() -> str | None:
+    """The newest app for this computer: a link that always gives the latest release."""
+    p = _platform()
+    return f"https://github.com/{info()['repo']}/releases/latest/download/{ASSETS[p]}" if p else None
+
+
 def how_to_update() -> str:
     w = where()
+    if w == "app":
+        if _platform() == "windows":
+            return ("Download the new version and open it: it installs over this one. "
+                    "Your data stays where it is.")
+        return ("Quit Fiop, download the new version, open it and drag Fiop to Applications "
+                "(choose Replace). Your data stays where it is.")
     if w == "host":
         return ("On GitHub, open your copy of the project and press “Sync fork”. Render installs the "
                 "new version by itself within a few minutes.")
@@ -265,6 +318,24 @@ def enabled() -> bool:
         return bool(prefs.value("update_check"))
     except Exception:
         return False
+
+
+def _fetch_release(repo: str) -> dict:
+    """The newest release of the public repo: {release, date, url}."""
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/releases/latest",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "fiop"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        data = json.loads(r.read())
+    tag = str(data.get("tag_name") or "").strip()
+    if not _RELEASE.match(tag):
+        raise ValueError("GitHub sent an unexpected answer")
+    return {"release": tag.lstrip("v"), "date": str(data.get("published_at") or "")[:10] or None,
+            "url": str(data.get("html_url") or "")}
+
+
+def _numbers(release: str) -> tuple:
+    return tuple(int(x) for x in release.lstrip("v").split("."))
 
 
 def _fetch_latest(repo: str, branch: str) -> dict:
@@ -298,8 +369,13 @@ def check_now() -> dict:
     v = info()
     result = {"checked_at": time.time(), "repo": v["repo"], "branch": v["default_branch"]}
     try:
-        latest = _fetch_latest(v["repo"], v["default_branch"])
-        result.update(ok=True, latest=latest["sha"], latest_date=latest["date"])
+        if v.get("release"):
+            rel = _fetch_release(v["repo"])
+            result.update(ok=True, latest_release=rel["release"], latest_date=rel["date"],
+                          release_url=rel["url"])
+        else:
+            latest = _fetch_latest(v["repo"], v["default_branch"])
+            result.update(ok=True, latest=latest["sha"], latest_date=latest["date"])
     except Exception as e:
         result.update(ok=False, error=_describe(e))
     _last[0] = result
@@ -345,11 +421,19 @@ def status() -> dict:
     cannot be told (check off, failed, or this copy's date unknown)."""
     v = info()
     out = {**v, "check_on": enabled(), "where": where(), "how_to_update": how_to_update(),
-           "checked_at": None, "newer": None, "latest_date": None, "error": None}
+           "checked_at": None, "newer": None, "latest_date": None, "error": None,
+           "latest_release": None, "download_url": download_url() if v.get("release") else None}
     prev = last()
     if out["check_on"] and prev:
         out["checked_at"] = prev.get("checked_at")
-        if prev.get("ok"):
+        if prev.get("ok") and v.get("release"):
+            out["latest_date"] = prev.get("latest_date")
+            out["latest_release"] = prev.get("latest_release")
+            try:
+                out["newer"] = _numbers(prev["latest_release"]) > _numbers(v["release"])
+            except (AttributeError, KeyError, TypeError, ValueError):
+                out["newer"] = None
+        elif prev.get("ok"):
             out["latest_date"] = prev.get("latest_date")
             if v["commit"] and prev.get("latest") == v["commit"]:
                 out["newer"] = False

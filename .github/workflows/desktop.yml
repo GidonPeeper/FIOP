@@ -1,0 +1,123 @@
+# The downloadable app: builds it for Mac (Apple silicon and Intel) and Windows,
+# checks that each one starts and answers, and attaches it to the release.
+# Publish a release on GitHub (tag v0.2.0 and so on) and the downloads appear on it
+# within about 15 minutes. "Run workflow" makes a test build without publishing it.
+name: Desktop app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Version number for a test build (nothing is published)"
+        required: true
+        default: "0.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            file: Fiop-Mac.dmg
+          - os: macos-15-intel
+            file: Fiop-Mac-Intel.dmg
+          - os: windows-2025
+            file: Fiop-Windows-Setup.exe
+    runs-on: ${{ matrix.os }}
+    env:
+      RELEASE: ${{ github.event.release.tag_name || inputs.release || '0.0.1' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12"
+      - name: Install Python from python.org
+        # GitHub's own Python for Mac only runs on the runner's macOS version;
+        # python.org's runs on older Macs too.
+        if: runner.os == 'macOS'
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/python.pkg" https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+          /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Install what the build needs
+        run: python -m pip install -r requirements.txt -r desktop/requirements.txt
+      - name: Use numpy for older Macs too
+        # pip picks numpy built for macOS 14+; this one also runs on macOS 11 (Intel: 10.13).
+        if: runner.os == 'macOS'
+        run: |
+          PLAT=$([ "$(uname -m)" = arm64 ] && echo macosx_11_0_arm64 || echo macosx_10_13_x86_64)
+          V=$(python -c "import numpy; print(numpy.__version__)")
+          python -m pip download "numpy==$V" --only-binary=:all: --no-deps --platform "$PLAT" --python-version 3.12 -d "$RUNNER_TEMP/np" \
+            && python -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/np/numpy-*.whl \
+            || echo "No numpy for $PLAT: the app will need a newer macOS"
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build
+        run: python desktop/build.py "$RELEASE"
+        shell: bash
+
+      - name: Check that the Mac app starts
+        if: runner.os == 'macOS'
+        run: |
+          export FIOP_DATA_DIR="$RUNNER_TEMP/fiop-data" FIOP_NO_BROWSER=1
+          hdiutil attach -nobrowse -mountpoint /tmp/fiop "desktop/dist/${{ matrix.file }}"
+          /tmp/fiop/Fiop.app/Contents/MacOS/Fiop &
+          for i in $(seq 1 90); do curl -fs http://127.0.0.1:8000/healthz && break; sleep 2; done
+          curl -fs http://127.0.0.1:8000/api/version | python3 -c "import json,sys; v=json.load(sys.stdin); print(v); assert v['release']==sys.argv[1].lstrip('v') and v['where']=='app'" "$RELEASE"
+          curl -fs http://127.0.0.1:8000/api/datastatus > /dev/null
+          curl -fs http://127.0.0.1:8000/ | grep -q "Fiop"
+          test -f "$FIOP_DATA_DIR/fiop.log"
+          sleep 8   # the update check (a secure web request) ran in the background
+          curl -fs http://127.0.0.1:8000/api/version | python3 -c "import json,sys; v=json.load(sys.stdin); print(v['checked_at'], v['error']); assert v['checked_at'] and not v['error']"
+          plutil -extract LSMinimumSystemVersion raw /tmp/fiop/Fiop.app/Contents/Info.plist
+          kill %1
+          wait %1 || true
+          hdiutil detach -force /tmp/fiop
+
+      - name: Check that the Windows app installs and starts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process "desktop\dist\${{ matrix.file }}" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\Fiop\Fiop.exe"
+          if (-not (Test-Path $exe)) { throw "Fiop.exe was not installed" }
+          $env:FIOP_DATA_DIR = "$env:RUNNER_TEMP\fiop-data"
+          $env:FIOP_NO_BROWSER = "1"
+          Start-Process $exe
+          $ok = $false
+          foreach ($i in 1..90) {
+            try { Invoke-RestMethod http://127.0.0.1:8000/healthz | Out-Null; $ok = $true; break } catch { Start-Sleep 2 }
+          }
+          if (-not $ok) { Get-Content "$env:FIOP_DATA_DIR\fiop.log" -ErrorAction SilentlyContinue; throw "Fiop did not start" }
+          $v = Invoke-RestMethod http://127.0.0.1:8000/api/version
+          $v | ConvertTo-Json
+          if ($v.release -ne $env:RELEASE.TrimStart("v") -or $v.where -ne "app") { throw "wrong version info" }
+          Invoke-RestMethod http://127.0.0.1:8000/api/datastatus | Out-Null
+          Start-Sleep 8
+          $v = Invoke-RestMethod http://127.0.0.1:8000/api/version
+          if (-not $v.checked_at -or $v.error) { throw "update check failed: $($v.error)" }
+          if (-not ((Invoke-WebRequest http://127.0.0.1:8000/ -UseBasicParsing).Content -match "Fiop")) { throw "no page" }
+          Stop-Process -Name Fiop -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: desktop/dist/${{ matrix.file }}
+          retention-days: 7
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        run: gh release upload "$RELEASE" "desktop/dist/${{ matrix.file }}" --clobber
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}

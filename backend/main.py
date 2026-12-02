@@ -730,12 +730,16 @@ def datastatus() -> dict:
     # no cloud copy is needed; a free host (Render) wipes its disk.
     out["_sync"] = {**github_sync.last_result, "pending": github_sync.pending(),
                     "token": bool(os.getenv("GITHUB_TOKEN")), **github_sync.repo_setting(),
-                    "disk_kept": not os.getenv("RENDER")}
+                    "disk_kept": not os.getenv("RENDER"),
+                    "app_folder": str(datafiles.DATA_DIR) if os.getenv("FIOP_DESKTOP") else None}
     # Settings shows how to connect Claude (MCP.md): the start command with
     # this copy's own path on your computer, or the /mcp address on a host.
+    # The downloadable app starts its own Claude connection with --mcp.
     own_computer = not os.getenv("RENDER") and not os.path.exists("/.dockerenv")
-    out["_mcp"] = {"dir": str(datafiles.ROOT) if own_computer else None,
-                   "python": sys.executable if own_computer else None,
+    app_exe = os.getenv("FIOP_DESKTOP") and getattr(sys, "frozen", False)
+    out["_mcp"] = {"dir": str(datafiles.ROOT) if own_computer and not app_exe else None,
+                   "python": sys.executable if own_computer and not app_exe else None,
+                   "app": sys.executable if app_exe else None,
                    "url_on": bool(os.getenv("MCP_TOKEN"))}
     return out
 

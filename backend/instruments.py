@@ -74,7 +74,8 @@ NAMES: dict[str, str] = {
 }
 
 
-_FOUND_FILE = Path(__file__).resolve().parents[1] / "data" / "tickers_found.json"
+from .datafiles import DATA_DIR as _DATA_DIR
+_FOUND_FILE = _DATA_DIR / "tickers_found.json"
 _CURRENCIES = {"EUR", "USD", "GBP", "CHF"}    # the ones fx.py converts
 _RETRY_AFTER = 6 * 3600
 _lock = threading.Lock()

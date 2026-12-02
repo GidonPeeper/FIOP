@@ -28,3 +28,8 @@ venv/
 
 # agent worktrees
 .claude/worktrees/
+
+# the downloadable app (desktop/build.py): build output and the version file it writes
+desktop/build/
+desktop/dist/
+backend/build.json

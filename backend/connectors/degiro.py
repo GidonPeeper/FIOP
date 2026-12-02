@@ -30,7 +30,7 @@ from ..positions import Trade, compute_positions
 
 from ..datafiles import resolve as _resolve_data
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+from ..datafiles import DATA_DIR
 
 
 def _csv_file() -> Path:

@@ -18,7 +18,7 @@ import os
 import time
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+from .datafiles import DATA_DIR
 VAULT = DATA_DIR / "vault.enc"
 
 # Private files bundled when present.

@@ -598,6 +598,10 @@ def _check_rules(ctx: Context) -> list[dict]:
 
 def _check_version(ctx: Context) -> list[dict]:
     st = version.status()
+    if st.get("newer") and st.get("release"):
+        return [_finding("update_available", "attention", f"Fiop {st['latest_release']} is available",
+                         f"You have Fiop {st['release']}. Updates fix problems and keep the rules current.",
+                         st["how_to_update"], "/settings#version", "Version and updates")]
     if st.get("newer"):
         return [_finding("update_available", "attention", "A newer version is available",
                          f"The project has a newer version (of {rules.day_text(st['latest_date'])}); this copy "

@@ -15,7 +15,12 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT / "data"
+# The example files that ship with the app.
+SAMPLE_DIR = ROOT / "data"
+# Where the user's own files are kept: data/ next to the code, or the folder in
+# FIOP_DATA_DIR (the downloadable app sets it to the user's own app-data folder,
+# because the app's own files can't be written to).
+DATA_DIR = Path(os.environ["FIOP_DATA_DIR"]).expanduser() if os.environ.get("FIOP_DATA_DIR") else SAMPLE_DIR
 
 _SEARCH_DIRS = [
     Path(os.environ["STOCK_DATA_DIR"]) if os.environ.get("STOCK_DATA_DIR") else None,
@@ -88,7 +93,7 @@ def resolve(name: str) -> tuple[Path, bool]:
         return found, True
     if demo():
         stem, suffix = name.rsplit(".", 1)
-        return DATA_DIR / f"{stem}.sample.{suffix}", False
+        return SAMPLE_DIR / f"{stem}.sample.{suffix}", False
     return DATA_DIR / name, False
 
 
