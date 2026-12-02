@@ -3,7 +3,7 @@
 #   ./run.sh                 http://127.0.0.1:8000, reachable from this computer only
 #   PORT=9000 ./run.sh       another port
 #   HOST=0.0.0.0 ./run.sh    also reachable from your phone on the same Wi-Fi
-#                            (set DASHBOARD_PASSWORD in .env first, see SETUP.md)
+#                            (set DASHBOARD_PASSWORD in .env first: README.md, "On your phone")
 #   ./run.sh claude          show how to connect Claude to your data (MCP.md)
 #   ./run.sh update          get the newest version (your data folder is never touched)
 set -e
@@ -132,7 +132,7 @@ if [ "$HOST" != "127.0.0.1" ] && [ "$HOST" != "localhost" ]; then
   LAN="$(.venv/bin/python -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('192.0.2.1', 9)); print(s.getsockname()[0])" 2>/dev/null || true)"
   [ -n "$LAN" ] && echo "On your phone or another computer on the same Wi-Fi: http://$LAN:$PORT"
   if ! .venv/bin/python -c "import os,sys; from dotenv import dotenv_values; sys.exit(not (os.getenv('DASHBOARD_PASSWORD') or dotenv_values('.env').get('DASHBOARD_PASSWORD')))" 2>/dev/null; then
-    echo "No password set, so other devices see nothing. Set one in .env first: see SETUP.md."
+    echo "No password set, so other devices see nothing. Set one in .env first: see \"On your phone\" in README.md."
   fi
 fi
 if [ -z "$NO_BROWSER" ]; then

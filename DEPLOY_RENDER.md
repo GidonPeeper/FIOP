@@ -3,7 +3,7 @@
 The dashboard runs 24/7 on Render's free tier at a fixed `…onrender.com` URL,
 behind your login. The code repo can be public: keys go in as environment
 variables, and your data is saved encrypted in a **private** repo of your own.
-[SETUP.md](SETUP.md) walks through it step by step; this page has the details.
+[The README](README.md#on-render) walks through it step by step; this page has the details.
 
 Free-tier notes: the service sleeps after 15 min without visits, and waking it
 takes about a minute. The app copes with that (it opens from the last numbers

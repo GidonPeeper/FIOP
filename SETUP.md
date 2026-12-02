@@ -129,52 +129,12 @@ share either: they hold your statements and keys.
   opens and shows everything at what you paid.
 - **Tax figures** are rules of thumb, not tax advice.
 
-## On your phone, or away from home (optional)
+## On your phone (optional)
 
-**Same Wi-Fi** (Mac and Linux; `run.bat` serves only its own computer).
-Without a password the app shows nothing to other devices, so set one first:
+Two ways, both free, with step-by-step instructions in the README under
+[On your phone](README.md#on-your-phone):
 
-1. In the app's folder, copy `.env.sample` to a new file named `.env`
-   (`cp .env.sample .env`). Open `.env` in a text editor.
-2. Fill in `DASHBOARD_USER` (a username), `DASHBOARD_PASSWORD` (a long
-   password) and `DASHBOARD_SECRET` (a long random text; make one with
-   `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`). Save.
-3. Stop the app and start it with `HOST=0.0.0.0 ./run.sh`. It prints the
-   address to open on your phone, such as `http://192.168.1.20:8000`. If your
-   computer asks whether Python may accept incoming connections, choose
-   **Allow**.
-4. Open that address on your phone and sign in.
-
-**Anywhere, always on.** Put your own copy online for free on Render:
-
-1. **Copy the code.** Fork this repo on GitHub. The fork is public, but it
-   only holds code. To update later, press **Sync fork**.
-2. **Make a private place for your data.** Render wipes its disk on every
-   restart, so the app saves your data, encrypted, in a private repo of yours.
-   - On GitHub: **New repository**, name it `stock-overview-data`, choose
-     **Private**, tick **Add a README file**.
-   - GitHub → **Settings → Developer settings → Personal access tokens →
-     Fine-grained tokens → Generate new token**. Repository access: only
-     `stock-overview-data`. Permissions: **Contents: Read and write**. Copy
-     the token.
-3. **Start it.** At https://render.com: **New → Blueprint**, pick your fork,
-   and fill in:
-
-   | Setting | What to enter |
-   |---|---|
-   | `DASHBOARD_USER` | a username |
-   | `DASHBOARD_PASSWORD` | a long password |
-   | `DASHBOARD_SECRET` | a long random text, 40+ characters. It encrypts your saved data: keep a copy and never change it |
-   | `GITHUB_TOKEN` | the token from step 2 |
-   | `GITHUB_REPO` | `your-github-name/stock-overview-data` |
-   | `DISPLAY_CURRENCY`, `TAX_RESIDENCE` | as in step 3 above |
-   | `UK_RESIDENT_FROM` | leave it empty, unless you moved to the UK during this tax year: then that date, `YYYY-MM-DD` |
-
-4. Open your `…onrender.com` address, sign in, and add your accounts.
-   **Settings → App and data → Where your data is saved** should say **Cloud
-   backup on**. On a phone: **Share → Add to Home Screen**.
-
-The free plan is slow for the first ~10 minutes after a start, and one
-always-on service uses about 744 of Render's 750 free hours a month. Details:
-[DEPLOY_RENDER.md](DEPLOY_RENDER.md). A tunnel to your own computer is another
-route: [HOSTING.md](HOSTING.md).
+- **On your computer:** your phone opens Fiop on your computer over your
+  Wi-Fi. Your data stays on your computer, which must be on and awake.
+- **On Render:** your own copy of Fiop runs online, so your phone works
+  anywhere, even when your computer is off.

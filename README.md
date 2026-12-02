@@ -62,6 +62,116 @@ cd FIOP
 
 Update later with `./run.sh update`.
 
+## On your phone
+
+Fiop works in your phone's browser, and you can add it to your home screen
+like an app. The phone doesn't run Fiop itself: it opens a copy of Fiop that
+runs on your computer or on a web host. Pick one:
+
+| | On your computer | On Render (a web host) |
+|---|---|---|
+| Your phone works | While the computer is on and awake, with Fiop running | Always, even when your computer is off |
+| From where | The same Wi-Fi as your computer (anywhere with Tailscale) | Anywhere |
+| Your data | Stays on your computer | Runs on Render's server, and is saved encrypted in a private GitHub repository of yours |
+| You need | A Mac or Linux computer, and Terminal | Free GitHub and Render accounts |
+| Setup | About 10 minutes | About 30 minutes |
+
+Both are free. Both use a password, so only you can open your Fiop.
+
+### On your computer
+
+The downloaded app only answers its own computer for now, and so does
+`run.bat` on Windows. This route uses the code version on a Mac or Linux.
+
+1. Install Fiop with the steps under **From the code** above. If the
+   downloaded app is running, quit it.
+2. Set a password. In Terminal, in the `FIOP` folder, run `cp .env.sample .env`.
+   Open `.env` (on a Mac: `open -e .env`) and fill in:
+   - `DASHBOARD_USER`: a username
+   - `DASHBOARD_PASSWORD`: a long password
+   - `DASHBOARD_SECRET`: a long random text. Make one with
+     `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
+
+   Save the file.
+3. Start Fiop with `HOST=0.0.0.0 ./run.sh`. It shows the address for your
+   phone, such as `http://192.168.1.20:8000`. If your Mac asks whether Python
+   may accept incoming connections, click **Allow**.
+4. On your phone, on the same Wi-Fi, open that address and sign in.
+5. Add it to your home screen. iPhone: in Safari, **Share → Add to Home
+   Screen**. Android: in Chrome, **⋮ → Add to home screen**.
+
+Used the downloaded app on a Mac before? To keep its data, start with
+`FIOP_DATA_DIR="$HOME/Library/Application Support/Fiop" HOST=0.0.0.0 ./run.sh`.
+
+How it works: your phone talks to Fiop on your computer, over your Wi-Fi.
+
+- Keep the computer on, with Fiop running in its Terminal window. A laptop
+  sleeps when you close the lid, and then your phone can't reach Fiop.
+- The connection over Wi-Fi isn't encrypted. Only open Fiop this way on a
+  Wi-Fi you trust, such as at home.
+- If your phone can't reach Fiop any more, your router may have given the
+  computer a new address. `./run.sh` shows the current one.
+
+**Away from home.** Install [Tailscale](https://tailscale.com) (free for
+personal use) on your computer and your phone, and sign in with the same
+account on both. Start Fiop with `HOST=0.0.0.0 ./run.sh`. The Tailscale app on
+your phone lists your computer with an address that starts with `100.`. Open
+`http://<that address>:8000`. Tailscale encrypts the connection and the
+address doesn't change, so this works at home too. Your computer still has
+to be on.
+
+### On Render
+
+This is the setup Fiop's maker uses. Render runs your own copy of Fiop on its
+server, day and night, at an address like `https://….onrender.com`. Render
+wipes its disk at every restart. So Fiop saves your data in a private GitHub
+repository of yours, encrypted with your `DASHBOARD_SECRET`, and loads it back
+when it starts.
+
+1. **Copy the code.** Sign in to GitHub, open this repository and click
+   **Fork**. Your fork is public, but it only holds code.
+2. **Make a private place for your data.**
+   - GitHub → **New repository**. Name it `stock-overview-data`, choose
+     **Private** and tick **Add a README file**.
+   - GitHub → your picture → **Settings → Developer settings → Personal access
+     tokens → Fine-grained tokens → Generate new token**. Repository access:
+     **Only select repositories** → `stock-overview-data`. Permissions:
+     **Contents: Read and write**. Choose a long expiry, then copy the token.
+3. **Start it.** At [render.com](https://render.com), sign up with GitHub.
+   Click **New → Blueprint**, pick your fork and fill in:
+
+   | Setting | What to enter |
+   |---|---|
+   | `DASHBOARD_USER` | a username |
+   | `DASHBOARD_PASSWORD` | a long password |
+   | `DASHBOARD_SECRET` | a long random text, 40+ characters (a password manager can make one). It encrypts your data: keep a copy and never change it |
+   | `GITHUB_TOKEN` | the token from step 2 |
+   | `GITHUB_REPO` | `your-github-name/stock-overview-data` |
+   | `DISPLAY_CURRENCY` | `EUR`, `GBP` or `USD` |
+   | `TAX_RESIDENCE` | `UK`, `US` or `NL`; `NONE` hides the tax cards |
+   | `UK_RESIDENT_FROM` | leave empty, unless you moved to the UK during this tax year: then that date, `YYYY-MM-DD` |
+
+   Click **Apply** and wait a few minutes.
+4. Open your `….onrender.com` address, sign in and add your accounts.
+   **Settings → App and data → Where your data is saved** should say **Cloud
+   backup on**.
+5. On your phone, open the same address, sign in and add it to your home
+   screen (as in step 5 above).
+
+Good to know:
+
+- **Free plan.** Render gives 750 free hours a month: enough for one copy that
+  is always on. Fiop keeps itself awake. Just after a restart it is slow for
+  about 10 minutes.
+- **Updates.** When a new version is out, open your fork on GitHub and click
+  **Sync fork**. Render installs it within a few minutes; your data stays.
+- **The GitHub token ends** on the date you chose. Before then, make a new one
+  and paste it into `GITHUB_TOKEN` on the service's **Environment** page in
+  Render.
+- More details, such as bank links: [DEPLOY_RENDER.md](DEPLOY_RENDER.md).
+  A tunnel to your own computer with your own web address:
+  [HOSTING.md](HOSTING.md).
+
 ## What you get
 
 | Tab | What it shows |
@@ -96,7 +206,7 @@ Choose these in **Settings**; they are saved with your data.
 - **Colours.** A base and a secondary colour, in light or dark. Whatever you
   pick is adjusted so text stays readable.
 
-It also installs on a phone as an app.
+It also works on your phone: see [On your phone](#on-your-phone).
 
 ## Brokers and banks
 
@@ -152,19 +262,13 @@ Steps, costs and privacy notes: [MCP.md](MCP.md).
 - Broker keys must be read-only: the steps say which boxes to tick. Keys are
   never sent back to the browser.
 - Without a password the app answers only your own computer. To use it from
-  your phone or the internet, set a password first ([SETUP.md](SETUP.md)).
+  your phone or the internet, set a password first: see
+  [On your phone](#on-your-phone).
 - Prices come from Yahoo Finance and news from public news sites. The app
   asks them only for prices and headlines: your amounts and files stay on
   your computer. No AI service is needed; Claude is optional, and only the chat
   you start sends your numbers to Anthropic. Tax figures are
   estimates, not advice.
-
-## Use it away from home (optional)
-
-Run your own copy online for free on Render, with your data encrypted in a
-private GitHub repository of your own: see [SETUP.md](SETUP.md) and
-[DEPLOY_RENDER.md](DEPLOY_RENDER.md). A tunnel to your own computer also
-works: [HOSTING.md](HOSTING.md).
 
 ## For developers
 
