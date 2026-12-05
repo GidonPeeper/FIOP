@@ -351,32 +351,33 @@ def daily_brief(portfolio: dict, analytics_data: dict, ccy: str = "EUR") -> dict
         if movers:
             best, worst = movers[0], movers[-1]
             if best["daily_eur"] > 0:
-                paras.append(f"Biggest driver: {best['name']} "
-                             f"({'+' if best['daily_pct']>=0 else ''}{best['daily_pct']:.1f}%).")
+                paras.append(f"Largest contributor: {best['name']} "
+                             f"({'+' if best['daily_pct']>=0 else '−'}{abs(best['daily_pct']):.1f}%).")
             if worst["daily_eur"] < 0:
-                paras.append(f"Biggest drag: {worst['name']} ({worst['daily_pct']:.1f}%).")
+                paras.append(f"Largest detractor: {worst['name']} (−{abs(worst['daily_pct']):.1f}%).")
     if t.get("total_return") is not None:   # None: the income could not be read just now
         # the parts add up to the total: total_return = all_time + income + fees
         fees = t.get("fees") or 0.0
         parts = (f"{'−' if t['all_time'] < 0 else ''}{m(t['all_time'])} capital gains "
-                 f"{'−' if t['income'] < 0 else '+'} {m(t['income'])} dividends & interest")
+                 f"{'−' if t['income'] < 0 else '+'} {m(t['income'])} dividends and interest")
         if round(from_eur(fees, ccy)):
             parts += f" {'−' if fees < 0 else '+'} {m(fees)} fees"
         paras.append(
-            f"All-time total return stands at {'−' if t['total_return'] < 0 else ''}{m(t['total_return'])} "
+            f"Total return since your first trade is {'−' if t['total_return'] < 0 else ''}{m(t['total_return'])} "
             f"({parts}).")
     beta = analytics_data.get("beta")
     vol = analytics_data.get("volatility_pct")
     if beta is not None and vol is not None:
-        stance = "more volatile than" if beta > 1.1 else ("less volatile than" if beta < 0.9 else "moving broadly with")
-        paras.append(f"Risk check: beta {beta} — your portfolio is {stance} the market "
-                     f"— with {vol}% annualized volatility.")
+        stance = ("is more volatile than" if beta > 1.1
+                  else ("is less volatile than" if beta < 0.9 else "moves broadly in line with"))
+        paras.append(f"Risk: beta is {beta}, so your portfolio {stance} the market. "
+                     f"Annualised volatility is {vol}%.")
     top3 = analytics_data.get("top3_pct")
     if top3 and top3 > 50:
-        paras.append(f"Concentration note: your top 3 positions are {top3}% of the portfolio.")
+        paras.append(f"Concentration: your three largest positions make up {top3}% of the portfolio.")
 
     return {
-        "date": date.today().strftime("%A %d %B %Y"),
+        "date": f"{date.today():%A} {date.today().day} {date.today():%B %Y}",
         "summary": paras,
         "headlines": _headlines_now()[:8],
     }

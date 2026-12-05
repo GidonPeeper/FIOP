@@ -3,143 +3,181 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Settings — Fiop</title>
+  <title>Settings · Fiop</title>
   <meta name="theme-color" content="#0a0d10" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link href="/vendor/inter.css" rel="stylesheet" media="print" onload="this.media='all'">
   <script>(function(){ let t=null; try{ t=localStorage.getItem("theme"); }catch(e){}
     document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
-    if(document.documentElement.dataset.theme==="light") document.querySelector('meta[name="theme-color"]').content="#f4f6f9"; })();</script>
+    if(document.documentElement.dataset.theme==="light") document.querySelector('meta[name="theme-color"]').content="#ffffff"; })();</script>
   <script defer src="/colors.js"></script>
   <style>
     /* same tokens as the dashboard */
-    :root{ --bg:#0a0d10; --panel:#12171e; --panel2:#1a212b; --panel3:#243040; --text:#eef2f6; --muted:#9aa6b5;
-      --faint:#7d8998; --green:#34c77b; --red:#f2707b; --amber:#e3b341; --border:#1f2833;
+    :root{
+      --bg:#0a0d10; --panel:#12171e; --panel2:#1a212b; --panel3:#243040;
+      --text:#eef2f6; --muted:#9aa6b5; --faint:#7d8998;
+      --green:#34c77b; --red:#f2707b; --amber:#e3b341; --border:#222b36; --border-strong:#344050;
       --green-bg:rgba(52,199,123,.13); --red-bg:rgba(242,112,123,.13); --amber-bg:rgba(227,179,65,.14);
-      --accent:#709af1; --accent-bg:rgba(112,154,241,0.15); --accent-fill:#2563eb; --on-accent:#ffffff;
-      --accent2:#ad86f4; --accent2-bg:rgba(173,134,244,0.15); --accent2-fill:#8242ee; --on-accent2:#ffffff;
-      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.5);
+      /* base (accent) and secondary (accent2) colour: frontend/colors.js derives these from the colours chosen in Settings */
+      --accent:#7e99e4; --accent-bg:rgba(126,153,228,0.15); --accent-fill:#3c64d5; --on-accent:#ffffff;
+      --accent2:#f0761d; --accent2-bg:rgba(240,118,29,0.15); --accent2-fill:#c2570c; --on-accent2:#ffffff;
+      /* chart colours after the two above, in this order (checked for colour-blind readers on --panel) */
+      --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c-other:#66727f;
+      --shadow:none;
+      --tabbar-h:60px;
       /* one scale for type, radii, shadows and motion (same on every page) */
-      --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-base:15px; --fs-lg:17px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:28px;
-      --r-xs:6px; --r-sm:10px; --r-md:12px; --r-lg:14px; --r-card:16px; --r-pill:999px;
-      --shadow-pop:0 2px 6px rgba(0,0,0,.14), 0 18px 44px -14px rgba(0,0,0,.5);
-      --ease:cubic-bezier(.2,.7,.3,1); --t-fast:.15s; }
-    :root[data-theme="light"]{ --bg:#f4f6f9; --panel:#ffffff; --panel2:#eff2f6; --panel3:#e1e7ef; --text:#151d28;
-      --muted:#526070; --faint:#5e6a7a; --green:#0c7445; --red:#c8323f; --amber:#8f5d00; --border:#e2e7ee;
+      --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-base:15px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:28px;
+      --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:10px; --r-card:10px; --r-pill:999px;
+      --shadow-pop:0 0 0 1px rgba(0,0,0,.3), 0 12px 32px -8px rgba(0,0,0,.6);
+      --ease:cubic-bezier(.2,.7,.3,1); --t-fast:.12s;
+      /* icons drawn by CSS (masks), so they take the colour of the text around them */
+      --i-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+      --i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+      --i-ext:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4h6v6M12 4l-7.5 7.5'/%3E%3C/svg%3E");
+    }
+    :root[data-theme="light"]{
+      --bg:#ffffff; --panel:#ffffff; --panel2:#f3f5f8; --panel3:#e4e9f0;
+      --text:#151d28; --muted:#526070; --faint:#5e6a7a;
+      --green:#0c7445; --red:#c8323f; --amber:#8f5d00; --border:#e5e8ee; --border-strong:#cdd4de;
       --green-bg:rgba(12,116,69,.10); --red-bg:rgba(200,50,63,.09); --amber-bg:rgba(143,93,0,.10);
-      --accent:#1557e8; --accent-bg:rgba(21,87,232,0.1); --accent-fill:#2563eb; --on-accent:#ffffff;
-      --accent2:#7935ed; --accent2-bg:rgba(121,53,237,0.1); --accent2-fill:#7c3aed; --on-accent2:#ffffff;
-      --shadow:0 1px 2px rgba(21,29,40,.06), 0 8px 24px -16px rgba(21,29,40,.18);
-      --shadow-pop:0 2px 6px rgba(21,29,40,.08), 0 18px 44px -14px rgba(21,29,40,.28); }
+      --accent:#2446a8; --accent-bg:rgba(36,70,168,0.1); --accent-fill:#2446a8; --on-accent:#ffffff;
+      --accent2:#a74b0a; --accent2-bg:rgba(167,75,10,0.1); --accent2-fill:#c2570c; --on-accent2:#ffffff;
+      --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17; --c-other:#8a96a5;
+      --shadow-pop:0 0 0 1px rgba(21,29,40,.06), 0 12px 32px -8px rgba(21,29,40,.22);
+    }
     html{ color-scheme:dark; } :root[data-theme="light"]{ color-scheme:light; }
     *{ box-sizing:border-box; }
     [hidden]{ display:none !important; }
     body{ margin:0; background:var(--bg); color:var(--text);
-      font:15px/1.55 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
-      background-image:radial-gradient(1100px 420px at 50% -180px, var(--accent-bg), transparent 65%); background-repeat:no-repeat; }
+      font:14px/1.55 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+    .ic{ width:16px; height:16px; flex:0 0 auto; stroke:currentColor; fill:none; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+    .ext::after{ content:""; display:inline-block; width:12px; height:12px; margin-left:3px; vertical-align:-1px; background:currentColor;
+      -webkit-mask:var(--i-ext) center/contain no-repeat; mask:var(--i-ext) center/contain no-repeat; }
     h1,h2,h3{ text-wrap:balance; }
-    a{ color:var(--accent); }
+    a{ color:var(--accent); text-underline-offset:2px; }
     :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-    .wrap{ max-width:780px; margin:0 auto; padding:14px max(16px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-      padding-top:calc(12px + env(safe-area-inset-top)); }
-    a.back{ display:inline-flex; align-items:center; gap:6px; min-height:44px; color:var(--accent); text-decoration:none; font-size:var(--fs-base); font-weight:600; }
-    a.back:hover{ text-decoration:underline; text-underline-offset:3px; }
-    h1{ font-size:var(--fs-2xl); margin:2px 0 4px; letter-spacing:-.02em; }
-    .sub{ color:var(--muted); font-size:var(--fs-md); margin-bottom:16px; }
+    .wrap{ max-width:1080px; margin:0 auto; padding:0 max(20px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+    /* top bar: the app's name, this page, and the way back */
+    .appbar{ position:sticky; top:0; z-index:15; background:var(--bg); border-bottom:1px solid var(--border); padding-top:env(safe-area-inset-top); }
+    .s-top{ max-width:1080px; margin:0 auto; padding:0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); display:flex; align-items:center; gap:10px; min-height:56px; }
+    .s-brand{ font-size:19px; font-weight:700; letter-spacing:-.03em; color:var(--text); text-decoration:none; }
+    .s-sep{ color:var(--faint); }
+    .s-layout{ display:grid; grid-template-columns:minmax(0,1fr); }
+    .s-main{ min-width:0; max-width:760px; }
+    .s-main > .sub{ margin:20px 0 0; }
+    @media(min-width:960px){
+      .s-layout{ grid-template-columns:216px minmax(0,1fr); column-gap:48px; }
+      .s-main > .sub{ margin-top:24px; }
+    }
+    a.back{ display:inline-flex; align-items:center; gap:4px; min-height:36px; margin-left:auto; padding:0 12px 0 8px; border-radius:var(--r-md);
+      background:var(--panel2); color:var(--text); text-decoration:none; font-size:var(--fs-sm); font-weight:500; }
+    a.back:hover{ background:var(--panel3); }
+    h1{ font-size:var(--fs-base); font-weight:600; margin:0; letter-spacing:-.01em; }
+    .sub{ color:var(--muted); font-size:var(--fs-sm); margin-bottom:16px; }
     /* in-page navigation */
-    .toc{ position:sticky; top:0; z-index:5; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:8px 0; margin:0 0 6px;
-      background:var(--bg); background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-      border-bottom:1px solid var(--border); }
+    .toc{ position:sticky; top:calc(57px + env(safe-area-inset-top)); z-index:5; display:flex; gap:20px; overflow-x:auto; scrollbar-width:none; margin:0 0 4px;
+      background:var(--bg); border-bottom:1px solid var(--border); }
     .toc::-webkit-scrollbar{ display:none; }
-    .toc a{ flex:0 0 auto; display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border-radius:var(--r-pill); background:var(--panel2);
-      border:1px solid var(--border); color:var(--muted); font-size:var(--fs-md); font-weight:600; text-decoration:none; }
+    .toc .grp-n{ display:contents; }
+    .toc a{ flex:0 0 auto; position:relative; display:inline-flex; align-items:center; min-height:44px; color:var(--muted); font-size:var(--fs-md); font-weight:500; text-decoration:none; white-space:nowrap; }
     .toc a:hover{ color:var(--text); }
-    .toc a[aria-current="true"]{ background:var(--accent-bg); color:var(--accent); border-color:color-mix(in srgb, var(--accent) 50%, transparent); }
-    .sec{ scroll-margin-top:64px; }
-    .sec > h2.st{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:28px 2px 10px; font-weight:650; display:flex; gap:8px; align-items:center; }
-    .sec > h2.st .n{ width:20px; height:20px; border-radius:50%; background:var(--accent2-bg); color:var(--accent2); display:grid; place-items:center; font-size:var(--fs-2xs); letter-spacing:0; }
-    .card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--r-card); padding:20px; margin-bottom:14px; scroll-margin-top:72px; box-shadow:var(--shadow); }
-    .card h2{ font-size:var(--fs-lg); margin:0 0 6px; font-weight:650; letter-spacing:-.01em; }
+    .toc a.s{ display:none; }
+    .toc a.g[aria-current="true"]{ color:var(--text); font-weight:600; }
+    .toc a.g[aria-current="true"]::after{ content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--accent); }
+    @media(min-width:960px){
+      .toc{ display:block; align-self:start; top:80px; margin:24px 0 0; border:0; overflow:visible; background:none; }
+      .toc .grp-n{ display:block; margin-bottom:18px; }
+      .toc a{ display:flex; min-height:32px; padding:0 10px; border-radius:var(--r-sm); font-size:var(--fs-sm); }
+      .toc a.g{ color:var(--faint); font-weight:500; font-size:var(--fs-xs); min-height:26px; pointer-events:none; }
+      .toc a.g[aria-current="true"]{ color:var(--faint); font-weight:500; } .toc a.g[aria-current="true"]::after{ display:none; }
+      .toc a.s{ display:flex; color:var(--muted); }
+      .toc a.s:hover{ color:var(--text); background:var(--panel2); }
+      .toc a.s[aria-current="true"]{ color:var(--text); font-weight:600; background:var(--panel3); }
+    }
+    .sec{ scroll-margin-top:84px; }
+    .sec > h2.st{ font-size:var(--fs-xl); color:var(--text); margin:40px 0 18px; font-weight:600; letter-spacing:-.02em; }
+
+    .card{ border-top:1px solid var(--border); padding:22px 0 0; margin:0 0 40px; scroll-margin-top:84px; }
+    .card h2{ font-size:var(--fs-lg); margin:0 0 4px; font-weight:600; letter-spacing:-.01em; }
     .card > .sub{ margin-bottom:12px; }
-    .welcome-hint{ border-color:color-mix(in srgb, var(--amber) 45%, var(--border)); background:var(--amber-bg); }
+    .welcome-hint{ border:0; border-radius:var(--r-lg); padding:14px 16px; background:var(--amber-bg); margin-bottom:8px; }
     .welcome-hint p{ margin:0; font-size:var(--fs-md); }
     .row{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); min-height:44px; }
     .row:last-child{ border-bottom:none; }
-    .pill{ font-size:var(--fs-2xs); padding:3px 10px; border-radius:var(--r-pill); font-weight:650; white-space:nowrap; }
+    .pill{ font-size:var(--fs-2xs); padding:2px 7px; border-radius:var(--r-xs); font-weight:600; white-space:nowrap; line-height:1.45; }
     .live{ background:var(--green-bg); color:var(--green); }
     .sample{ background:var(--amber-bg); color:var(--amber); }
     .bad{ background:var(--red-bg); color:var(--red); }
     .up{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .up input[type=file]{ font-size:var(--fs-sm); color:var(--muted); max-width:100%; }
-    input[type=file]::file-selector-button{ font:inherit; font-size:var(--fs-sm); font-weight:600; min-height:40px; padding:0 14px; margin-right:10px;
-      border-radius:var(--r-sm); border:1px solid var(--border); background:var(--panel2); color:var(--text); cursor:pointer; }
-    .up button{ background:var(--accent-fill); border:none; color:var(--on-accent); min-height:40px; padding:0 16px; border-radius:var(--r-sm);
-      font-size:var(--fs-md); font-weight:650; cursor:pointer; font-family:inherit; }
+    input[type=file]::file-selector-button{ font:inherit; font-size:var(--fs-sm); font-weight:500; min-height:36px; padding:0 14px; margin-right:10px;
+      border-radius:var(--r-md); border:1px solid var(--border-strong); background:var(--panel); color:var(--text); cursor:pointer; }
+    .up button{ background:var(--accent-fill); border:none; color:var(--on-accent); min-height:36px; padding:0 16px; border-radius:var(--r-md);
+      font-size:var(--fs-sm); font-weight:600; cursor:pointer; font-family:inherit; }
     .msg{ font-size:var(--fs-sm); margin-top:6px; min-height:18px; overflow-wrap:anywhere; }
-    .msg.ok, .msg.err{ font-weight:550; }
+    .msg.ok, .msg.err{ font-weight:500; }
     .ok{ color:var(--green); } .err{ color:var(--red); }
     code{ background:var(--panel2); padding:1px 6px; border-radius:var(--r-xs); font-size:var(--fs-xs); overflow-wrap:anywhere; }
     .files{ font-size:var(--fs-xs); color:var(--faint); margin-top:10px; overflow-wrap:anywhere; }
-    .ipt{ background:var(--panel2); border:1px solid var(--border); color:var(--text); min-height:40px;
-      border-radius:var(--r-sm); padding:0 11px; font-size:var(--fs-md); font-family:inherit; transition:border-color var(--t-fast),box-shadow var(--t-fast); }
+    .ipt{ background:var(--panel); border:1px solid var(--border-strong); color:var(--text); min-height:36px;
+      border-radius:var(--r-md); padding:0 11px; font-size:var(--fs-md); font-family:inherit; transition:border-color var(--t-fast),box-shadow var(--t-fast); }
     textarea.ipt{ padding:8px 11px; }
-    .ipt:hover{ border-color:color-mix(in srgb, var(--muted) 45%, var(--border)); }
+    .ipt:hover{ border-color:var(--faint); }
     .ipt:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-bg); }
     .ipt[aria-invalid="true"]{ border-color:var(--red); box-shadow:0 0 0 3px var(--red-bg); }
     .ipt::placeholder{ color:var(--faint); opacity:1; }
-    .btn{ background:var(--accent-fill); border:1px solid transparent; color:var(--on-accent); min-height:40px; padding:0 16px; border-radius:var(--r-sm);
-      font-size:var(--fs-md); font-weight:650; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; }
-    .btn:hover{ filter:brightness(1.08); }
-    .btn:active, .chip:active, .up button:active{ transform:translateY(1px); }
-    .btn.danger{ background:var(--red-bg); color:var(--red); border-color:color-mix(in srgb, var(--red) 40%, transparent); }
+    .btn{ background:var(--accent-fill); border:1px solid transparent; color:var(--on-accent); min-height:36px; padding:0 14px; border-radius:var(--r-md);
+      font-size:var(--fs-sm); font-weight:600; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; text-decoration:none; transition:background var(--t-fast); }
+    .btn:hover{ background:color-mix(in srgb, var(--accent-fill) 88%, #000); }
+
+    .btn.danger, .btn.danger:hover{ background:var(--panel); color:var(--red); border-color:color-mix(in srgb, var(--red) 40%, transparent); }
     .bal{ width:110px; text-align:right; }
-    .del{ background:none; border:none; color:var(--faint); cursor:pointer; font-size:var(--fs-base); min-width:40px; min-height:40px; border-radius:var(--r-sm); }
+    .del{ background:none; border:none; color:var(--faint); cursor:pointer; min-width:36px; min-height:36px; border-radius:var(--r-md); display:inline-grid; place-items:center; vertical-align:middle; }
     .del:hover{ color:var(--red); background:var(--red-bg); }
     .form{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0 4px; }
     /* forms: labels above the fields, six columns on wide screens, two on phones */
-    .form-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px 12px; align-items:end; margin:14px 0 4px;
-      padding:12px 14px 14px; border-radius:var(--r-md); background:color-mix(in srgb, var(--panel2) 55%, transparent); border:1px solid var(--border); }
+    .form-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px 12px; align-items:end; margin:16px 0 4px;
+      padding:12px 16px 16px; border-radius:var(--r-md); border:1px solid var(--border); }
     .form-grid .fld{ margin:6px 0; grid-column:span 2; min-width:0; }
     .form-grid .c1{ grid-column:span 1; } .form-grid .c3{ grid-column:span 3; } .form-grid .c4{ grid-column:span 4; } .form-grid .c6{ grid-column:1/-1; }
-    .form-grid .form-h{ grid-column:1/-1; font-size:var(--fs-sm); font-weight:650; color:var(--text); margin:0 0 2px; }
+    .form-grid .form-h{ grid-column:1/-1; font-size:var(--fs-sm); font-weight:600; color:var(--text); margin:0 0 2px; }
     .form-acts{ grid-column:1/-1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
     .form-grid details.more{ grid-column:1/-1; }
     .opt-l{ font-weight:400; color:var(--faint); }
-    .label{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:20px 0 2px; font-weight:650; }
+    .label{ font-size:var(--fs-sm); color:var(--text); margin:24px 0 2px; padding-bottom:6px; font-weight:600; border-bottom:1px solid var(--border); }
     /* loading, empty and could-not-load: the same look everywhere */
     .ph{ min-height:var(--h,64px); display:flex; flex-direction:column; gap:12px; padding:6px 0; }
-    .ph::before,.ph::after{ content:""; height:14px; border-radius:var(--r-xs); background:linear-gradient(90deg,var(--panel2) 0%,var(--panel3) 50%,var(--panel2) 100%);
-      background-size:200% 100%; animation:sh 1.4s infinite linear; }
+    .ph::before,.ph::after{ content:""; height:12px; border-radius:var(--r-xs); background:var(--panel2); animation:ph 1.4s ease-in-out infinite; }
     .ph::after{ width:62%; }
-    @keyframes sh{ from{background-position:100% 0} to{background-position:-100% 0} }
+    @keyframes ph{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
     .empty{ color:var(--muted); font-size:var(--fs-md); padding:6px 0; line-height:1.55; }
     .is-error{ display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; color:var(--text); background:var(--amber-bg); border-radius:var(--r-md); padding:10px 12px; font-size:var(--fs-md); }
-    .is-error::before{ content:"!"; flex:0 0 20px; height:20px; margin-top:1px; border-radius:50%; background:var(--amber); color:var(--bg);
-      display:grid; place-items:center; font-size:var(--fs-xs); font-weight:800; }
+    .is-error::before{ content:"!"; flex:0 0 18px; height:18px; margin-top:1px; border-radius:50%; background:var(--amber); color:var(--bg);
+      display:grid; place-items:center; font-size:var(--fs-2xs); font-weight:700; }
     .is-error > span{ flex:1; min-width:0; }
     .linkbtn{ background:none; border:0; padding:0; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
     .r-sub{ display:block; font-size:var(--fs-xs); color:var(--faint); }
     .sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     /* ---- Add an account / Connected accounts (accounts.js) ---- */
     .combo{ position:relative; }
-    .fld-l{ display:block; font-size:var(--fs-sm); font-weight:550; margin:12px 0 5px; }
-    .combo .ipt.q{ width:100%; font-size:16px; min-height:46px; padding:0 13px; }
-    .combo-list{ position:absolute; left:0; right:0; top:100%; margin-top:4px; z-index:20; background:var(--panel);
-      border:1px solid var(--border); border-radius:var(--r-md); max-height:min(360px,60vh); overflow:auto; box-shadow:var(--shadow-pop); padding:4px; }
-    .grp{ font-size:var(--fs-2xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); padding:9px 12px 3px; }
+    .fld-l{ display:block; font-size:var(--fs-sm); font-weight:500; margin:12px 0 5px; }
+    .combo .ipt.q{ width:100%; font-size:16px; min-height:44px; padding:0 13px; }
+    .combo-list{ position:absolute; left:0; right:0; top:100%; margin-top:6px; z-index:20; background:var(--panel);
+      border:1px solid var(--border); border-radius:var(--r-lg); max-height:min(360px,60vh); overflow:auto; box-shadow:var(--shadow-pop); padding:4px; }
+    .grp{ font-size:var(--fs-xs); font-weight:500; color:var(--muted); padding:9px 12px 3px; }
     .opt{ display:flex; align-items:center; gap:8px; padding:9px 12px; min-height:44px; cursor:pointer; border-radius:var(--r-sm); }
     .opt.act, .opt:hover{ background:var(--panel2); }
-    .opt.act{ box-shadow:inset 3px 0 0 var(--accent); }
+
     .opt-name{ flex:1; min-width:0; }
     .opt-meta{ display:block; font-size:var(--fs-xs); color:var(--faint); }
-    .tag{ font-size:var(--fs-2xs); padding:2px 8px; border-radius:var(--r-pill); background:var(--accent-bg); color:var(--accent);
-      font-weight:650; white-space:nowrap; }
+    .tag{ font-size:var(--fs-2xs); padding:1px 6px; border-radius:var(--r-xs); background:var(--accent-bg); color:var(--accent);
+      font-weight:500; white-space:nowrap; }
     .tag.grey{ background:var(--panel2); color:var(--muted); }
     .chips{ display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0; }
-    .chip{ border:1px solid var(--border); background:var(--panel2); color:var(--muted); border-radius:var(--r-pill); padding:0 13px; min-height:38px;
-      font-size:var(--fs-sm); cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px; }
-    .chip:hover{ color:var(--text); border-color:color-mix(in srgb, var(--muted) 45%, var(--border)); }
-    .chip.on{ background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); }
+    .chip{ border:1px solid var(--border); background:var(--panel); color:var(--text); border-radius:var(--r-md); padding:0 12px; min-height:34px;
+      font-size:var(--fs-sm); font-weight:500; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:6px; }
+    .chip:hover{ border-color:var(--border-strong); background:var(--panel2); }
+    .chip.on, .chip.on:hover{ background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); }
     .chip.on .pill{ background:color-mix(in srgb, var(--on-accent) 20%, transparent); color:var(--on-accent); }
     .chip.dim{ opacity:.65; }
     .acct-head{ margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
@@ -147,29 +185,29 @@
     .facts{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:var(--fs-sm); color:var(--muted); margin:10px 0 4px; }
     .steps{ margin:8px 0; padding-left:22px; }
     .steps li{ margin:5px 0; font-size:var(--fs-md); }
-    .note{ font-size:var(--fs-sm); color:var(--muted); background:var(--panel2); border-radius:var(--r-sm); padding:8px 11px; margin:8px 0; }
+    .note{ font-size:var(--fs-sm); color:var(--muted); background:var(--panel2); border-radius:var(--r-md); padding:10px 12px; margin:8px 0; }
     .note.warn{ color:var(--amber); }
-    .card > .form-h{ font-size:var(--fs-sm); font-weight:650; color:var(--text); margin:0 0 2px; }
+    .card > .form-h{ font-size:var(--fs-sm); font-weight:600; color:var(--text); margin:0 0 2px; }
     .ai-steps{ font-size:var(--fs-sm); margin:6px 0 2px; }
-    .ai-steps summary{ cursor:pointer; color:var(--accent2); font-weight:550; min-height:32px; display:flex; align-items:center; }
+    .ai-steps summary{ cursor:pointer; color:var(--accent); font-weight:500; min-height:32px; display:flex; align-items:center; }
     .ai-steps ol{ margin:4px 0 6px; padding-left:20px; color:var(--muted); }
     .ai-steps li{ margin:3px 0; }
     .fine{ font-size:var(--fs-xs); color:var(--faint); margin-top:8px; }
     .doc{ color:var(--accent); font-size:var(--fs-sm); text-decoration:none; }
-    .fld{ display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); color:var(--text); font-weight:550; margin:10px 0; }
+    .fld{ display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); color:var(--text); font-weight:500; margin:10px 0; }
     .fld .ipt{ width:100%; font-size:var(--fs-base); font-weight:400; }
     .fld.sm{ margin:0; gap:3px; font-size:var(--fs-xs); color:var(--muted); }
     .fld.sm .ipt{ font-size:var(--fs-md); }
     .chk{ display:flex; gap:8px; align-items:center; font-size:var(--fs-md); margin:9px 0; min-height:40px; }
-    .btn.ghost{ background:var(--panel2); color:var(--text); border:1px solid var(--border); }
-    .btn.ghost:hover{ border-color:var(--accent2); }
-    .btn.sm{ min-height:36px; padding:0 12px; font-size:var(--fs-sm); }
-    .btn:disabled{ opacity:.55; cursor:default; transform:none; filter:none; }
+    .btn.ghost{ background:var(--panel); color:var(--text); border:1px solid var(--border-strong); }
+    .btn.ghost:hover{ background:var(--panel2); }
+    .btn.sm{ min-height:32px; padding:0 12px; font-size:var(--fs-sm); }
+    .btn:disabled{ opacity:.55; cursor:default; }
     .btn-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
     /* a sign-in in steps (Trade Republic) */
-    .tr-box{ margin-top:12px; padding:12px 14px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:color-mix(in srgb, var(--panel2) 55%, transparent); }
-    .step-h{ display:flex; align-items:center; gap:8px; font-size:var(--fs-md); font-weight:650; margin-bottom:2px; }
-    .step-n{ width:22px; height:22px; border-radius:50%; background:var(--accent2-bg); color:var(--accent2); display:grid; place-items:center; font-size:var(--fs-xs); font-weight:750; flex-shrink:0; }
+    .tr-box{ margin-top:12px; padding:12px 16px 16px; border:1px solid var(--border); border-radius:var(--r-md); }
+    .step-h{ display:flex; align-items:center; gap:8px; font-size:var(--fs-md); font-weight:600; margin-bottom:2px; }
+    .step-n{ width:22px; height:22px; border-radius:50%; background:var(--panel2); color:var(--text); display:grid; place-items:center; font-size:var(--fs-xs); font-weight:600; flex-shrink:0; }
     .map{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0 10px; }
     .pvwrap{ overflow-x:auto; margin-top:6px; }
     .pv{ width:100%; border-collapse:collapse; font-size:var(--fs-xs); }
@@ -190,10 +228,11 @@
     details.adv{ margin-top:14px; border-top:1px solid var(--border); padding-top:10px; }
     details.adv > summary, details.more > summary{ cursor:pointer; font-size:var(--fs-md); color:var(--muted); min-height:44px; display:flex; align-items:center; }
     details.adv > summary:hover, details.more > summary:hover{ color:var(--text); }
-    details.adv > summary::before, details.more > summary::before{ content:"▸"; margin-right:8px; transition:transform .15s; display:inline-block; }
-    details.adv[open] > summary::before, details.more[open] > summary::before{ transform:rotate(90deg); }
+    details.adv > summary::before, details.more > summary::before{ content:""; width:14px; height:14px; margin-right:6px; background:currentColor; transform:rotate(-90deg); transition:transform .15s;
+      -webkit-mask:var(--i-chev) center/contain no-repeat; mask:var(--i-chev) center/contain no-repeat; }
+    details.adv[open] > summary::before, details.more[open] > summary::before{ transform:none; }
     .state{ display:flex; gap:10px; align-items:flex-start; font-size:var(--fs-md); }
-    .state .d{ width:10px; height:10px; border-radius:50%; margin-top:6px; flex:0 0 10px; }
+    .state .d{ width:8px; height:8px; border-radius:50%; margin-top:7px; flex:0 0 8px; }
     /* phones and touch screens: every control at least 44px tall */
     @media(max-width:640px), (pointer:coarse){
       .ipt,.btn,.up button,.chip,.del,.toc a,input[type=file]::file-selector-button{ min-height:44px; }
@@ -202,7 +241,8 @@
       .linkbtn{ display:inline-flex; align-items:center; min-height:44px; }
     }
     @media(max-width:640px){
-      .card{ padding:16px; }
+      .card{ padding:18px 0 0; margin-bottom:32px; }
+      .welcome-hint{ padding:12px 14px; }
       .form-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px 12px 12px; }
       .form-grid .fld, .form-grid .c3, .form-grid .c4{ grid-column:1/-1; }
       .form-grid .c1{ grid-column:span 1; }
@@ -217,35 +257,35 @@
       .row > :last-child{ margin-left:auto; }
     }
     /* ---- colours and theme ---- */
-    .seg{ display:inline-flex; background:var(--panel2); border:1px solid var(--border); border-radius:var(--r-md); padding:3px; gap:2px; }
-    .seg button{ background:none; border:none; color:var(--muted); padding:0 14px; min-height:36px; border-radius:var(--r-sm); cursor:pointer;
-      font:inherit; font-size:var(--fs-md); font-weight:600; }
+    .seg{ display:inline-flex; background:var(--panel2); border-radius:var(--r-md); padding:2px; gap:2px; }
+    .seg button{ background:none; border:none; color:var(--muted); padding:0 14px; min-height:32px; border-radius:var(--r-sm); cursor:pointer;
+      font:inherit; font-size:var(--fs-sm); font-weight:500; }
     .fld .seg{ align-self:flex-start; }
     .seg button:hover{ color:var(--text); }
-    .seg button[aria-pressed="true"]{ background:var(--panel); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.25); }
-    [data-theme="dark"] .seg button[aria-pressed="true"]{ background:var(--panel3); }
+    .seg button[aria-pressed="true"]{ background:var(--panel); color:var(--text); font-weight:600; box-shadow:0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.08); }
+    [data-theme="dark"] .seg button[aria-pressed="true"]{ background:var(--panel3); box-shadow:none; }
     .ap-presets{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:12px 0 4px; }
-    .ap-preset{ display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; border-radius:var(--r-md); cursor:pointer; text-align:left;
-      background:var(--panel2); border:1px solid var(--border); color:var(--text); font:inherit; font-size:var(--fs-md); font-weight:600; }
-    .ap-preset:hover{ border-color:var(--muted); }
+    .ap-preset{ display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 12px; border-radius:var(--r-md); cursor:pointer; text-align:left;
+      background:var(--panel); border:1px solid var(--border); color:var(--text); font:inherit; font-size:var(--fs-sm); font-weight:500; }
+    .ap-preset:hover{ border-color:var(--border-strong); background:var(--panel2); }
     .ap-preset[aria-pressed="true"]{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
     .ap-sw{ display:inline-flex; flex-shrink:0; }
-    .ap-sw i{ width:18px; height:18px; border-radius:50%; border:2px solid var(--panel2); box-shadow:0 0 0 1px var(--border); }
+    .ap-sw i{ width:16px; height:16px; border-radius:4px; border:2px solid var(--panel); }
     .ap-sw i + i{ margin-left:-6px; }
-    .ap-custom{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 14px; align-items:start; margin-top:6px; }
+    .ap-custom{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; align-items:start; margin-top:6px; }
     .ap-pick{ display:flex; gap:8px; align-items:center; }
-    .ap-pick input[type=color]{ flex:0 0 44px; width:44px; height:40px; padding:2px; border-radius:var(--r-sm); border:1px solid var(--border);
-      background:var(--panel2); cursor:pointer; }
+    .ap-pick input[type=color]{ flex:0 0 44px; width:44px; height:36px; padding:2px; border-radius:var(--r-md); border:1px solid var(--border-strong);
+      background:var(--panel); cursor:pointer; }
     .ap-pick .ipt{ flex:1; min-width:0; font-family:ui-monospace,Menlo,monospace; text-transform:lowercase; }
     .fld-err{ color:var(--red); font-size:var(--fs-sm); min-height:0; }
     .ipt[aria-invalid="true"]{ border-color:var(--red); }
     .ap-prev{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 4px; }
     .ap-box{ border-radius:var(--r-lg); padding:12px; border:1px solid; font-size:var(--fs-sm); min-width:0; }
-    .ap-box .ap-t{ font-weight:650; margin-bottom:8px; opacity:.8; }
+    .ap-box .ap-t{ font-weight:600; margin-bottom:8px; opacity:.8; }
     .ap-tabs{ display:flex; gap:4px; margin-bottom:10px; }
     .ap-tabs span{ padding:5px 9px; border-radius:var(--r-sm); font-weight:600; }
     .ap-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    .ap-btn{ padding:6px 11px; border-radius:var(--r-sm); font-weight:650; }
+    .ap-btn{ padding:6px 11px; border-radius:var(--r-sm); font-weight:600; }
     .ap-box svg{ display:block; width:100%; height:44px; margin-top:8px; }
     @media(max-width:640px){
       .ap-custom{ grid-template-columns:1fr; }
@@ -266,25 +306,25 @@
     #ctry-list .tag + .tag{ margin-left:4px; }
     @media(max-width:640px){ .ctry-grid{ grid-template-columns:1fr; } .ctry-save .btn{ flex:1 1 100%; } }
     /* ---- check-up, backup, version ---- */
-    .cu-ok{ display:flex; gap:10px; align-items:flex-start; font-size:var(--fs-base); padding:10px 12px; border-radius:var(--r-md); background:var(--green-bg); }
-    .cu-ok::before{ content:"✓"; flex:0 0 22px; height:22px; border-radius:50%; background:var(--green); color:var(--bg); display:grid; place-items:center; font-size:var(--fs-sm); font-weight:800; }
+    .cu-ok{ display:flex; gap:10px; align-items:center; font-size:var(--fs-md); padding:10px 12px; border-radius:var(--r-md); background:var(--green-bg); }
+    .cu-ok::before{ content:""; flex:0 0 18px; height:18px; background:var(--green); -webkit-mask:var(--i-check) center/contain no-repeat; mask:var(--i-check) center/contain no-repeat; }
     .cu-item{ display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
     .cu-item:last-child{ border-bottom:none; }
-    .cu-mark{ flex:0 0 22px; height:22px; margin-top:1px; border-radius:50%; display:grid; place-items:center; font-size:var(--fs-sm); font-weight:800; color:var(--bg); }
+    .cu-mark{ flex:0 0 18px; height:18px; margin-top:2px; border-radius:50%; display:grid; place-items:center; font-size:var(--fs-2xs); font-weight:700; color:var(--bg); }
     .cu-problem .cu-mark{ background:var(--red); } .cu-attention .cu-mark{ background:var(--amber); } .cu-info .cu-mark{ background:var(--accent); color:var(--on-accent); }
     .cu-body{ flex:1; min-width:0; }
-    .cu-t{ font-weight:650; font-size:var(--fs-base); }
-    .cu-lv{ font-size:var(--fs-2xs); font-weight:650; text-transform:uppercase; letter-spacing:.05em; margin-left:6px; white-space:nowrap; }
+    .cu-t{ font-weight:600; font-size:var(--fs-md); }
+    .cu-lv{ font-size:var(--fs-xs); font-weight:500; margin-left:6px; white-space:nowrap; }
     .cu-problem .cu-lv{ color:var(--red); } .cu-attention .cu-lv{ color:var(--amber); } .cu-info .cu-lv{ color:var(--muted); }
     .cu-why{ font-size:var(--fs-md); color:var(--muted); margin-top:2px; overflow-wrap:anywhere; }
     .cu-do{ font-size:var(--fs-md); margin-top:6px; overflow-wrap:anywhere; }
     .cu-do a{ font-weight:600; white-space:nowrap; }
-    .cu-h{ font-size:var(--fs-xs); text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:14px 0 0; font-weight:650; }
+    .cu-h{ font-size:var(--fs-sm); color:var(--muted); margin:14px 0 0; font-weight:500; }
     .cu-x{ margin-top:6px; font-size:var(--fs-sm); color:var(--muted); }
     .cu-gone{ margin-top:12px; font-size:var(--fs-md); }
     .cu-gone summary{ cursor:pointer; color:var(--muted); font-weight:600; }
     .cu-gone .cu-item{ opacity:.75; }
-    .private{ border-color:color-mix(in srgb, var(--amber) 45%, var(--border)); background:var(--amber-bg); color:var(--text); }
+    .private{ border-color:color-mix(in srgb, var(--amber) 35%, var(--border)); background:linear-gradient(var(--amber-bg),var(--amber-bg)), var(--panel); color:var(--text); }
     .bk-list{ margin:8px 0; padding-left:20px; font-size:var(--fs-md); }
     .switch{ display:flex; gap:10px; align-items:flex-start; font-size:var(--fs-md); min-height:44px; padding:6px 0; cursor:pointer; }
     .switch input{ width:20px; height:20px; margin:2px 0 0; flex:0 0 20px; accent-color:var(--accent-fill); }
@@ -298,24 +338,42 @@
   <script>try{ var so=JSON.parse(localStorage.getItem("so.colors")||"null"); if(so&&so.css){ var st=document.createElement("style"); st.id="so-colors"; st.textContent=so.css; document.head.appendChild(st); } }catch(e){}</script>
 </head>
 <body>
+    <header class="appbar"><div class="s-top">
+      <a class="s-brand" href="/">Fiop</a><span class="s-sep" aria-hidden="true">/</span><h1>Settings</h1>
+      <a class="back" href="/"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>Dashboard</a>
+    </div></header>
   <div class="wrap">
-    <a class="back" href="/">← Back to dashboard</a>
-    <h1>Settings</h1>
-    <div class="sub" style="margin-bottom:10px">Add your accounts, upload statements and type in balances. Changes show on the dashboard straight away.</div>
+    <div class="s-layout">
     <nav class="toc" aria-label="Settings sections">
-      <a href="#accounts">Accounts</a>
-      <a href="#upload">Statements</a>
-      <a href="#money">Money and things you own</a>
-      <a href="#app">App and data</a>
+      <div class="grp-n"><a class="g" href="#accounts">Accounts</a>
+        <a class="s" href="#add-account">Add an account</a>
+        <a class="s" href="#connected">Connected accounts</a></div>
+      <div class="grp-n"><a class="g" href="#upload">Statements</a>
+        <a class="s" href="#statements">Broker statement files</a></div>
+      <div class="grp-n"><a class="g" href="#money">Your finances</a>
+        <a class="s" href="#cash">Bank, savings and pensions</a>
+        <a class="s" href="#fin">Loans, income and payments</a>
+        <a class="s" href="#assets">Things you own</a></div>
+      <div class="grp-n"><a class="g" href="#app">App and data</a>
+        <a class="s" href="#checkup">Check-up</a>
+        <a class="s" href="#appearance">Colours and theme</a>
+        <a class="s" href="#country">Your country</a>
+        <a class="s" href="#storage">Where your data is saved</a>
+        <a class="s" href="#backup">Back up and restore</a>
+        <a class="s" href="#datafiles">Data files in use</a>
+        <a class="s" href="#mcp">Ask Claude</a>
+        <a class="s" href="#version">Version and updates</a></div>
     </nav>
+    <main class="s-main">
+    <div class="sub">Add your accounts, upload statements and enter balances. Changes show on the dashboard straight away.</div>
 
     <div class="card welcome-hint" id="demo-hint" hidden style="margin-top:16px">
-      <p><b>You are looking at example data.</b> Add your first account below. The examples disappear as soon as you add something of your own.</p>
+      <p><b>You are viewing example data.</b> Add your first account below. The example data is replaced as soon as you add something of your own.</p>
     </div>
 
     <!-- 1. Accounts -->
     <section class="sec" id="accounts">
-      <h2 class="st"><span class="n">1</span>Accounts</h2>
+      <h2 class="st">Accounts</h2>
       <div class="card" id="add-account">
         <h2>Add an account</h2>
         <div class="sub">Pick your broker or bank. You'll see the simplest way to
@@ -340,7 +398,7 @@
 
     <!-- 2. Statements -->
     <section class="sec" id="upload">
-      <h2 class="st"><span class="n">2</span>Statements</h2>
+      <h2 class="st">Statements</h2>
       <div class="card" id="statements">
         <h2>Broker statement files</h2>
         <div class="sub">For DeGiro, Trade Republic and Trading 212 you can upload the full statement from the broker.
@@ -353,7 +411,7 @@
 
         <div class="upanel" data-p="degiro" role="tabpanel">
           <ol class="steps">
-            <li>In DeGiro, open <b>Activity → Account statement</b>.</li>
+            <li>In DeGiro, open <b>Activity &gt; Account statement</b>.</li>
             <li>Choose all dates since you opened the account.</li>
             <li>Download it as <b>PDF</b>, or export it as CSV.</li>
           </ol>
@@ -365,7 +423,7 @@
 
         <div class="upanel" data-p="trade_republic" role="tabpanel" hidden>
           <ol class="steps">
-            <li>In the Trade Republic app, open <b>Profile → Account statements</b>.</li>
+            <li>In the Trade Republic app, open <b>Profile &gt; Account statements</b>.</li>
             <li>Download the account statement PDF from the day you opened the account, or the transaction export (CSV).</li>
           </ol>
           <div class="fine">One file covers trades, dividends and interest. Every PDF row is checked against the running balance.</div>
@@ -388,7 +446,7 @@
             <a href="#add-account">Add an account</a>.</div>
           <div class="sub" style="margin:8px 0 0">No key, for example for a closed account? Upload its statement (in EUR):</div>
           <ol class="steps">
-            <li>In Trading 212, open <b>Menu → History → Export / Activity statement</b>.</li>
+            <li>In Trading 212, open <b>Menu &gt; History &gt; Export / Activity statement</b>.</li>
             <li>Download the activity statement (PDF) for the whole time the account was open, or a History export (CSV, 12 months at most).</li>
             <li>Upload it here. A newer CSV uploaded later is added to what is already here.</li>
           </ol>
@@ -400,14 +458,14 @@
       </div>
     </section>
 
-    <!-- 3. Money and things you own -->
+    <!-- 3. Your finances: balances, loans, income and payments, things you own -->
     <section class="sec" id="money">
-      <h2 class="st"><span class="n">3</span>Money and things you own</h2>
+      <h2 class="st">Your finances</h2>
       <div class="card" id="cash">
         <h2>Bank, savings and pension accounts</h2>
         <div class="sub">Type in a balance and update it when it changes: cash, savings and pension pots such as a 401(k), IRA,
           pensioen or lijfrente. Banks in the EU (Rabobank, ING, ABN AMRO, bunq, EU Revolut…) can also update on their own:
-          add them under <a href="#add-account">Add an account</a> → Bank link. An account that updates itself finds its
+          add them under <a href="#add-account">Add an account</a> &gt; Bank link. An account that updates itself finds its
           interest rate from the account where the bank allows it; you can always enter your own.</div>
         <div id="cash-list"><div class="ph" style="--h:48px"><span class="sr">Loading…</span></div></div>
         <div class="form-grid" role="group" aria-labelledby="cash-form-h">
@@ -430,7 +488,7 @@
 
       <div class="card" id="fin">
         <h2>Loans, income and monthly payments</h2>
-        <div class="sub">Used for your net worth (what you own minus what you owe) and your monthly budget.
+        <div class="sub">Used for your net worth (what you own minus what you owe) and your monthly cash flow on the Income &amp; tax tab.
           Adding a name that already exists updates it.</div>
 
         <div class="label">Loans</div>
@@ -508,19 +566,19 @@
 
     <!-- 4. App and data -->
     <section class="sec" id="app">
-      <h2 class="st"><span class="n">4</span>App and data</h2>
+      <h2 class="st">App and data</h2>
       <div class="card" id="checkup">
         <h2>Check-up</h2>
         <div class="sub">Is everything all right? The app looks at your accounts, prices, backups and its own rules, and says what to do.</div>
         <div id="cu-list" aria-live="polite"><div class="ph" style="--h:48px"><span class="sr">Checking…</span></div></div>
         <div class="btn-row"><button class="btn ghost sm" id="cu-again" type="button">Check again</button>
-          <a class="doc" id="cu-help" href="https://github.com/GidonPeeper/FIOP/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help when something goes wrong ↗</a></div>
+          <a class="doc ext" id="cu-help" href="https://github.com/GidonPeeper/FIOP/blob/main/TROUBLESHOOTING.md" target="_blank" rel="noopener">Help when something goes wrong</a></div>
       </div>
 
       <div class="card" id="appearance">
         <h2>Colours and theme</h2>
-        <div class="sub">The base colour is for buttons, links and the selected tab; the secondary colour for charts and highlights.
-          Gains stay green and losses red. Colours are adjusted where needed so text stays easy to read in light and dark.</div>
+        <div class="sub">The base colour is for buttons, links and the selected tab; the secondary colour for charts and comparisons.
+          The background can take the base colour too. Gains stay green and losses red, and colours are adjusted where needed so text stays easy to read in light and dark.</div>
         <div class="ap-presets" id="ap-presets" role="group" aria-label="Colour sets"></div>
         <div class="ap-custom">
           <div class="fld"><label for="ap-base-hex">Base colour</label>
@@ -531,6 +589,9 @@
             <span class="ap-pick"><input type="color" id="ap-sec" aria-label="Choose the secondary colour" />
               <input class="ipt" id="ap-sec-hex" maxlength="7" autocomplete="off" spellcheck="false" aria-describedby="ap-sec-err" /></span>
             <span class="fld-err" id="ap-sec-err"></span></div>
+          <div class="fld"><span id="ap-tint-l">Background</span>
+            <div class="seg" id="ap-tint" role="group" aria-labelledby="ap-tint-l">
+              <button type="button" data-v="">Neutral</button><button type="button" data-v="soft">Soft tint</button><button type="button" data-v="rich">Rich tint</button></div></div>
           <div class="fld"><span id="ap-theme-l">Theme</span>
             <div class="seg" id="ap-theme" role="group" aria-labelledby="ap-theme-l">
               <button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div></div>
@@ -544,7 +605,7 @@
 
       <div class="card" id="country">
         <h2>Your country</h2>
-        <div class="sub">Where you live sets the tax overview on the Money tab, the news, and which tax cards the dashboard shows.</div>
+        <div class="sub">Where you live sets the tax rules on the Income &amp; tax tab, the news, and which tax cards the dashboard shows.</div>
         <label class="fld-l" for="ctry-q">The country you live in</label>
         <div class="combo">
           <input id="ctry-q" class="ipt q" type="search" placeholder="Search countries" autocomplete="off"
@@ -647,6 +708,8 @@
           <a class="help-doc" data-doc="MAINTAINING.md" href="https://github.com/GidonPeeper/FIOP/blob/main/MAINTAINING.md" target="_blank" rel="noopener">keeping the app up to date (for maintainers)</a></div>
       </div>
     </section>
+    </main>
+    </div>
   </div>
 
   <script>
@@ -748,9 +811,9 @@
       }
     }
     function savedMsg(){
-      if(window.SYNC_ON) return "✓ Saved (backed up to the cloud)";
-      if(window.DISK_KEPT) return "✓ Saved";
-      return "✓ Saved (⚠ resets on the next restart until GITHUB_TOKEN is set: see “Where your data is saved”)";
+      if(window.SYNC_ON) return "Saved (backed up to the cloud)";
+      if(window.DISK_KEPT) return "Saved";
+      return "Saved (resets on the next restart until GITHUB_TOKEN is set: see “Where your data is saved”)";
     }
     fetch("/api/datastatus").then(r=>r.json()).then(renderStatus).catch(()=>{});
 
@@ -775,9 +838,9 @@
           <span style="display:flex;gap:6px;align-items:center">
             <input class="ipt bal" type="number" step="0.01" value="${a.balance}" id="bal-${btoa(unescape(encodeURIComponent(a.name))).replace(/[=+/]/g,'')}" aria-label="Balance of ${esc(a.name)}" />
             <button class="btn ghost" type="button" onclick="saveAccount('${a.name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")}','${(a.institution||"").replace(/'/g,"\\'")}','${a.currency}','${a.type||"cash"}',${a.rate||0})">Save</button>
-            <button class="del" title="Remove" aria-label="Remove ${esc(a.name)}" onclick="delAccount('${a.name.replace(/'/g,"\\'")}')">✕</button>
+            <button class="del" title="Remove" aria-label="Remove ${esc(a.name)}" onclick="delAccount('${a.name.replace(/'/g,"\\'")}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
           </span></div>`).join("")+
-        `<div class="row"><span style="font-weight:650">Total (all accounts)</span><span style="font-weight:650">${money0(c.total_eur)}</span></div>`;
+        `<div class="row"><span style="font-weight:600">Total (all accounts)</span><span style="font-weight:600">${money0(c.total_eur)}</span></div>`;
       // rates still being looked up: ask again shortly (not while you are typing here)
       if(c.rate_checking&&!RATE_WAIT.timer&&RATE_WAIT.tries++<4) RATE_WAIT.timer=setTimeout(function again(){
         if(el.contains(document.activeElement)){ RATE_WAIT.timer=setTimeout(again,8000); return; }
@@ -821,16 +884,16 @@
       const fd=new FormData();
       fd.append("name",a.name); fd.append("rate",rate);
       fd.append("type",document.getElementById("autot-"+i).value);
-      postCash(fd,rate.trim()?"✓ Your interest rate is saved for "+a.name:
-        (auto?"✓ "+a.name+" uses the rate found automatically":"✓ Saved for "+a.name),"/api/cash/auto");
+      postCash(fd,rate.trim()?"Your interest rate is saved for "+a.name:
+        (auto?""+a.name+" uses the rate found automatically":"Saved for "+a.name),"/api/cash/auto");
     }
     function loadCash(){ fxReady.then(()=>getJSON("/api/cash")).then(renderCash).catch(e=>loadFailed(["cash-list"],"Your accounts",e,"loadCash()")); }
     async function postCash(fd, okMsg, url){
       const msg=document.getElementById("m-cash");
       const r=await fetch(url||"/api/cash",{method:"POST",body:fd}).catch(()=>null);
-      if(!r){ msg.textContent="✗ Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
+      if(!r){ msg.textContent="Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
       if(r.ok){ msg.textContent=okMsg; msg.className="msg ok"; renderCash(await r.json()); }
-      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent="✗ "+e.detail; msg.className="msg err"; }
+      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent=e.detail; msg.className="msg err"; }
     }
     function saveAccount(name, inst, cur, type, rate){
       const v=document.getElementById("bal-"+btoa(unescape(encodeURIComponent(name))).replace(/[=+/]/g,'')).value;
@@ -853,7 +916,7 @@
       const msg=document.getElementById("m-cash");
       const r=await fetch("/api/cash/"+encodeURIComponent(name),{method:"DELETE"}).catch(()=>null);
       if(r&&r.ok) return renderCash(await r.json());
-      const e=r?await r.json().catch(()=>({})):{}; msg.textContent="✗ "+(e.detail||"Could not reach the server. Check that the app is still running, then try again."); msg.className="msg err";
+      const e=r?await r.json().catch(()=>({})):{}; msg.textContent=(e.detail||"Could not reach the server. Check that the app is still running, then try again."); msg.className="msg err";
     }
     loadCash();
 
@@ -864,13 +927,13 @@
       document.getElementById("fin-loans").innerHTML=demo+(f.loans.map(l=>
         `<div class="row"><span>${esc(l.name)}<span class="r-sub">${l.rate||0}% · ${own0(l.monthly_payment,l.currency||"EUR")} a month${l.payoff?` · paid off ${l.payoff}`:""}</span></span>
          <span style="display:flex;gap:8px;align-items:center"><b>${own0(l.balance,l.currency||"EUR")}</b>
-         <button class="del" title="Remove" aria-label="Remove ${esc(l.name)}" onclick="delFin('loans','${E(l.name)}')">✕</button></span></div>`).join("")||'<div class="empty">No loans.</div>');
+         <button class="del" title="Remove" aria-label="Remove ${esc(l.name)}" onclick="delFin('loans','${E(l.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`).join("")||'<div class="empty">No loans.</div>');
       const variable=x=>x.fixed===false?' <span class="pill" style="background:var(--panel2);color:var(--muted)">variable</span>':'';
       const li=(x,k)=>`<div class="row"><span>${esc(x.name)}${variable(x)}</span><span style="display:flex;gap:8px;align-items:center"><b>${own0(x.amount,x.currency)} a month</b>
-         <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('${k}','${E(x.name)}')">✕</button></span></div>`;
+         <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('${k}','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
       const PEN={sacrifice:"salary sacrifice",net_pay:"before tax",relief_at_source:"after tax"};
-      const acts=x=>`<button class="del" title="Edit" aria-label="Edit ${esc(x.name)}" onclick='editIncome(${JSON.stringify(x).replace(/'/g,"&#39;")})'>✎</button>
-          <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('income','${E(x.name)}')">✕</button>`;
+      const acts=x=>`<button class="del" title="Edit" aria-label="Edit ${esc(x.name)}" onclick='editIncome(${JSON.stringify(x).replace(/'/g,"&#39;")})'><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z"/></svg></button>
+          <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('income','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
       const inc=x=>{
         if(x.tax!=="before") return `<div class="row"><span>${esc(x.name)}${variable(x)}
             <span class="r-sub">after tax · ${own0(x.amount,x.currency)} a month lands in your account</span></span>
@@ -894,7 +957,7 @@
       document.getElementById("fin-totals").innerHTML=
         `Owed <b>${money0(t.debt_eur)}</b> · income after tax <b>${money0(t.monthly_income)} a month</b> · payments <b>${money0(t.monthly_payments)} a month</b> · left over <b style="color:${t.free_cashflow>=0?'var(--green)':'var(--red)'}">${money0(t.free_cashflow)} a month</b>`+
         (f.tax&&f.tax.applied?`<br><span style="font-size:var(--fs-xs)">${esc(f.tax.rules)} Your payslip is the final word.</span>`:"")+
-        (f.tax&&f.tax.applied&&f.tax.outdated?`<div class="note warn" role="note">⚠ ${esc(f.tax.outdated.text)}</div>`:"");
+        (f.tax&&f.tax.applied&&f.tax.outdated?`<div class="note warn" role="note">${esc(f.tax.outdated.text)}</div>`:"");
       renderAssets(f);
     }
     function editIncome(x){
@@ -919,8 +982,8 @@
           <span style="display:flex;gap:6px;align-items:center">
             <input class="ipt bal" type="number" step="0.01" value="${x.value}" id="${id}" aria-label="Value of ${esc(x.name)}" />
             <button class="btn ghost" type="button" onclick="saveAsset('${E(x.name)}','${id}','${x.category}','${x.currency}',${x.paid||0},'${x.bought||""}')">Save</button>
-            <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('assets','${E(x.name)}')">✕</button></span></div>`;
-      }).join("")+`<div class="row"><span style="font-weight:650">Total</span><span style="font-weight:650">${money0(f.totals.assets_eur)}</span></div>`;
+            <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('assets','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
+      }).join("")+`<div class="row"><span style="font-weight:600">Total</span><span style="font-weight:600">${money0(f.totals.assets_eur)}</span></div>`;
     }
     function assetForm(name,value,cat,cur,paid,bought){
       const fd=new FormData(); fd.append("name",name); fd.append("value",value); fd.append("category",cat);
@@ -929,9 +992,9 @@
     async function postAsset(fd){
       const msg=document.getElementById("m-assets");
       const r=await fetch("/api/finances/assets",{method:"POST",body:fd}).catch(()=>null);
-      if(!r){ msg.textContent="✗ Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
+      if(!r){ msg.textContent="Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
       if(r.ok){ msg.textContent=savedMsg(); msg.className="msg ok"; renderFin(await r.json()); }
-      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent="✗ "+e.detail; msg.className="msg err"; }
+      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent=e.detail; msg.className="msg err"; }
     }
     function addAsset(){
       const n=document.getElementById("a-name").value, v=document.getElementById("a-val").value;
@@ -947,9 +1010,9 @@
     async function postFin(kind, fd, ok){
       const msg=document.getElementById("m-fin");
       const r=await fetch("/api/finances/"+kind,{method:"POST",body:fd}).catch(()=>null);
-      if(!r){ msg.textContent="✗ Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
+      if(!r){ msg.textContent="Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
       if(r.ok){ msg.textContent=ok; msg.className="msg ok"; renderFin(await r.json()); }
-      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent="✗ "+e.detail; msg.className="msg err"; }
+      else{ const e=await r.json().catch(()=>({detail:"Could not save. Try again in a minute."})); msg.textContent=e.detail; msg.className="msg err"; }
     }
     function addFin(kind){
       const fd=new FormData();
@@ -986,7 +1049,7 @@
       const msg=document.getElementById("m-fin");
       const r=await fetch("/api/finances/"+kind+"/"+encodeURIComponent(name),{method:"DELETE"}).catch(()=>null);
       if(r&&r.ok) return renderFin(await r.json());
-      const e=r?await r.json().catch(()=>({})):{}; if(msg){ msg.textContent="✗ "+(e.detail||"Could not reach the server. Check that the app is still running, then try again."); msg.className="msg err"; }
+      const e=r?await r.json().catch(()=>({})):{}; if(msg){ msg.textContent=(e.detail||"Could not reach the server. Check that the app is still running, then try again."); msg.className="msg err"; }
     }
     loadFin();
 
@@ -997,20 +1060,20 @@
       msg.textContent="Uploading… a long statement can take a minute or two on a free server. Keep this page open."; msg.className="msg";
       const fd=new FormData(); fd.append("file", inp.files[0]);
       const r=await fetch("/api/upload/"+kind,{method:"POST",body:fd}).catch(()=>null);
-      if(!r){ msg.textContent="✗ Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
+      if(!r){ msg.textContent="Could not reach the server. Check that the app is still running, then try again."; msg.className="msg err"; return; }
       if(r.ok){
         const st=await r.json(), rep=st._report||{};
         let extra="";
         const n=(k,w)=>`${k} ${k===1?w:w+"s"}`;   // 1 trade, 2 trades
-        if(rep.fills!==undefined) extra=` · ${n(rep.orders,"trade")}${rep.fill_amount_errors&&rep.fill_amount_errors.length?` · ⚠ ${rep.fill_amount_errors.length} amount mismatches`:""}`;
+        if(rep.fills!==undefined) extra=` · ${n(rep.orders,"trade")}${rep.fill_amount_errors&&rep.fill_amount_errors.length?` · ${rep.fill_amount_errors.length} amount mismatches`:""}`;
         if(rep.trades!==undefined&&rep.cash_balance_eur!==undefined) extra=` · ${n(rep.trades,"trade")}, ${n(rep.dividends,"dividend")} · cash €${rep.cash_balance_eur}`;
-        if(rep.all_checks_ok!==undefined) extra=rep.all_checks_ok?` · all ${Object.keys(rep.checks).length} statement checks passed`:` · ⚠ some statement checks failed: ${Object.entries(rep.checks).filter(([k,v])=>!v.ok).map(([k])=>k).join(", ")}`;
+        if(rep.all_checks_ok!==undefined) extra=rep.all_checks_ok?` · all ${Object.keys(rep.checks).length} statement checks passed`:` · some statement checks failed: ${Object.entries(rep.checks).filter(([k,v])=>!v.ok).map(([k])=>k).join(", ")}`;
         if(rep.merged_after) extra=` · added ${n(rep.added.trades,"trade")}, ${n(rep.added.dividends,"dividend")} after ${rep.merged_after}`;
         else if(rep.summary&&rep.summary.trades!==undefined&&rep.all_checks_ok===undefined) extra=` · ${n(rep.summary.trades,"trade")}, ${n(rep.summary.dividends,"dividend")}`;
-        if(rep.warnings&&rep.warnings.length) extra+=` · ⚠ ${rep.warnings.join(" ")}`;
+        if(rep.warnings&&rep.warnings.length) extra+=` · ${rep.warnings.join(" ")}`;
         msg.textContent=savedMsg().replace("Saved","Uploaded — live now.")+extra; msg.className="msg ok"; renderStatus(st);
       }
-      else { const e=await r.json().catch(()=>({detail:""})); msg.textContent="✗ "+(e.detail||"The upload failed. Try again; if it keeps failing, see “A statement is refused” under Help (Version and updates)."); msg.className="msg err"; }
+      else { const e=await r.json().catch(()=>({detail:""})); msg.textContent=(e.detail||"The upload failed. Try again; if it keeps failing, see “A statement is refused” under Help (Version and updates)."); msg.className="msg err"; }
     }
   </script>
   <script>
@@ -1129,7 +1192,7 @@
         if (P && !c && !P.chosen.includes("country")) rows.push(`<div class="fine" style="margin:0">No country chosen yet.</div>`);
         else if (P && c && !touched && !P.chosen.includes("country"))
           rows.push(`<div class="fine" style="margin:0">Not chosen yet: the app assumes ${esc(inName(c))}. Pick your country and press Save.</div>`);
-        rows.push(row(!!(x && x.has_overview), "Tax overview on the Money tab",
+        rows.push(row(!!(x && x.has_overview), "Tax rules on the Income & tax tab",
           !c ? "choose a country to see one" : x && x.has_overview ? `how tax on investments works in ${esc(x.in_name)}, checked on ${dayGB(x.checked_on)}`
              : `not written for ${esc(inName(c))} yet`));
         rows.push(row(!!(x && x.tax_cards), "Tax calculations",
@@ -1179,9 +1242,9 @@
         const ch = changes(), msg = $("m-ctry");
         if (!Object.keys(ch).length) { msg.textContent = "Nothing changed."; msg.className = "msg"; return; }
         const r = await fetch("/api/prefs", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(ch)}).catch(() => null);
-        if (!r) { msg.textContent = "✗ Could not reach the server. Check that the app is still running, then try again."; msg.className = "msg err"; return; }
+        if (!r) { msg.textContent = "Could not reach the server. Check that the app is still running, then try again."; msg.className = "msg err"; return; }
         const b = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = "✗ " + (typeof b.detail === "string" ? b.detail : "Could not save. Try again in a minute."); msg.className = "msg err"; return; }
+        if (!r.ok) { msg.textContent = (typeof b.detail === "string" ? b.detail : "Could not save. Try again in a minute."); msg.className = "msg err"; return; }
         P = b; touched = false;
         if (ch.currency) {                // the dashboard opens in it; totals on this page follow
           try { localStorage.setItem("ccy", ch.currency); localStorage.removeItem("ccy.unsaved"); } catch (e) {}
@@ -1205,7 +1268,7 @@
       const norm = v => { v = String(v || "").trim().toLowerCase(); return HEXRE.test(v) ? (v[0] === "#" ? v : "#" + v) : null; };
       let saved = C.saved(), pick = {...saved};                       // "" = the standard colour
       const shown = k => pick[k] || C.DEFAULTS[k];
-      const same = (a, b) => (a.base || "") === (b.base || "") && (a.secondary || "") === (b.secondary || "");
+      const same = (a, b) => (a.base || "") === (b.base || "") && (a.secondary || "") === (b.secondary || "") && (a.tint || "") === (b.tint || "");
 
       function presets() {
         $("ap-presets").innerHTML = C.PRESETS.map((p, i) => {
@@ -1215,15 +1278,16 @@
         }).join("");
       }
       function preview() {
-        const b = C.derive(shown("base")), s = C.derive(shown("secondary"));
-        const ink = {light: ["#151d28", "#526070", "#e2e7ee", "#0c7445"], dark: ["#eef2f6", "#9aa6b5", "#1f2833", "#34c77b"]};
+        const on = {light: C.surfaces("light", shown("base"), pick.tint), dark: C.surfaces("dark", shown("base"), pick.tint)};
+        const b = C.derive(shown("base"), on), s = C.derive(shown("secondary"), on);
+        const ink = {light: ["#151d28", "#526070", "#0c7445"], dark: ["#eef2f6", "#9aa6b5", "#34c77b"]};
         $("ap-prev").innerHTML = ["light", "dark"].map(t => {
-          const g = C.SURFACES[t], [text, muted, border, green] = ink[t], a = b[t], z = s[t];
-          return `<div class="ap-box" style="background:${g.panel};color:${text};border-color:${border}">
+          const g = on[t], [text, muted, green] = ink[t], border = g.border, a = b[t], z = s[t];
+          return `<div class="ap-box" style="background:${g.bg};color:${text};border-color:${border}">
             <div class="ap-t">${t === "light" ? "Light" : "Dark"}</div>
-            <div class="ap-tabs"><span style="background:${a.tint};color:${a.text}">Overview</span><span style="color:${muted}">Holdings</span></div>
+            <div class="ap-tabs" style="border-bottom:1px solid ${border}"><span style="color:${text};box-shadow:inset 0 -2px 0 ${a.text}">Overview</span><span style="color:${muted}">Holdings</span></div>
             <div class="ap-row"><span class="ap-btn" style="background:${a.fill};color:${a.on}">Save</span>
-              <span class="ap-btn" style="border:1px solid ${z.text};background:${g.panel2}">Cancel</span>
+              <span class="ap-btn" style="background:${g.panel2}">Cancel</span>
               <span style="color:${a.text};text-decoration:underline">A link</span>
               <b style="color:${green}">+${SYM[CUR] || "€"}1,250</b></div>
             <svg viewBox="0 0 200 44" preserveAspectRatio="none"><polyline points="0,38 40,30 80,32 120,18 160,14 200,6" fill="none" stroke="${a.text}" stroke-width="2.2"/>
@@ -1239,9 +1303,10 @@
       function themeSeg() {
         const t = document.documentElement.dataset.theme;
         document.querySelectorAll("#ap-theme button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+        document.querySelectorAll("#ap-tint button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (pick.tint || ""))));
       }
       function render() {
-        C.apply(pick.base, pick.secondary, false);                    // preview on this page, not kept yet
+        C.apply(pick.base, pick.secondary, false, pick.tint);         // preview on this page, not kept yet
         presets(); preview(); fields(); themeSeg();
         $("ap-dirty").hidden = same(pick, saved);
       }
@@ -1253,15 +1318,19 @@
       $("ap-presets").addEventListener("click", e => {
         const b = e.target.closest(".ap-preset"); if (!b) return;
         const p = C.PRESETS[+b.dataset.i];
-        pick = +b.dataset.i === 0 ? {base: "", secondary: ""} : {base: p.base, secondary: p.secondary};
+        pick = +b.dataset.i === 0 ? {base: "", secondary: "", tint: pick.tint} : {base: p.base, secondary: p.secondary, tint: pick.tint};
         render();
+      });
+      $("ap-tint").addEventListener("click", e => {
+        const b = e.target.closest("button[data-v]"); if (!b) return;
+        pick.tint = b.dataset.v; render();
       });
       for (const [k, id] of [["base", "ap-base"], ["secondary", "ap-sec"]]) {
         $(id).addEventListener("input", () => set(k, $(id).value.toLowerCase()));
         $(id + "-hex").addEventListener("input", () => {
           const v = norm($(id + "-hex").value), bad = !v && $(id + "-hex").value.trim().length >= 6;
           $(id + "-hex").setAttribute("aria-invalid", String(bad));
-          $(id + "-err").textContent = bad ? "Write it as # and six digits or letters a–f, for example #2563eb." : "";
+          $(id + "-err").textContent = bad ? "Write it as # and six digits or letters a–f, for example #2446a8." : "";
           if (v) set(k, v);
         });
         $(id + "-hex").addEventListener("blur", () => fields());
@@ -1270,18 +1339,18 @@
         const b = e.target.closest("button[data-t]"); if (!b) return;
         document.documentElement.dataset.theme = b.dataset.t;
         try { localStorage.setItem("theme", b.dataset.t); } catch (x) {}
-        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = b.dataset.t === "light" ? "#f4f6f9" : "#0a0d10";
+        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || (b.dataset.t === "light" ? "#ffffff" : "#0a0d10");
         themeSeg();
       });
       async function save(choice, okText) {
         const msg = $("m-ap");
         const r = await fetch("/api/prefs", {method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({color_base: choice.base || null, color_secondary: choice.secondary || null})}).catch(() => null);
-        if (!r) { msg.textContent = "✗ Could not reach the server. Your colours are not saved."; msg.className = "msg err"; return; }
+          body: JSON.stringify({color_base: choice.base || null, color_secondary: choice.secondary || null, color_tint: choice.tint || null})}).catch(() => null);
+        if (!r) { msg.textContent = "Could not reach the server. Your colours are not saved."; msg.className = "msg err"; return; }
         const b = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = "✗ " + (typeof b.detail === "string" ? b.detail : "Could not save. Try again in a minute."); msg.className = "msg err"; return; }
-        saved = {base: b.color_base || "", secondary: b.color_secondary || ""}; pick = {...saved};
-        C.apply(saved.base, saved.secondary);                         // kept on this device for the next first paint
+        if (!r.ok) { msg.textContent = (typeof b.detail === "string" ? b.detail : "Could not save. Try again in a minute."); msg.className = "msg err"; return; }
+        saved = {base: b.color_base || "", secondary: b.color_secondary || "", tint: b.color_tint || ""}; pick = {...saved};
+        C.apply(saved.base, saved.secondary, undefined, saved.tint);  // kept on this device for the next first paint
         msg.textContent = okText || savedMsg(); msg.className = "msg ok";
         render();
       }
@@ -1289,12 +1358,12 @@
         if (same(pick, saved)) { $("m-ap").textContent = "Nothing changed."; $("m-ap").className = "msg"; return; }
         save(pick);
       });
-      $("ap-reset").addEventListener("click", () => save({base: "", secondary: ""}, "✓ Back to the standard colours"));
+      $("ap-reset").addEventListener("click", () => save({base: "", secondary: "", tint: ""}, "Back to the standard colours"));
       // the copy on this device can be older than the one saved with your data
       getJSON("/api/prefs").then(p => {
-        const server = {base: p.color_base || "", secondary: p.color_secondary || ""};
+        const server = {base: p.color_base || "", secondary: p.color_secondary || "", tint: p.color_tint || ""};
         const untouched = same(pick, saved);
-        saved = server; C.apply(server.base, server.secondary);
+        saved = server; C.apply(server.base, server.secondary, undefined, server.tint);
         if (untouched) pick = {...server};
         render();
       }).catch(() => render());
@@ -1312,7 +1381,7 @@
         const here = f.target.startsWith("/settings#") ? f.target.slice(9) : null;
         const href = here || f.target, ext = /^https:\/\//.test(href);
         if (!here && !ext) return "";
-        return ` <a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${esc(f.target_label || "Open")}${ext ? " ↗" : ""}</a>`;
+        return ` <a href="${esc(href)}"${ext ? ' class="ext" target="_blank" rel="noopener"' : ""}>${esc(f.target_label || "Open")}</a>`;
       };
       const item = f => `<div class="cu-item cu-${f.level}">
           <span class="cu-mark" aria-hidden="true">${LV[f.level][0]}</span>
@@ -1365,13 +1434,13 @@
       $("bk-down").addEventListener("click", async () => {
         const m = $("m-bk-down"); say(m, "Making the backup…");
         const r = await fetch("/api/backup").catch(() => null);
-        if (!r) return say(m, "✗ Could not reach the server. Check that the app is running and try again.", "err");
-        if (!r.ok) return say(m, "✗ " + await why(r), "err");
+        if (!r) return say(m, "Could not reach the server. Check that the app is running and try again.", "err");
+        if (!r.ok) return say(m, await why(r), "err");
         const blob = await r.blob(), a = document.createElement("a");
         const name = (/filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "") || [])[1] || "stock-overview-backup.zip";
         a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-        say(m, `✓ Downloaded ${name}. Keep it somewhere safe and private.`, "ok");
+        say(m, `Downloaded ${name}. Keep it somewhere safe and private.`, "ok");
         loadInfo(); if (window.loadCheckup) loadCheckup();
       });
       function form(confirm) {
@@ -1384,8 +1453,8 @@
         if (!$("bk-file").files.length) return say(m, "Choose the backup file first (a .zip made with “Download a backup”).", "err");
         say(m, "Checking the file…");
         const r = await fetch("/api/backup/check", {method: "POST", body: form(false)}).catch(() => null);
-        if (!r) return say(m, "✗ Could not reach the server. Check that the app is running and try again.", "err");
-        if (!r.ok) return say(m, "✗ " + await why(r), "err");
+        if (!r) return say(m, "Could not reach the server. Check that the app is running and try again.", "err");
+        if (!r.ok) return say(m, await why(r), "err");
         const p = await r.json(); say(m, "");
         $("bk-preview").innerHTML = `<div class="note" style="color:var(--text)">
             <b>This backup was made on ${esc(day(p.created))}</b>${p.version ? ` with version ${esc(p.version)}` : ""}. It holds:
@@ -1398,10 +1467,10 @@
         $("bk-go").onclick = async () => {
           $("bk-go").disabled = true; say(m, "Restoring…");
           const r2 = await fetch("/api/backup/restore", {method: "POST", body: form(true)}).catch(() => null);
-          if (!r2) { $("bk-go").disabled = false; return say(m, "✗ Could not reach the server. Nothing was changed. Try again.", "err"); }
-          if (!r2.ok) { $("bk-go").disabled = false; return say(m, "✗ " + await why(r2), "err"); }
+          if (!r2) { $("bk-go").disabled = false; return say(m, "Could not reach the server. Nothing was changed. Try again.", "err"); }
+          if (!r2.ok) { $("bk-go").disabled = false; return say(m, await why(r2), "err"); }
           const done = await r2.json();
-          const text = `✓ Restored ${done.restored.length} files from the backup of ${day(done.created)}.` +
+          const text = `Restored ${done.restored.length} files from the backup of ${day(done.created)}.` +
             (done.safety_copy ? ` Your previous files are kept in ${done.safety_copy}.` : "");
           try { sessionStorage.setItem("so.restored", text); } catch (e) {}
           say(m, text + " Reloading…", "ok");
@@ -1443,8 +1512,8 @@
         const on = e.target.checked, m = $("m-ver");
         const r = await fetch("/api/prefs", {method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({update_check: on})}).catch(() => null);
-        if (!r || !r.ok) { e.target.checked = !on; m.textContent = "✗ Could not save the switch. Check that the app is running and try again."; m.className = "msg err"; return; }
-        m.textContent = on ? "✓ On. The first check runs now." : "✓ Off. The app no longer asks GitHub."; m.className = "msg ok";
+        if (!r || !r.ok) { e.target.checked = !on; m.textContent = "Could not save the switch. Check that the app is running and try again."; m.className = "msg err"; return; }
+        m.textContent = on ? "On. The first check runs now." : "Off. The app no longer asks GitHub."; m.className = "msg ok";
         loadVersion(); if (on) setTimeout(() => { loadVersion(); if (window.loadCheckup) loadCheckup(); }, 4000);
       });
       loadVersion();
@@ -1473,9 +1542,9 @@
         btn.disabled = true;
         const r = await fetch("/api/chat/key", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).catch(() => null);
         btn.disabled = false;
-        if (!r) { m.textContent = "✗ Could not reach the server. Nothing was saved."; m.className = "msg err"; return; }
+        if (!r) { m.textContent = "Could not reach the server. Nothing was saved."; m.className = "msg err"; return; }
         const b = await r.json().catch(() => ({}));
-        if (!r.ok) { m.textContent = "✗ " + (typeof b.detail === "string" ? b.detail : "Could not save. Try again."); m.className = "msg err"; $("ai-key").setAttribute("aria-invalid", "true"); return; }
+        if (!r.ok) { m.textContent = (typeof b.detail === "string" ? b.detail : "Could not save. Try again."); m.className = "msg err"; $("ai-key").setAttribute("aria-invalid", "true"); return; }
         $("ai-key").value = ""; $("ai-key").removeAttribute("aria-invalid");
         m.textContent = ok; m.className = "msg ok";
         render(b);
@@ -1483,30 +1552,33 @@
       $("ai-save").addEventListener("click", () => {
         const key = $("ai-key").value.trim(), body = {model: $("ai-model").value};
         if (key) body.api_key = key;
-        post(body, key ? "✓ Key works and is saved. Open the dashboard and choose Ask Claude." : "✓ Model saved.");
+        post(body, key ? "Key works and is saved. Open the dashboard and choose Ask Claude." : "Model saved.");
       });
       $("ai-key").addEventListener("keydown", e => { if (e.key === "Enter") $("ai-save").click(); });
       $("ai-forget").addEventListener("click", () => {
-        if (confirm("Remove your Anthropic API key from this app?")) post({forget: true}, "✓ Key removed. The chat is off.");
+        if (confirm("Remove your Anthropic API key from this app?")) post({forget: true}, "Key removed. The chat is off.");
       });
       window.loadAi = () => getJSON("/api/chat/status").then(render).catch(e => loadFailed(["ai-state"], "The chat setting", e, "loadAi()"));
       loadAi();
     })();
   </script>
   <script>
-    /* ---- the section bar at the top: marks the group you are in ---- */
+    /* ---- the menu: marks the card in view (wide screens) and its group (phones) ---- */
     (() => {
-      const links = [...document.querySelectorAll(".toc a")];
-      const secs = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
-      if (!("IntersectionObserver" in window) || !secs.length) return;
+      const subs = [...document.querySelectorAll(".toc a.s")], groups = [...document.querySelectorAll(".toc a.g")];
+      const cards = subs.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      if (!("IntersectionObserver" in window) || !cards.length) return;
       const seen = new Map();
+      const set = (a, on) => { if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); };
       const mark = () => {
         let best = null;
-        for (const s of secs) if (seen.get(s)) { best = s; break; }
-        links.forEach(a => { const on = best && a.getAttribute("href") === "#" + best.id; if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+        for (const c of cards) if (seen.get(c)) { best = c; break; }
+        const sec = best && best.closest("section.sec");
+        subs.forEach(a => set(a, best && a.getAttribute("href") === "#" + best.id));
+        groups.forEach(a => set(a, sec && a.getAttribute("href") === "#" + sec.id));
       };
       const io = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target, e.isIntersecting)); mark(); }, {rootMargin: "-80px 0px -55% 0px"});
-      secs.forEach(s => io.observe(s));
+      cards.forEach(c => io.observe(c));
     })();
   </script>
   <script src="/accounts.js"></script>

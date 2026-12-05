@@ -13,6 +13,10 @@
  *   tint  the soft background behind selected items (the colour, see-through).
  * Gain green and loss red are never touched.
  *
+ * The page itself can take the base colour too (prefs color_tint: "soft" or "rich"):
+ * surfaces() then gives backgrounds and lines the colour's hue, each exactly as light
+ * as the grey it replaces, so all text keeps its contrast.
+ *
  * Pages paint at once from a copy in localStorage ("so.colors": the choice and
  * its CSS), applied by a tiny inline script in <head>. This file is loaded
  * with `defer` and only runs when the choice changes or the server's copy
@@ -21,20 +25,37 @@
 (function (root) {
   "use strict";
   const HEX = /^#[0-9a-f]{6}$/i;
-  const DEFAULTS = {base: "#2563eb", secondary: "#7c3aed"};
+  const DEFAULTS = {base: "#2446a8", secondary: "#c2570c"};
   // The surfaces coloured text and buttons sit on (the same tokens as the pages' CSS).
   const SURFACES = {
-    light: {bg: "#f4f6f9", panel: "#ffffff", panel2: "#eff2f6", panel3: "#e1e7ef"},
-    dark: {bg: "#0a0d10", panel: "#12171e", panel2: "#1a212b", panel3: "#243040"},
+    light: {bg: "#ffffff", panel: "#ffffff", panel2: "#f3f5f8", panel3: "#e4e9f0", border: "#e5e8ee", borderStrong: "#cdd4de"},
+    dark: {bg: "#0a0d10", panel: "#12171e", panel2: "#1a212b", panel3: "#243040", border: "#222b36", borderStrong: "#344050"},
+  };
+  // "Background" in Settings: the page takes a little of the base colour (soft) or more of it (rich).
+  // Each tinted surface is exactly as light as the grey it replaces (the same luminance), so
+  // every text colour keeps the contrast it has on that grey. For each surface: the grey whose
+  // lightness it takes, how strong the colour is, and (light theme) the most its red, green and
+  // blue may differ, so a hue that is bright by nature (green, cyan) does not turn the page minty.
+  const TINTS = {
+    soft: {
+      light: {bg: ["#f8f9fb", 0.55, 9], panel2: ["#eff2f6", 0.42, 12], panel3: ["#e1e7ef", 0.36, 16], border: ["#e2e7ee", 0.30, 14], borderStrong: ["#c9d1dc", 0.26, 24]},
+      dark: {bg: ["#0a0d10", 0.34], panel: ["#12171e", 0.30], panel2: ["#1a212b", 0.28], panel3: ["#243040", 0.28], border: ["#222b36", 0.26], borderStrong: ["#344050", 0.24]},
+    },
+    rich: {
+      light: {bg: ["#f4f6f9", 0.90, 16], panel2: ["#edf1f5", 0.62, 20], panel3: ["#dbe2eb", 0.52, 26], border: ["#dde3ea", 0.44, 22], borderStrong: ["#c3ccd8", 0.36, 34]},
+      dark: {bg: ["#0a0d10", 0.62], panel: ["#12171e", 0.52], panel2: ["#1a212b", 0.46], panel3: ["#243040", 0.42], border: ["#222b36", 0.40], borderStrong: ["#344050", 0.36]},
+    },
   };
   const TINT = {light: 0.10, dark: 0.15};   // opacity of the soft background
   const PRESETS = [
-    {name: "Standard", base: "#2563eb", secondary: "#7c3aed"},
+    {name: "Standard", base: "#2446a8", secondary: "#c2570c"},
     {name: "Ocean", base: "#0369a1", secondary: "#0d9488"},
     {name: "Graphite", base: "#334155", secondary: "#0ea5e9"},
     {name: "Indigo and gold", base: "#4338ca", secondary: "#ca8a04"},
     {name: "Teal", base: "#0f766e", secondary: "#6366f1"},
     {name: "Copper", base: "#c2410c", secondary: "#0f766e"},
+    {name: "Forest", base: "#1f6b4f", secondary: "#b7791f"},
+    {name: "Plum", base: "#7b2d6b", secondary: "#0f766e"},
   ];
 
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -81,18 +102,42 @@
     return out;
   }
 
+  // The colour with this hue and strength that is exactly as light as `grey` (same luminance).
+  function tinted(grey, hue, sat, cap) {
+    const want = luminance(grey);
+    for (let n = 0; ; n++) {
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (luminance(fromHsl(hue, sat, mid)) < want) lo = mid; else hi = mid; }
+      const out = fromHsl(hue, sat, (lo + hi) / 2), c = rgb(out);
+      if (!cap || n > 40 || Math.max(...c) - Math.min(...c) <= cap) return out;
+      sat *= 0.9;
+    }
+  }
+  // The surfaces of one theme: the standard greys, or tinted with the base colour's hue.
+  // A base colour that is (almost) grey itself leaves them as they are.
+  function surfaces(theme, base, tint) {
+    const plain = SURFACES[theme], plan = TINTS[tint] && TINTS[tint][theme];
+    if (!plan) return plain;
+    const [hue, s] = toHsl(HEX.test(base || "") ? base : DEFAULTS.base);
+    if (s < 0.08) return plain;
+    const out = {...plain};
+    for (const k in plan) out[k] = tinted(plan[k][0], hue, plan[k][1] * Math.min(1, s / 0.5), plan[k][2]);
+    return out;
+  }
+
   function onColor(fill) {
     if (contrast(fill, "#ffffff") >= 4.5) return "#ffffff";
     return contrast(fill, "#0a0d10") >= 4.5 ? "#0a0d10" : "#000000";
   }
 
   // {light: {text, fill, on, tint}, dark: {...}} for one "#rrggbb" colour.
-  function derive(color) {
+  // `on` = the surfaces it sits on, per theme (the standard ones when left out).
+  function derive(color, on) {
     if (!HEX.test(color || "")) throw new Error("A colour is written as #rrggbb");
     color = color.toLowerCase();
     const out = {};
     for (const theme of ["light", "dark"]) {
-      const s = SURFACES[theme], to = theme === "light" ? "#000000" : "#ffffff";
+      const s = (on && on[theme]) || SURFACES[theme], to = theme === "light" ? "#000000" : "#ffffff";
       const plain = [s.bg, s.panel, s.panel2];      // coloured text never sits on panel3
       // text on the tint as well: the tint is made from the text colour, so settle both together
       // (aims a hair above 4.5 and 3, so blending and rounding in the browser never drop below)
@@ -111,29 +156,39 @@
   }
 
   // The CSS that overrides the pages' standard colours; "" when nothing is chosen.
-  function css(base, secondary) {
+  function css(base, secondary, tint) {
+    tint = TINTS[tint] ? tint : "";
+    const surf = {light: surfaces("light", base, tint), dark: surfaces("dark", base, tint)};
+    const moved = tint && surf.light !== SURFACES.light;      // the surfaces really changed
     const parts = {dark: [], light: []};
     const add = (prefix, color) => {
       if (!HEX.test(color || "")) return;
-      const d = derive(color);
+      const d = derive(color, surf);
       for (const t of ["dark", "light"]) {
         const v = d[t];
         parts[t].push(`--${prefix}:${v.text};--${prefix}-bg:${v.tint};--${prefix}-fill:${v.fill};--on-${prefix}:${v.on};`);
       }
     };
-    add("accent", base);
-    add("accent2", secondary);
+    // on tinted surfaces the standard colours are worked out again too, so they stay readable there
+    add("accent", HEX.test(base || "") ? base : (moved ? DEFAULTS.base : ""));
+    add("accent2", HEX.test(secondary || "") ? secondary : (moved ? DEFAULTS.secondary : ""));
+    if (moved) for (const t of ["dark", "light"]) {
+      const s = surf[t];
+      parts[t].push(`--bg:${s.bg};--panel:${s.panel};--panel2:${s.panel2};--panel3:${s.panel3};--border:${s.border};--border-strong:${s.borderStrong};`);
+    }
     if (!parts.dark.length) return "";
     return `:root{${parts.dark.join("")}}:root[data-theme="light"]{${parts.light.join("")}}`;
   }
 
   const clean = c => (HEX.test(c || "") ? c.toLowerCase() : "");
 
+  const cleanTint = t => (TINTS[t] ? t : "");
+
   // Use a choice on this page now, and keep it for the next first paint.
   // Returns true when what the page shows changed.
-  function apply(base, secondary, keep) {
-    base = clean(base); secondary = clean(secondary);
-    const text = css(base, secondary);
+  function apply(base, secondary, keep, tint) {
+    base = clean(base); secondary = clean(secondary); tint = cleanTint(tint);
+    const text = css(base, secondary, tint);
     let el = document.getElementById("so-colors");
     const before = el ? el.textContent : "";
     if (text) {
@@ -142,19 +197,19 @@
     } else if (el) el.remove();
     if (keep !== false) {
       try {
-        if (text) localStorage.setItem("so.colors", JSON.stringify({base, secondary, css: text}));
+        if (text) localStorage.setItem("so.colors", JSON.stringify({base, secondary, tint, css: text}));
         else localStorage.removeItem("so.colors");
       } catch (e) {}
     }
     return before !== text;
   }
 
-  // What this device last used: {base, secondary} ("" = standard).
+  // What this device last used: {base, secondary, tint} ("" = standard).
   function saved() {
-    try { const c = JSON.parse(localStorage.getItem("so.colors") || "null"); if (c) return {base: clean(c.base), secondary: clean(c.secondary)}; }
+    try { const c = JSON.parse(localStorage.getItem("so.colors") || "null"); if (c) return {base: clean(c.base), secondary: clean(c.secondary), tint: cleanTint(c.tint)}; }
     catch (e) {}
-    return {base: "", secondary: ""};
+    return {base: "", secondary: "", tint: ""};
   }
 
-  root.SOColors = {DEFAULTS, PRESETS, SURFACES, derive, css, apply, saved, contrast, luminance, mix};
+  root.SOColors = {DEFAULTS, PRESETS, SURFACES, TINTS, surfaces, derive, css, apply, saved, contrast, luminance, mix};
 })(typeof window !== "undefined" ? window : globalThis);

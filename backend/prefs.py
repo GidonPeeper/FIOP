@@ -11,7 +11,7 @@ a default, so an existing copy keeps working unchanged:
                  Fallback: DISPLAY_CURRENCY, else EUR.
   timezone       an IANA zone ("Europe/Amsterdam"): when "today" starts.
                  Fallback: DASHBOARD_TZ, else Europe/London.
-  color_base, color_secondary
+  color_base, color_secondary, color_tint
                  "#rrggbb", or "" for the built-in colours.
   news_country   country code for the news, or "" to follow `country`.
   update_check   true to ask GitHub once a day whether a newer version of the
@@ -72,8 +72,16 @@ def _timezone(v) -> str:
 def _color(v) -> str:
     v = str(v or "").strip()
     if v and not _HEX.match(v):
-        raise ValueError("A colour is written as #rrggbb, for example #2563eb")
+        raise ValueError("A colour is written as #rrggbb, for example #2446a8")
     return v.lower()
+
+
+def _tint(v) -> str:
+    """How much of the base colour the page's backgrounds take: none, soft or rich."""
+    v = str(v or "").strip().lower()
+    if v not in ("", "soft", "rich"):
+        raise ValueError("The background tint is soft, rich or empty")
+    return v
 
 
 def _switch(v) -> bool:
@@ -106,6 +114,7 @@ _KEYS = {
     "timezone": (_timezone, lambda: os.getenv("DASHBOARD_TZ") or "Europe/London"),
     "color_base": (_color, lambda: ""),
     "color_secondary": (_color, lambda: ""),
+    "color_tint": (_tint, lambda: ""),
     "news_country": (_country, lambda: ""),
     "update_check": (_switch, lambda: bool(os.getenv("FIOP_DESKTOP"))),
 }

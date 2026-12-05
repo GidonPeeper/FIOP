@@ -76,8 +76,8 @@ own. Open **Settings**:
 | DEGIRO | **Statements → DeGiro**: upload the **Account statement** as PDF or CSV (all dates). Read in English, Dutch, German, French, Spanish, Italian, Portuguese, Czech and Polish |
 | Interactive Brokers, eToro, Bitvavo, Starling, Wise | Add an account, then follow the steps shown |
 | Any other broker | Add an account → **Another broker or app** → upload its positions CSV, then check which column is which |
-| Bank, savings and pension accounts | **Money and things you own**: type in the balance, and the interest rate if you know it |
-| Loans, income, monthly payments, things you own | **Money and things you own**. They make up your net worth and monthly budget on the Money tab |
+| Bank, savings and pension accounts | **Your finances**: type in the balance, and the interest rate if you know it |
+| Loans, income, monthly payments, things you own | **Your finances**. Balances, loans and things you own make up your net worth (Net worth tab); income and payments your monthly cash flow (Income & tax tab) |
 
 A new statement replaces the one you uploaded before, so always export all
 dates. If you upload the wrong file, the app says which file it expected.
@@ -85,7 +85,7 @@ dates. If you upload the wrong file, the app says which file it expected.
 ## 3. Make it yours (optional)
 
 Open **Settings → App and data → Your country** and pick where you live. Your
-country sets the tax overview on the Money tab, the news, and which tax cards
+country sets the tax rules on the Income & tax tab, the news, and which tax cards
 show. The app then suggests a currency and time zone: press **Use these** to
 take them, then **Save**.
 

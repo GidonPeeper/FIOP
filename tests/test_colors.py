@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 
 # The surfaces of the pages (the CSS tokens --bg, --panel, --panel2).
-SURFACES = {"light": ["#f4f6f9", "#ffffff", "#eff2f6"], "dark": ["#0a0d10", "#12171e", "#1a212b"]}
+SURFACES = {"light": ["#ffffff", "#ffffff", "#f3f5f8"], "dark": ["#0a0d10", "#12171e", "#1a212b"]}
 
 
 def lum(h: str) -> float:
@@ -108,6 +108,35 @@ class ColorsTest(unittest.TestCase):
     def test_bad_colours_are_refused(self):
         out = self.js('let e=[]; for (const c of ["red", "#12345", "#gggggg", ""]) { try { C.derive(c); e.push(false); } catch (x) { e.push(true); } } console.log(JSON.stringify(e))')
         self.assertEqual(out, [True, True, True, True])
+
+    def test_a_tinted_background_keeps_every_text_readable(self):
+        # "Background: soft or rich tint" gives the page the base colour's hue. Each
+        # tinted surface is as light as the grey it replaces, so the fixed text
+        # colours keep their contrast; the chosen colours are worked out again on it.
+        out = self.js("""
+            const r = {};
+            for (const p of C.PRESETS) for (const tint of ["soft", "rich"]) {
+              const on = {light: C.surfaces("light", p.base, tint), dark: C.surfaces("dark", p.base, tint)};
+              r[p.name + "/" + tint] = {on, base: C.derive(p.base, on), plan: C.TINTS[tint]};
+            }
+            console.log(JSON.stringify(r))""")
+        ink = {"light": ["#151d28", "#526070", "#5e6a7a", "#0c7445", "#c8323f"],
+               "dark": ["#eef2f6", "#9aa6b5", "#7d8998", "#34c77b", "#f2707b"]}
+        for name, v in out.items():
+            for theme in ("light", "dark"):
+                surf = v["on"][theme]
+                for key, (grey, *_rest) in v["plan"][theme].items():      # as light as the grey it replaces
+                    self.assertAlmostEqual(lum(surf[key]), lum(grey), delta=0.012, msg=f"{name} {theme} {key}")
+                grounds = [surf["bg"], surf["panel"], surf["panel2"]]
+                for g in grounds:
+                    for c in ink[theme]:
+                        self.assertGreaterEqual(contrast(c, g), 4.5, f"{name} {theme} {c} on {g}")
+                    self.assertGreaterEqual(contrast(v["base"][theme]["text"], g), 4.5, f"{name} {theme} accent on {g}")
+        css = self.js('console.log(JSON.stringify([C.css("", "", "soft"), C.css("#808080", "", "rich"), C.css("", "", "bogus")]))')
+        self.assertIn("--bg:", css[0])
+        self.assertIn("--accent:", css[0])          # the standard colours, worked out on the tinted page
+        self.assertNotIn("--bg:", css[1])           # a grey base colour has no hue to give
+        self.assertEqual(css[2], "")
 
     def test_pages_ship_the_standard_colours(self):
         # The CSS defaults of the three pages are what derive() makes of the

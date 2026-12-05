@@ -18,9 +18,9 @@ earns you. Open source, and it runs on your own computer.
 
 | Holdings | Analysis |
 |---|---|
-| ![Every position across brokers, with today's change and total gain](docs/screenshots/holdings.png) | ![A plain-language summary, a health score, diversification and a stress test](docs/screenshots/analysis.png) |
-| **Money** | **On a phone, in dark mode** |
-| ![Net worth and monthly budget](docs/screenshots/money.png) | <img src="docs/screenshots/phone.png" width="300" alt="The Overview tab on a phone in dark mode"> |
+| ![Every position across brokers, with the day's change and unrealised gain](docs/screenshots/holdings.png) | ![A written summary, a health score, a correlation table and a stress test](docs/screenshots/analysis.png) |
+| **Net worth** | **On a phone, in dark mode** |
+| ![Net worth: assets and liabilities, and cash interest](docs/screenshots/money.png) | <img src="docs/screenshots/phone.png" width="300" alt="The Overview tab on a phone in dark mode"> |
 
 All screenshots show the example data the app starts with.
 
@@ -176,11 +176,11 @@ Good to know:
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Portfolio value, today's change, total return split into price gains, profit from selling, dividends, interest and fees. A performance chart (1W to all time) you can compare with the S&P 500. Biggest moves and allocation |
-| **Holdings** | Every position, merged across brokers by ISIN. Sold positions, watchlist, upcoming company results |
-| **Income** | Dividends and interest received per year, and what to expect in the next 12 months |
-| **Analysis** | A plain-language summary, a health score, risk figures with an explanation, diversification, a stress test and a 10-year projector |
-| **Money** | Net worth (investments, cash, things you own, loans), monthly budget, ways to save, how tax on investments works in your country, UK tax-year figures, and tax-loss checks for the UK, US and NL |
+| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart (1W to all time) you can compare with the S&P 500. Top movers, allocation, market indices and market news |
+| **Holdings** | Every position, merged across brokers by ISIN, with a total. Closed positions, a watchlist and an earnings calendar |
+| **Analysis** | A written summary, a health score, risk figures with an explanation, a stress test, a correlation table, a 10-year projection, and tools: trading costs at three brokers and a small-cap screener |
+| **Income & tax** | Monthly cash flow (salary and other income, regular payments, what is left). Dividends and interest received and expected, and realised gains by year. Ways to save, UK tax-year figures, tax-loss checks for the UK, US and NL, and how tax on investments works in your country |
+| **Net worth** | What you own and owe (investments, cash, savings, pensions, things you own, loans), and whether your cash earns the best rate you have |
 
 On every tab, the search at the top looks up the price of any share, fund,
 index, currency or crypto by name, ticker or ISIN: today's change, a chart,

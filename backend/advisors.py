@@ -735,7 +735,7 @@ def check_loans_vs_cash(c: _Ctx) -> None:
                   f"{CASH_BUFFER_MONTHS} months of payments) × ({after_tax:.2f}% − {r:g}%).",
                   ["loans (Settings)", "cash accounts and rates (Settings)", "monthly payments"],
                   "Paying a loan early saves its rate; cash in savings earns the savings rate."
-                  + (" The Cash Optimizer on the Overview tab compares your accounts' rates."
+                  + (" Cash interest on the Net worth tab compares your accounts' rates."
                      if optimiser else ""),
                   link="/#cashopt" if optimiser else None, in_total=False)
         else:

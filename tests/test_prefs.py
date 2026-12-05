@@ -47,13 +47,14 @@ class PrefsTest(unittest.TestCase):
 
     def test_a_choice_wins_and_is_kept(self):
         prefs.update({"country": "uk", "currency": "usd", "timezone": "America/New_York",
-                      "color_base": "#0A7A5C"})
+                      "color_base": "#0A7A5C", "color_tint": "Soft"})
         self.assertEqual(harvest.residence(), "UK")              # stored as GB
         self.assertEqual(prefs.value("country"), "GB")
         self.assertEqual(fx.display_currency(), "USD")
         self.assertEqual(str(clock.tz()), "America/New_York")
         self.assertEqual(prefs.value("color_base"), "#0a7a5c")
-        self.assertEqual(prefs.get()["chosen"], ["color_base", "country", "currency", "timezone"])
+        self.assertEqual(prefs.value("color_tint"), "soft")
+        self.assertEqual(prefs.get()["chosen"], ["color_base", "color_tint", "country", "currency", "timezone"])
         prefs.update({"country": "DE"})                           # no tax cards for Germany yet
         self.assertEqual(harvest.residence(), "OTHER")
         prefs.update({"country": None})                           # forget it: the environment again
@@ -66,7 +67,7 @@ class PrefsTest(unittest.TestCase):
 
     def test_bad_values_are_refused_and_nothing_is_saved(self):
         for bad in ({"currency": "JPY"}, {"country": "Netherlands"}, {"timezone": "Mars/Base"},
-                    {"color_base": "blue"}, {"theme": "dark"}):
+                    {"color_base": "blue"}, {"color_tint": "loud"}, {"theme": "dark"}):
             with self.assertRaises(ValueError):
                 prefs.update(bad)
         self.assertFalse((self.dir / prefs.FILE).exists())

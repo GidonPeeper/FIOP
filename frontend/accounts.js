@@ -27,7 +27,7 @@
 
   const curDefault = () => { try { return CUR || "GBP"; } catch (e) { return "GBP"; } };
   const ok = (el, text) => { el.textContent = text; el.className = "msg ok"; };
-  const bad = (el, text) => { el.textContent = "✗ " + text; el.className = "msg err"; };
+  const bad = (el, text) => { el.textContent = text; el.className = "msg err"; };
   const info = (el, text) => { el.textContent = text; el.className = "msg"; };
   const detail = async r => { const e = await r.json().catch(() => ({})); return typeof e.detail === "string" ? e.detail : "Something went wrong. Try again in a minute; if it keeps happening, see the check-up below."; };
   const syncNote = () => (window.SYNC_ON ? " Saved permanently (cloud-synced)." : "");
@@ -203,7 +203,7 @@
   }
   function docLink(m, text) {
     const u = https(m.docs_url);
-    return u ? `<div style="margin:6px 0"><a class="doc" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(text || "Official guide")} ↗</a></div>` : "";
+    return u ? `<div style="margin:6px 0"><a class="doc ext" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(text || "Official guide")}</a></div>` : "";
   }
   const notes = m => (m.notes ? `<div class="note">${esc(m.notes)}</div>` : "");
   const others = inst => {
@@ -610,7 +610,7 @@
   function trDone(c) {
     trReset(); trRenew = null;
     const found = String(c.summary || "").split(" · ")[0];
-    ok($("tr-msg"), `✓ Connected “${c.label}”${found ? " — " + found : ""}. Your history is read in the background; ` +
+    ok($("tr-msg"), `Connected “${c.label}”${found ? ": " + found : ""}. Your history is read in the background; ` +
       "gains and dividends appear within a few minutes." + syncNote());
     afterChange();
   }
@@ -644,8 +644,8 @@
       if (!r.ok) return bad(msg, await detail(r));
       const out = await r.json(), c = out.connection;
       $("acct-method").querySelectorAll("[data-field]").forEach(i => { i.value = ""; });
-      if (out.pending) { msg.textContent = `✓ Saved as “${c.label}”. ${c.error || "The data will appear shortly."}`; msg.className = "msg"; }
-      else ok(msg, `✓ Connected “${c.label}”${c.summary ? " — " + c.summary : ""}.` + syncNote());
+      if (out.pending) { msg.textContent = `Saved as “${c.label}”. ${c.error || "The data will appear shortly."}`; msg.className = "msg"; }
+      else ok(msg, `Connected “${c.label}”${c.summary ? ": " + c.summary : ""}.` + syncNote());
       afterChange();
     } catch (e) { bad(msg, "Could not reach the server. Check that the app is still running, then try again."); }
     finally { btn.disabled = false; }
@@ -663,7 +663,7 @@
     if (rep.fills !== undefined) extra = ` · ${rep.fills} fills, ${rep.orders} orders`;
     if (rep.trades !== undefined && rep.cash_balance_eur !== undefined) extra = ` · ${rep.trades} trades, ${rep.dividends} dividends`;
     if (rep.all_checks_ok !== undefined) extra = rep.all_checks_ok ? " · all statement checks passed" : " · some statement checks failed";
-    ok(msg, savedMsg().replace("Saved", "Uploaded — live now.") + extra);
+    ok(msg, savedMsg().replace("Saved", "Uploaded and live now.") + extra);
     afterChange();
   }
 
@@ -685,7 +685,7 @@
   function renderMapping(p) {
     const msg = $("cf-msg"), cols = p.columns || [];
     const sel = (field) => `<label class="fld"><span>${esc(FIELD_LABEL[field])}</span><select class="ipt" data-map="${field}">
-        <option value="">— not in file —</option>${cols.map(c => `<option ${p.mapping[field] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`;
+        <option value="">Not in the file</option>${cols.map(c => `<option ${p.mapping[field] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`;
     const rows = (p.holdings || []).map(h => `<tr><td>${esc(h.name)}</td><td>${esc(h.ticker || h.isin || "—")}</td>
         <td>${esc(+h.quantity)}</td><td>${esc(h.buy_price)} ${esc(h.cost_currency)}</td><td>${h.price != null ? esc(h.price) : "live"}</td></tr>`).join("");
     $("cf-map").innerHTML = `<div class="sub" style="margin:10px 0 2px">Check which column is which. Fix anything that looks wrong.</div>
@@ -723,7 +723,7 @@
     if (!r.ok) return bad(msg, await detail(r));
     const out = await r.json();
     $("cf-map").innerHTML = "";
-    ok(msg, `✓ Added “${out.connection.label}” — ${out.connection.summary}.` + syncNote());
+    ok(msg, `Added “${out.connection.label}”: ${out.connection.summary}.` + syncNote());
     afterChange();
   }
 
@@ -796,7 +796,7 @@
         <div class="cact">${signin ? `<button class="btn sm" type="button" data-act="tr-signin" data-id="${esc(c.id)}" data-label="${esc(c.label)}">Sign in again</button>`
             : `<button class="btn sm ghost" type="button" data-act="${csv ? "file" : "refresh"}" data-id="${esc(c.id)}">${csv ? "New file" : "Refresh"}</button>`}
           ${link ? `<button class="btn sm ${c.consent && (c.consent.warn || c.consent.expired) ? "" : "ghost"}" type="button" data-act="renew" data-id="${esc(c.id)}">Renew</button>` : ""}
-          <button class="del" type="button" title="Remove" aria-label="Remove ${esc(c.label)}" data-act="remove" data-id="${esc(c.id)}" data-label="${esc(c.label)}" ${link ? 'data-link="1"' : ""} ${tr ? 'data-tr="1"' : ""} ${csv ? 'data-csv="1"' : ""}>✕</button></div></div>`);
+          <button class="del" type="button" title="Remove" aria-label="Remove ${esc(c.label)}" data-act="remove" data-id="${esc(c.id)}" data-label="${esc(c.label)}" ${link ? 'data-link="1"' : ""} ${tr ? 'data-tr="1"' : ""} ${csv ? 'data-csv="1"' : ""}><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>`);
     }
     for (const s of d.server || []) {
       const [cls, word] = STATUS[s.status] || STATUS.pending;

@@ -533,7 +533,7 @@ class BriefTest(unittest.TestCase):
         with mock.patch.object(insights, "headlines", return_value=[]), rates():
             text = " ".join(insights.daily_brief(port, {}, "EUR")["summary"])
         self.assertIn("€1,150", text)
-        self.assertIn("€1,000 capital gains + €200 dividends & interest − €50 fees", text)
+        self.assertIn("€1,000 capital gains + €200 dividends and interest − €50 fees", text)
 
 
 if __name__ == "__main__":
