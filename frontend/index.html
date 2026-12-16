@@ -395,6 +395,26 @@
     .movers-grid .row.link{ margin:0; padding-left:0; padding-right:0; border-radius:0; }
     @media(max-width:560px){ .movers-grid .col + .col h3{ margin-top:14px; } }
 
+    /* portfolio map: one block per holding, its area its share of the portfolio, its colour today's change */
+    .tm{ position:relative; height:clamp(280px, 40vw, 440px); border-radius:var(--r-md); overflow:hidden; background:var(--panel2); }
+    .tm.ph{ background:var(--panel2); }
+    .tm-b{ position:absolute; border:1px solid var(--bg); border-radius:var(--r-xs); padding:0; margin:0; cursor:pointer; overflow:hidden;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font:inherit; line-height:1.15; }
+    .tm-b:hover, .tm-b:focus-visible{ outline:2px solid var(--text); outline-offset:-2px; z-index:2; }
+    .tm-b > span{ display:block; max-width:100%; padding:0 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tm-t{ font-weight:600; letter-spacing:-.01em; }
+    .tm-p{ font-weight:500; margin-top:2px; }
+    .tm-n{ font-size:var(--fs-2xs); opacity:.85; margin-top:3px; }
+    .tm-tip{ position:absolute; z-index:3; pointer-events:none; background:var(--text); color:var(--bg); border-radius:6px; padding:9px 11px;
+      font-size:var(--fs-xs); line-height:1.45; min-width:170px; max-width:260px; box-shadow:var(--shadow-pop); }
+    .tm-tip b{ display:block; font-size:var(--fs-sm); font-weight:600; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tm-tip div{ display:flex; justify-content:space-between; gap:14px; }
+    .tm-tip div span:last-child{ font-weight:600; }
+    .tm-foot{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-top:10px; }
+    .tm-scale{ display:flex; align-items:center; gap:2px; font-size:var(--fs-2xs); color:var(--muted); }
+    .tm-scale i{ display:block; width:22px; height:10px; border-radius:2px; }
+    .tm-scale span{ margin:0 4px; }
+
     /* allocation: a ring with the total in the middle, and the groups listed beside it */
     .alloc{ display:flex; gap:32px; align-items:center; flex-wrap:wrap; }
     .alloc .donut{ position:relative; width:176px; height:176px; flex:0 0 176px; margin:0 auto; }
@@ -853,6 +873,18 @@
         </div>
       </div>
 
+      <div class="card" id="map-card">
+        <div class="ch"><h2>Portfolio map</h2>
+          <div class="acts"><button class="info" data-help="h-map" aria-expanded="false" aria-label="How to read the portfolio map"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.3"/><path d="M8 11.5v.1"/></svg></button></div></div>
+        <div class="help" id="h-map" hidden>
+          <p>Each block is one holding. The bigger the block, the bigger its share of your portfolio's market value.</p>
+          <p>The colour is today's change: <b>green</b> is up, <b>red</b> is down. The stronger the colour, the bigger the move; 3% or more is full colour. Grey means no change yet today, or no live price.</p>
+          <p>Select a block to see that holding.</p>
+        </div>
+        <div class="tm ph" id="tmap" role="group" aria-label="Portfolio map: holdings sized by share of the portfolio, coloured by today's change"></div>
+        <div class="tm-foot"><span class="small muted" id="tmap-sum"></span><span class="tm-scale" id="tmap-scale" aria-hidden="true"></span></div>
+      </div>
+
       <div class="grid g2">
         <div class="col">
           <div class="card">
@@ -1305,7 +1337,7 @@
     function redrawCharts(){
       chartDefaults();
       if(HISTORY.length) renderChart();
-      if(PORT) renderAllocation();
+      if(PORT){ renderAllocation(); renderMap(); }
       if(PROJ) renderProjection();
       if(INC_YEARS) renderIncomeYears();
       if(ANA) renderCcyExposure();
@@ -1395,7 +1427,7 @@
       renderCcyBtn();
       if(lkIsOpen()&&LK.q){ lkRenderPrice(); lkRenderHeld(); if($("lk-n")) lkCalc("n"); }   // the price lookup's "≈" amounts
       if(!PORT) return;
-      renderHero(); renderMovers(); renderOpen(); renderClosed(); renderAllocation(); renderChart(); renderPeriods();
+      renderHero(); renderMovers(); renderMap(); renderOpen(); renderClosed(); renderAllocation(); renderChart(); renderPeriods();
       if(CASH){ renderMoney(); renderCashOpt(); }
       if(FIN) renderFixed();
       if(PROJ) renderProjection();
@@ -2260,6 +2292,108 @@
       el.innerHTML=`<div class="col"><h3>Gainers</h3>${g.map(row).join("")||'<div class="empty">No gainers today</div>'}</div>
         <div class="col"><h3>Losers</h3>${l.map(row).join("")||'<div class="empty">No losers today</div>'}</div>`;
     }
+
+    /* portfolio-map:start  (tests/test_portfolio_map.py runs this part in node)
+       squarify(): blocks in a w×h box with areas in proportion to each item's v,
+       kept as close to square as possible (Bruls, Huizing and van Wijk, 2000).
+       Items must be sorted by v, largest first. */
+    function squarify(items,w,h){
+      const out=[], total=items.reduce((s,i)=>s+i.v,0);
+      if(!(total>0)||!(w>0)||!(h>0)) return out;
+      const k=w*h/total, todo=items.map(it=>({it,a:it.v*k}));
+      let x=0,y=0;
+      // how far from square the worst block in a row along a side of this length is
+      const worst=(row,side)=>{ const s=row.reduce((t,r)=>t+r.a,0), mx=row[0].a, mn=row[row.length-1].a;
+        return Math.max(side*side*mx/(s*s), s*s/(side*side*mn)); };
+      while(todo.length){
+        const side=Math.min(w,h); let row=[todo.shift()];
+        while(todo.length&&worst(row.concat(todo[0]),side)<=worst(row,side)) row.push(todo.shift());
+        const s=row.reduce((t,r)=>t+r.a,0);
+        if(!todo.length){   // the last row fills what is left exactly (no rounding gaps)
+          if(w>=h){ let yy=y; row.forEach((r,i)=>{ const bh=i===row.length-1?y+h-yy:r.a/w; out.push({it:r.it,x,y:yy,w,h:bh}); yy+=bh; }); }
+          else { let xx=x; row.forEach((r,i)=>{ const bw=i===row.length-1?x+w-xx:r.a/h; out.push({it:r.it,x:xx,y,w:bw,h}); xx+=bw; }); }
+          break;
+        }
+        if(w>=h){ const cw=s/h; let yy=y; row.forEach(r=>{ const bh=r.a/cw; out.push({it:r.it,x,y:yy,w:cw,h:bh}); yy+=bh; }); x+=cw; w-=cw; }
+        else { const rh=s/w; let xx=x; row.forEach(r=>{ const bw=r.a/rh; out.push({it:r.it,x:xx,y,w:bw,h:rh}); xx+=bw; }); y+=rh; h-=rh; }
+      }
+      return out;
+    }
+    const MAP_FULL=3;   // a move of 3% or more gets the full colour
+    const hexRGB=c=>{ c=String(c||"").trim(); if(/^#[0-9a-f]{3}$/i.test(c)) c="#"+[1,2,3].map(i=>c[i]+c[i]).join("");
+      return /^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):null; };
+    // The fill for a day change of p% (null: not known): the neutral grey mixed with green or red,
+    // a little for the smallest move and fully at MAP_FULL%; then black or white text, whichever reads better.
+    function mapShade(p,neutral,up,down){
+      const n=hexRGB(neutral)||[36,48,64];
+      let rgb=n;
+      if(p!=null&&Math.abs(p)>=0.005){
+        const to=hexRGB(p>0?up:down)||(p>0?[52,199,123]:[242,112,123]), t=0.25+0.75*Math.min(Math.abs(p)/MAP_FULL,1);
+        rgb=n.map((c,i)=>Math.round(c+(to[i]-c)*t));
+      }
+      const lin=c=>{ c/=255; return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4; };
+      const L=0.2126*lin(rgb[0])+0.7152*lin(rgb[1])+0.0722*lin(rgb[2]);
+      const ink=(L+0.05)/0.05 >= 1.05/(L+0.05) ? "#0b0f14" : "#ffffff";   // contrast with black vs white
+      return {bg:"#"+rgb.map(c=>c.toString(16).padStart(2,"0")).join(""), ink};
+    }
+    // "PACW.L" → "PACW": the exchange suffix is noise on a small block
+    const mapLabel=h=>h.ticker?String(h.ticker).replace(/\.[A-Z]{1,3}$/,""):h.name;
+    /* portfolio-map:end */
+
+    let MAP_ITEMS=[], mapW=0;
+    function renderMap(){
+      const box=$("tmap"); if(!box||!PORT) return;
+      const items=PORT.holdings.filter(h=>h.value_eur>0).sort((a,b)=>b.value_eur-a.value_eur);
+      if(!items.length){ $("tmap-sum").textContent=""; $("tmap-scale").innerHTML=""; box.style.height="auto";
+        return empty(box,'No investments yet. <a href="/settings#add-account">Add a broker account</a> to see your portfolio as a map.'); }
+      box.style.height=""; box.className="tm";
+      const W=box.clientWidth, H=box.clientHeight; mapW=W;
+      if(!W||!H) return;   // on a hidden tab: drawn when it shows (the resize observer below)
+      const total=items.reduce((s,h)=>s+h.value_eur,0);
+      const neutral=css("--panel3"), up=css("--green"), down=css("--red");
+      MAP_ITEMS=items;
+      box.innerHTML=squarify(items.map((h,i)=>({v:h.value_eur,i})),W,H).map(b=>{
+        const h=items[b.it.i], p=h.daily_eur==null?null:h.daily_pct, sh=mapShade(p,neutral,up,down);
+        const share=h.value_eur/total*100, side=Math.sqrt(b.w*b.h);
+        // text only where it fits whole (capitals in bold about 0.72em a character, figures 0.62em; 10px of border and padding): small blocks stay plain colour, the hover and select still work
+        const tl=mapLabel(h), pl=p==null?1:pct(p).length;
+        // a name (no ticker) may be cut short with "…" on a block wide enough for a few letters
+        const fit=(b.w-10)/(tl.length*0.72), fs=Math.min(Math.max(11,Math.min(22,side/7)),h.ticker||b.w<60?fit:Math.max(fit,11)), pfs=Math.max(10,fs*0.72);
+        const showT=fs>=10&&b.h>=fs+8, showP=showT&&b.h>=fs+pfs+12&&pl*pfs*0.62<=b.w-10, showN=showP&&b.w>=120&&b.h>=fs+pfs+40;
+        const day=p==null?"no change known today":Math.abs(p)<0.005?"unchanged today":`${p>0?"up":"down"} ${Math.abs(p).toFixed(2)}% today`;
+        const label=`${h.name}: ${share.toFixed(1)}% of your portfolio, ${money(h.value_eur)}, ${day}`;
+        const pos=`left:${(b.x/W*100).toFixed(3)}%;top:${(b.y/H*100).toFixed(3)}%;width:${(b.w/W*100).toFixed(3)}%;height:${(b.h/H*100).toFixed(3)}%`;
+        return `<button type="button" class="tm-b" data-i="${b.it.i}" style="${pos};background:${sh.bg};color:${sh.ink}" aria-label="${esc(label)}" onclick="openDetail('${esc(h.isin||h.ticker)}')">`+
+          (showT?`<span class="tm-t" style="font-size:${fs.toFixed(1)}px">${esc(tl)}</span>`:"")+
+          (showP?`<span class="tm-p num" style="font-size:${pfs.toFixed(1)}px">${p==null?"—":pct(p)}</span>`:"")+
+          (showN&&h.ticker?`<span class="tm-n">${esc(h.name)}</span>`:"")+`</button>`;
+      }).join("")+'<div class="tm-tip" id="tmap-tip" hidden></div>';
+      const known=items.filter(h=>h.daily_eur!=null), upN=known.filter(h=>h.daily_pct>=0.005).length, dnN=known.filter(h=>h.daily_pct<=-0.005).length;
+      $("tmap-sum").textContent=`${items.length} holding${items.length===1?"":"s"}`+(known.length?` · ${upN} up, ${dnN} down today`+(known.length-upN-dnN?`, ${known.length-upN-dnN} unchanged`:""):" · no change known yet today");
+      $("tmap-scale").innerHTML='<span>−3%</span>'+[-3,-2,-1,0,1,2,3].map(v=>`<i style="background:${mapShade(v,neutral,up,down).bg}"></i>`).join("")+'<span>+3%</span>';
+    }
+    // hover (mouse only): the holding's numbers beside the pointer
+    (function(){
+      const box=$("tmap"); if(!box) return;
+      box.addEventListener("pointermove",e=>{
+        const tip=$("tmap-tip"); if(!tip) return;
+        const b=e.pointerType==="mouse"&&e.target.closest(".tm-b"), h=b&&MAP_ITEMS[+b.dataset.i];
+        if(!h){ tip.hidden=true; return; }
+        const total=MAP_ITEMS.reduce((s,x)=>s+x.value_eur,0);
+        tip.innerHTML=`<b>${esc(h.name)}</b><div><span>Share of portfolio</span><span>${(h.value_eur/total*100).toFixed(1)}%</span></div>
+          <div><span>Market value</span><span>${money(h.value_eur)}</span></div>
+          <div><span>Day change</span><span>${h.daily_eur==null?"—":`${signed(h.daily_eur)} (${pct(h.daily_pct)})`}</span></div>`;
+        tip.hidden=false;
+        const r=box.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+        let x=e.clientX-r.left+14, y=e.clientY-r.top+14;
+        if(x+tw>r.width) x=e.clientX-r.left-tw-14;
+        if(y+th>r.height) y=e.clientY-r.top-th-14;
+        tip.style.left=Math.max(0,x)+"px"; tip.style.top=Math.max(0,y)+"px";
+      });
+      box.addEventListener("pointerleave",()=>{ const tip=$("tmap-tip"); if(tip) tip.hidden=true; });
+      // drawn again at a new width (window resized, or the Overview tab shown again)
+      if(window.ResizeObserver) new ResizeObserver(()=>{ if(PORT&&box.clientWidth&&box.clientWidth!==mapW) renderMap(); }).observe(box);
+    })();
     function setAlloc(a){ allocBy=a; document.querySelectorAll("#alloc-seg button").forEach(b=>b.classList.toggle("active",b.dataset.a===a)); renderAllocation(); }
     function allocItems(){
       if(allocBy==="sector") return PORT.by_sector.map(x=>({label:x.sector,value:x.value}));
@@ -2626,7 +2760,7 @@
     function getPortfolio(){ return portReq||(portReq=fetchJSON("/api/portfolio").finally(()=>{ portReq=null; })); }
     function applyPortfolio(p,full){
       PORT=p; lastOk=Date.now(); setFX(p.fx); setDemo(p.demo_mode);
-      renderHero(); renderMovers(); renderOpen(); renderPeriods(); renderReceived(); renderNotice();
+      renderHero(); renderMovers(); renderMap(); renderOpen(); renderPeriods(); renderReceived(); renderNotice();
       if(full){ renderAllocation(); renderMoney(); }
       const refreshing=!!(p.quotes&&p.quotes.refreshing);
       setUpdated(refreshing,p.quotes);
@@ -2709,7 +2843,7 @@
         PORT=s.port; CLOSED=s.closed||null; HISTORY=s.history||[]; PROFIT=s.profit||null; setFX(PORT.fx); setDemo(PORT.demo_mode);
         // yesterday's "today" numbers would be wrong on a new day: hide them until fresh ones arrive
         if(new Date(s.at).toDateString()!==new Date().toDateString()){ PORT.totals.daily=null; PORT.holdings.forEach(h=>{ h.daily_eur=null; h.daily_pct=null; }); PROFIT=null; }
-        renderHero(); renderMovers(); renderOpen(); renderClosed(); renderAllocation(); renderChart(); renderPeriods();
+        renderHero(); renderMovers(); renderMap(); renderOpen(); renderClosed(); renderAllocation(); renderChart(); renderPeriods();
         if(s.cash||s.fin){ CASH=s.cash||null; FIN=s.fin||null; try{ renderMoney(); renderFixed(); if(CASH) renderCashOpt(); }catch(e){} }
         setStale(s.at);
       }

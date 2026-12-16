@@ -176,7 +176,7 @@ Good to know:
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart (1W to all time) you can compare with the S&P 500. Top movers, allocation, market indices and market news |
+| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart (1W to all time) you can compare with the S&P 500. A portfolio map: one block per holding, sized by its share of the portfolio and coloured green or red by today's change. Top movers, allocation, market indices and market news |
 | **Holdings** | Every position, merged across brokers by ISIN, with a total. Closed positions, a watchlist and an earnings calendar |
 | **Analysis** | A written summary, a health score, risk figures with an explanation, a stress test, a correlation table, a 10-year projection, and tools: trading costs at three brokers and a small-cap screener |
 | **Income & tax** | Monthly cash flow (salary and other income, regular payments, what is left). Dividends and interest received and expected, and realised gains by year. Ways to save, UK tax-year figures, tax-loss checks for the UK, US and NL, and how tax on investments works in your country |
