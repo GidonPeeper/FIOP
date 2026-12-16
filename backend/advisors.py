@@ -926,14 +926,16 @@ def _dividend_forecast(rows: list[dict], wait: float = 0.3) -> dict | None:
     a background thread fills the cache for the next request."""
     from . import reports
 
-    merged: dict[str, dict] = {}
-    for r in rows:  # same grouping as main._merge_holdings, so the cache key matches
-        k = r.get("isin") or r.get("ticker") or r.get("name")
-        m = merged.setdefault(k, {"name": r["name"], "ticker": r["ticker"],
-                                  "currency": r["currency"], "quantity": 0.0, "value_eur": 0.0})
-        m["quantity"] += float(r.get("quantity") or 0)
-        m["value_eur"] += float(r.get("value_eur") or 0)
-    holdings = list(merged.values())
+    from .instruments import company_groups
+
+    holdings = []
+    for group in company_groups(rows):  # same grouping as main._merge_holdings, so the cache key matches
+        lead = group[0][0]
+        holdings.append({
+            "name": lead["name"], "ticker": lead["ticker"], "currency": lead["currency"],
+            "quantity": sum(float(r.get("quantity") or 0) * k for r, k in group),
+            "value_eur": sum(float(r.get("value_eur") or 0) for r, _ in group),
+        })
     if not _warm.acquire(blocking=False):
         return None  # another request is already building it
     out: dict = {}

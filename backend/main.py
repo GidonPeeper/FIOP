@@ -48,7 +48,7 @@ _VAULT_STATE = github_sync.restore()
 from .connectors import trading212
 from .fx import BASE_CURRENCY, display_rates, from_eur, to_eur
 from .prices import fetch_quotes, quotes_status
-from . import (analytics, cache, cash, clock, countries, datafiles, finances, income, insights, keynumbers, lookup, market,
+from . import (analytics, cache, cash, clock, countries, datafiles, finances, income, insights, instruments, keynumbers, lookup, market,
                periods, prefs, realized, reports, sectors, sources, store, trend, uktax, watch)
 
 
@@ -480,40 +480,42 @@ def _open_holdings_rows() -> tuple[list[dict], float, float, dict]:
 
 
 def _merge_holdings(rows: list[dict]) -> tuple[list[dict], list[dict]]:
-    """Merge the same company held at multiple brokers into one holding (by ISIN)
-    and aggregate value by sector for the allocation chart. Sums the rows'
-    unrounded amounts and rounds once, so a merged holding, its sector and
-    the portfolio total agree with each other."""
+    """Merge the same company held at multiple brokers into one holding (by ISIN,
+    and across listings of one company: instruments.company_groups) and aggregate
+    value by sector for the allocation chart. Sums the rows' unrounded amounts and
+    rounds once, so a merged holding, its sector and the portfolio total agree
+    with each other. Name, ticker, price and quantity are in the main listing's
+    terms when one company is held under two listings."""
     sector_map = sectors.get_sectors([r["ticker"] for r in rows if r["ticker"]])
 
-    merged: dict[str, dict] = {}
-    for r in rows:
-        key = r["isin"] or r["ticker"] or r["name"]
-        m = merged.get(key)
-        if m is None:
-            m = merged[key] = {
-                "name": r["name"], "ticker": r["ticker"], "isin": r["isin"],
-                "sector": sector_map.get(r["ticker"], "Other"),
-                "brokers": [], "quantity": 0.0, "price": r["price"],
-                "currency": r["currency"], "value_eur": 0.0, "_cost": 0.0,
-                "profit_eur": 0.0, "daily_eur": 0.0, "_has_daily": False,
-                "priced_live": False,
-            }
-        e = r.get("_exact") or r
-        m["quantity"] += r["quantity"]
-        m["value_eur"] += e["value_eur"]
-        m["_cost"] += e["cost_eur"]
-        m["profit_eur"] += e["profit_eur"]
-        if r.get("daily_eur") is not None:
-            m["daily_eur"] += e["daily_eur"]
-            m["_has_daily"] = True
-        m["priced_live"] = m["priced_live"] or r["priced_live"]
-        if r["broker"] not in m["brokers"]:
-            m["brokers"].append(r["broker"])
+    merged: list[dict] = []
+    for group in instruments.company_groups(rows):
+        lead = group[0][0]
+        m = {
+            "name": lead["name"], "ticker": lead["ticker"], "isin": lead["isin"],
+            "sector": sector_map.get(lead["ticker"], "Other"),
+            "brokers": [], "quantity": 0.0, "price": lead["price"],
+            "currency": lead["currency"], "value_eur": 0.0, "_cost": 0.0,
+            "profit_eur": 0.0, "daily_eur": 0.0, "_has_daily": False,
+            "priced_live": False,
+        }
+        merged.append(m)
+        for r, per_share in group:
+            e = r.get("_exact") or r
+            m["quantity"] += r["quantity"] * per_share
+            m["value_eur"] += e["value_eur"]
+            m["_cost"] += e["cost_eur"]
+            m["profit_eur"] += e["profit_eur"]
+            if r.get("daily_eur") is not None:
+                m["daily_eur"] += e["daily_eur"]
+                m["_has_daily"] = True
+            m["priced_live"] = m["priced_live"] or r["priced_live"]
+            if r["broker"] not in m["brokers"]:
+                m["brokers"].append(r["broker"])
 
     out = []
     exact_value: dict[int, float] = {}
-    for m in merged.values():
+    for m in merged:
         cost = m.pop("_cost")
         has_daily = m.pop("_has_daily")
         value, profit, daily = m["value_eur"], m["profit_eur"], m["daily_eur"]

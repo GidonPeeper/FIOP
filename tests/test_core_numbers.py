@@ -258,6 +258,22 @@ class PortfolioTotalsTest(_MainCase):
             prof = self.main.profit()
         self.assertEqual(prof["periods"]["today"], 0.01)
 
+    def test_one_company_under_two_listings_is_one_holding(self):
+        # ASML at two brokers: 2 Amsterdam shares at Trading 212 (2 x EUR 600,
+        # ISIN NL0010273215) and 1 New York share at DeGiro (USD 700 x 0.8 =
+        # EUR 560, ISIN USN070592100, one NY share = one ordinary share). One
+        # row: 3 shares, EUR 1,760.00, both brokers, in Amsterdam terms.
+        hs = [Holding("Trading212", "ASML.AS", "ASML Holding", 2, 500.0, "EUR", isin="NL0010273215"),
+              Holding("DeGiro", "ASML", "Adr On Asml Holding N.V.", 1, 600.0, "USD", isin="USN070592100")]
+        quotes = {"ASML.AS": {"price": 600.0, "prev_close": 600.0, "currency": "EUR"},
+                  "ASML": {"price": 700.0, "prev_close": 700.0, "currency": "USD"}}
+        out = self.portfolio(hs, quotes)
+        [m] = out["holdings"]
+        self.assertEqual((m["ticker"], m["isin"], m["name"]), ("ASML.AS", "NL0010273215", "ASML Holding"))
+        self.assertEqual((m["quantity"], m["value_eur"]), (3.0, 1760.0))
+        self.assertEqual(sorted(m["brokers"]), ["DeGiro", "Trading212"])
+        self.assertEqual(out["totals"]["value"], 1760.0)
+
 
 # ------------------------------------------------------------ periods
 class PeriodsMoveTest(unittest.TestCase):

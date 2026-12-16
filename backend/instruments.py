@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -229,3 +230,78 @@ def is_valid_isin(isin: str) -> bool:
         total += d // 10 + d % 10
         double = not double
     return (10 - total % 10) % 10 == int(isin[-1])
+
+
+# ------------------------------------------------ one company, several listings
+# The same company can reach you under two ISINs: ASML's Amsterdam shares at one broker
+# and its New York shares at another, or an ADR next to the ordinary share. Holdings of
+# such listings are shown as one holding. Value: (the main listing's ISIN, how many main
+# shares one share of this listing stands for), so quantities can be added up.
+SAME_COMPANY: dict[str, tuple[str, float]] = {
+    "USN070592100": ("NL0010273215", 1.0),   # ASML New York registry shares = ordinary shares
+    "US5024413065": ("FR0000121014", 0.2),   # LVMH ADR: 5 ADRs = 1 share
+}
+
+# Words that say which listing or legal form a name has, not which company: dropped
+# before names are compared ("ADR ON ASML HOLDING N.V." and "ASML Holding" match).
+_LISTING_WORDS = {
+    "adr", "adrs", "ads", "on", "sponsored", "unsponsored", "ny", "registry", "reg", "registered",
+    "shares", "share", "ord", "ordinary", "the", "holding", "holdings", "n", "v", "nv", "plc",
+    "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "sa",
+    "s", "a", "se", "ag", "spa", "ab", "asa", "oyj",
+}
+# Funds are never matched by name: two share classes of one fund (Acc and Dist, hedged
+# or not) can carry the same shortened name and are different holdings.
+_FUND_WORDS = {"etf", "etc", "etn", "ucits", "fund", "index", "acc", "dist", "trust"}
+
+
+def company_name(name: str) -> str | None:
+    """A company's name without listing and legal-form words, for matching; None for
+    funds and for names that say nothing once those words are gone."""
+    words = re.findall(r"[a-z0-9&]+", (name or "").lower())
+    if any(w in _FUND_WORDS for w in words):
+        return None
+    # keep a share class letter ("Class A" vs "Class C" are different shares)
+    kept = [w for i, w in enumerate(words)
+            if w not in _LISTING_WORDS or (i and words[i - 1] == "class")]
+    return " ".join(kept) or None
+
+
+def company_groups(rows: list[dict]) -> list[list[tuple[dict, float]]]:
+    """Group holding rows (each with isin, ticker, name) by company. Rows with the
+    same ISIN belong together; so do listings in SAME_COMPANY, and shares (not funds)
+    whose company names match. Each group lists (row, main shares per share of the
+    row), main listing first when it is held, otherwise the largest row first."""
+    parent: dict[str, str] = {}
+
+    def find(k: str) -> str:
+        while parent.setdefault(k, k) != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    def join(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+
+    keyed = []
+    for r in rows:
+        isin = r.get("isin") or ""
+        main, ratio = SAME_COMPANY.get(isin, (isin, 1.0))
+        key = "id:" + (main or r.get("ticker") or r.get("name") or "")
+        find(key)
+        named = company_name(r.get("name") or "")
+        if named:
+            join(key, "name:" + named)
+        keyed.append((key, r, ratio))
+
+    groups: dict[str, list] = {}
+    for key, r, ratio in keyed:
+        groups.setdefault(find(key), []).append((r, ratio))
+    out = []
+    for members in groups.values():
+        members.sort(key=lambda m: ((m[0].get("isin") or "") in SAME_COMPANY, -(m[0].get("value_eur") or 0)))
+        lead_ratio = members[0][1]
+        out.append([(r, ratio / lead_ratio) for r, ratio in members])
+    return out
