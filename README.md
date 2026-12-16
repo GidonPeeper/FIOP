@@ -1,4 +1,4 @@
-# 📈 Fiop: finances in one place
+# <img src="frontend/logo.svg" width="36" height="36" align="top" alt=""> Fiop: finances in one place
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-blue)

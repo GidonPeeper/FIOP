@@ -131,7 +131,7 @@ _DASH_SECRET = os.getenv("DASHBOARD_SECRET") or secrets.token_urlsafe(32)
 # see banklink_api.py).
 _PUBLIC = {
     "/login", "/manifest.webmanifest", "/favicon.ico",
-    "/icon-180.png", "/icon-192.png", "/icon-512.png",
+    "/icon-180.png", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/logo.svg",
     "/healthz", "/sw.js",
     "/enablebanking/callback",
 }
