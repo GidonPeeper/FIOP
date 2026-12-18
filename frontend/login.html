@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0a0d10" />
-  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link href="/vendor/inter.css" rel="stylesheet">
   <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");</script>
@@ -29,6 +29,7 @@
     .shell { width:100%; max-width:380px; }
     .brand { display:flex; align-items:center; gap:12px; margin:0 0 20px; }
     img.logo { width:40px; height:40px; }
+    :root[data-theme="light"] .logo-dark, :root:not([data-theme="light"]) .logo-light { display:none; }
     .brand .name { font-size:20px; font-weight:700; letter-spacing:-.025em; line-height:1.2; margin:0; }
     .brand .tag { color:var(--muted); font-size:13px; margin:0; }
     .card { border-top:1px solid var(--border); padding:24px 0 0; }
@@ -52,7 +53,7 @@
 <body>
   <main class="shell">
     <div class="brand">
-      <img class="logo" src="/logo.svg" alt="" />
+      <img class="logo logo-dark" src="/logo.svg" alt="" /><img class="logo logo-light" src="/logo-light.svg" alt="" />
       <div><p class="name">Fiop</p><p class="tag">Finances in one place</p></div>
     </div>
     <form class="card" method="POST" action="/login">
