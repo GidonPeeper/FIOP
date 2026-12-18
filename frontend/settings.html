@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Settings · Fiop</title>
   <meta name="theme-color" content="#0a0d10" />
-  <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link href="/vendor/inter.css" rel="stylesheet" media="print" onload="this.media='all'">
   <script>(function(){ let t=null; try{ t=localStorage.getItem("theme"); }catch(e){}
@@ -63,6 +63,7 @@
     .s-top{ max-width:1080px; margin:0 auto; padding:0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); display:flex; align-items:center; gap:10px; min-height:56px; }
     .s-brand{ display:inline-flex; align-items:center; gap:10px; font-size:19px; font-weight:700; letter-spacing:-.03em; color:var(--text); text-decoration:none; }
     .s-brand img{ width:28px; height:28px; display:block; }
+    :root[data-theme="light"] .logo-dark, :root:not([data-theme="light"]) .logo-light{ display:none; }
     .s-sep{ color:var(--faint); }
     .s-layout{ display:grid; grid-template-columns:minmax(0,1fr); }
     .s-main{ min-width:0; max-width:760px; }
@@ -341,7 +342,7 @@
 </head>
 <body>
     <header class="appbar"><div class="s-top">
-      <a class="s-brand" href="/"><img src="/logo.svg" alt="" width="28" height="28" />Fiop</a><span class="s-sep" aria-hidden="true">/</span><h1>Settings</h1>
+      <a class="s-brand" href="/"><img class="logo-dark" src="/logo.svg" alt="" width="28" height="28" /><img class="logo-light" src="/logo-light.svg" alt="" width="28" height="28" />Fiop</a><span class="s-sep" aria-hidden="true">/</span><h1>Settings</h1>
       <a class="back" href="/"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg>Dashboard</a>
     </div></header>
   <div class="wrap">
