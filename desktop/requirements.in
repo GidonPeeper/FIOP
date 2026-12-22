@@ -1,0 +1,11 @@
+# For building the downloadable app (desktop/build.py): what the app needs
+# (../requirements.in, in the versions ../requirements.txt pins) plus the
+# build tools. The build installs from requirements.txt in this folder, which
+# is made from this file and pins every package with a checksum:
+#   uv pip compile desktop/requirements.in --universal --python-version 3.12 --generate-hashes -o desktop/requirements.txt
+-r ../requirements.in
+-c ../requirements.txt
+pyinstaller==6.22.3
+pyobjc-framework-Cocoa==13.1; sys_platform == "darwin"
+pystray==0.19.5; sys_platform == "win32"
+pillow>=10; sys_platform == "win32"

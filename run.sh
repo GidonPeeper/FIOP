@@ -75,10 +75,12 @@ if [ ! -x .venv/bin/python ]; then
 fi
 
 # Install what the app needs, again after an update changed requirements.txt.
+# That file names the exact version of every package and its checksum; pip
+# refuses a file that does not match (--require-hashes).
 WANT="$(cksum < requirements.txt)"
 if [ "$WANT" != "$(cat .venv/.requirements 2>/dev/null)" ]; then
   echo "Installing what the app needs (about a minute)..."
-  if ! .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt; then
+  if ! .venv/bin/python -m pip install -q --disable-pip-version-check --require-hashes -r requirements.txt; then
     echo
     echo "Installing what the app needs failed (the message is above). Check the internet"
     echo "connection and run this again. If it keeps failing, see TROUBLESHOOTING.md."

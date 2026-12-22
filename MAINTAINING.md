@@ -105,16 +105,45 @@ the wrong listing or finds nothing.
 
 ## Every few months: dependencies
 
-`requirements.txt` lists minimum versions. `./run.sh` reinstalls when that
-file changes, so users get new versions with the next update.
+Two files name the Python packages:
 
-1. In a fresh folder: `python3 -m venv .venv && .venv/bin/pip install -U -r requirements.txt`.
-2. Run the tests, start the app, look at every tab and at Settings, upload a
+- `requirements.in`: what the app needs, by name and lowest version. Edit this one.
+- `requirements.txt`: made from it. It pins every package (also the ones the
+  packages need themselves) to one version with its checksum, for every
+  system and Python 3.10 and up. Everyone installs from it (`run.sh`,
+  `run.bat`, Docker, Render), with `--require-hashes`: pip refuses a file that
+  does not match. `./run.sh` reinstalls when it changes, so users get the new
+  versions with the next update.
+
+`desktop/requirements.in` and `desktop/requirements.txt` are the same pair
+for building the downloadable app.
+
+Dependabot (`.github/dependabot.yml`) opens a pull request when newer versions
+are out, and the tests run on it. To do it by hand:
+
+1. Make both files again, with [uv](https://docs.astral.sh/uv/) (`pip install uv`):
+
+   ```bash
+   uv pip compile requirements.in --universal --python-version 3.10 --generate-hashes --upgrade -o requirements.txt
+   uv pip compile desktop/requirements.in --universal --python-version 3.12 --generate-hashes --upgrade -o desktop/requirements.txt
+   ```
+
+   Leave `--upgrade` out to keep the versions and only add a new package.
+2. Look for known problems: `pip install pip-audit`, then
+   `pip-audit -r requirements.txt --require-hashes`.
+3. In a fresh folder: `python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.txt`.
+4. Run the tests, start the app, look at every tab and at Settings, upload a
    sample statement (`data/*.sample.*` or a made-up PDF).
-3. Most likely to break: **yfinance** (prices), **pdfplumber** (statement
+5. Most likely to break: **yfinance** (prices), **pdfplumber** (statement
    PDFs: `tests/test_importers_csv_pdf.py`), **fastapi/starlette** (the test
    client), **mcp** (`tests/test_mcp.py`).
-4. Raise a minimum in `requirements.txt` only when the app needs it.
+6. Raise a minimum in `requirements.in` only when the app needs it.
+
+The same goes for the rest of what a build pulls in: the workflows name each
+action by its commit, the `Dockerfile` names its base image by its checksum,
+and `.github/workflows/desktop.yml` checks the Python installer's SHA-256.
+Dependabot proposes newer actions and images; a newer Python installer needs
+its new checksum in the workflow.
 
 ## When Yahoo changes something
 
@@ -130,7 +159,8 @@ they do not notice.
    (indices, sparklines, news), `sectors.py`, `lookup.py` (search),
    `instruments.py` (ISIN lookup). Fix the one that broke; keep the fake in
    `tests/test_cache.py` in line with the real answer.
-4. If yfinance itself is fixed upstream, raise its minimum in `requirements.txt`.
+4. If yfinance itself is fixed upstream, raise its minimum in `requirements.in` and make
+   `requirements.txt` again (see "dependencies" above).
 
 ## How a change reaches users
 

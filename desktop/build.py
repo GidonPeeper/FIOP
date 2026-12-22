@@ -1,6 +1,6 @@
 """Build the downloadable Fiop app on this computer (Mac or Windows).
 
-    pip install -r requirements.txt -r desktop/requirements.txt
+    pip install --require-hashes -r desktop/requirements.txt
     python desktop/build.py 0.2.0
 
 Makes, in desktop/dist/:
