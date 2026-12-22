@@ -45,6 +45,9 @@ from . import github_sync
 # data files before anything reads them
 _VAULT_STATE = github_sync.restore()
 
+from . import datafiles
+datafiles.make_private()   # files an older version left readable by other users of this computer
+
 from .connectors import trading212
 from .fx import BASE_CURRENCY, display_rates, from_eur, to_eur
 from .prices import fetch_quotes, quotes_status

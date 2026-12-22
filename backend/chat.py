@@ -144,11 +144,7 @@ def save(api_key: str | None = None, model_id: str | None = None) -> dict:
         _check(api_key, data.get("model") if data.get("model") in MODELS else DEFAULT_MODEL)
         data["api_key"] = api_key
     with _lock:
-        write_atomic(_path(), json.dumps(data, indent=2))
-        try:
-            os.chmod(_path(), 0o600)
-        except OSError:
-            pass
+        write_atomic(_path(), json.dumps(data, indent=2))   # for this user only, like every data file
     return status()
 
 
