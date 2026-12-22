@@ -1,0 +1,18 @@
+# What the app needs, by name and lowest version. Nobody installs from this
+# file: requirements.txt is made from it and pins every package, with a
+# checksum, so everyone gets the same checked files. After changing this
+# file, make requirements.txt again (MAINTAINING.md, "dependencies"):
+#   uv pip compile requirements.in --universal --python-version 3.10 --generate-hashes -o requirements.txt
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+yfinance>=0.2.40
+python-dotenv>=1.0
+itsdangerous>=2.0
+python-multipart>=0.0.9
+lxml>=5.0
+cryptography>=42.0
+pdfplumber>=0.11
+mcp>=2.3,<3
+anthropic>=2.15,<3
+websockets>=13

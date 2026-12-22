@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 
 from . import cache
+from .insights import _http_url
 
 # Major indices shown in the CNBC-style ticker strip.
 _INDEX_SYMBOLS = [
@@ -190,7 +191,9 @@ def news(ticker: str, limit: int = 6) -> list[dict]:
             provider = (content.get("provider") or {})
             publisher = provider.get("displayName") if isinstance(provider, dict) else item.get("publisher")
             url = (content.get("canonicalUrl") or {}).get("url") if isinstance(content.get("canonicalUrl"), dict) else item.get("link")
-            out.append({"title": title, "publisher": publisher or "", "url": url or ""})
+            # Yahoo's answer is not trusted: a link is http(s) or left out
+            # (the page shows it as a link; "javascript:..." would run there)
+            out.append({"title": str(title), "publisher": str(publisher or ""), "url": _http_url(url)})
         except (AttributeError, TypeError):   # an item of an unexpected shape
             continue
     _news_cache[ticker] = (out, now)

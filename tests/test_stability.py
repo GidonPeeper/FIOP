@@ -577,7 +577,7 @@ class ApiErrorTest(unittest.TestCase):
         self.assertIn("cash_accounts.json could not be read", r.json()["detail"])
 
     def test_pages_are_not_json(self):
-        with mock.patch.object(self.main, "FileResponse", side_effect=RuntimeError("disk")):
+        with mock.patch.object(self.main, "_page", side_effect=RuntimeError("disk")):
             r = self.client.get("/settings")
         self.assertEqual(r.status_code, 500)
         self.assertNotIn("Traceback", r.text)
@@ -664,14 +664,14 @@ class ConcurrentSavesTest(unittest.TestCase):
     def test_full_disk_during_an_upload_keeps_the_old_statement(self):
         old = (ROOT / "data" / "degiro_account.sample.csv").read_bytes()
         (self.dir / "degiro_account.csv").write_bytes(old)
-        real_open = open
+        real_open = os.open
 
-        def full_disk(file, mode="r", *a, **k):
-            if "w" in mode and ".degiro_account.csv." in str(file):
+        def full_disk(file, flags, *a, **k):
+            if flags & os.O_WRONLY and ".degiro_account.csv." in str(file):
                 raise OSError(28, "No space left on device")
-            return real_open(file, mode, *a, **k)
+            return real_open(file, flags, *a, **k)
         with mock.patch.object(datafiles, "DATA_DIR", self.dir), \
-                mock.patch("builtins.open", full_disk):
+                mock.patch("os.open", full_disk):
             client = TestClient(self.main.app, base_url="http://localhost:8000", raise_server_exceptions=False)
             r = client.post("/api/upload/degiro", files={"file": ("d.csv", old + b"\n", "text/csv")},
                             headers={"Origin": "http://localhost:8000"})

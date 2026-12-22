@@ -13,7 +13,7 @@
   <link href="/vendor/inter.css" rel="stylesheet">
   <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");</script>
   <!-- signed out: forget the dashboard numbers saved on this device -->
-  <script>try{ localStorage.removeItem("so.snap.v1"); }catch(e){}</script>
+  <script>try{ localStorage.removeItem("so.snap.v1"); sessionStorage.removeItem("so.chat"); }catch(e){}</script>
   <style>
     :root{ --bg:#0a0d10; --panel:#12171e; --panel2:#1a212b; --text:#eef2f6; --muted:#9aa6b5; --faint:#7d8998; --border:#222b36; --border-strong:#344050; --red:#f2707b;
       --accent:#7e99e4; --accent-bg:rgba(126,153,228,0.15); --accent-fill:#3c64d5; --on-accent:#ffffff; }
@@ -69,9 +69,9 @@
     <p class="terms">Information, not advice. No warranty; you use this app at your own risk.</p>
   </main>
   <script>
-    const e = new URLSearchParams(location.search).get("e");
+    const q = new URLSearchParams(location.search), e = q.get("e"), m = Math.max(1, parseInt(q.get("m"), 10) || 1);
     if (e === "1") document.getElementById("err").textContent = "Wrong username or password. Forgot it? It is DASHBOARD_PASSWORD in the .env file, or in your host's settings (see TROUBLESHOOTING.md).";
-    if (e === "2") document.getElementById("err").textContent = "Too many attempts. Try again in 15 minutes.";
+    if (e === "2") document.getElementById("err").textContent = "Too many wrong attempts. Try again in " + (m >= 90 ? Math.round(m / 60) + " hours" : m === 1 ? "1 minute" : m + " minutes") + ".";
   </script>
 </body>
 </html>

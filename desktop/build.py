@@ -1,6 +1,6 @@
 """Build the downloadable Fiop app on this computer (Mac or Windows).
 
-    pip install -r requirements.txt -r desktop/requirements.txt
+    pip install --require-hashes -r desktop/requirements.txt
     python desktop/build.py 0.2.0
 
 Makes, in desktop/dist/:
@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 DIST = DESKTOP / "dist"
 BUILD_JSON = ROOT / "backend" / "build.json"
+NOTICES = ROOT / "THIRD_PARTY_NOTICES.txt"     # other projects' licences, put inside the app (desktop/notices.py)
 
 
 def run(*cmd: str, **kw) -> None:
@@ -86,9 +87,11 @@ def main() -> None:
     BUILD_JSON.write_text(json.dumps({"release": release, "commit": commit(),
                                       "date": date.today().isoformat()}) + "\n")
     try:
+        run(sys.executable, str(DESKTOP / "notices.py"), "--full", str(NOTICES))
         pyinstaller()
     finally:
         BUILD_JSON.unlink(missing_ok=True)   # a source checkout reads its version from git
+        NOTICES.unlink(missing_ok=True)
     out = mac_dmg() if sys.platform == "darwin" else windows_setup(release)
     print(f"Made {out} ({out.stat().st_size / 1e6:.0f} MB)")
 

@@ -34,7 +34,15 @@ def _key_material() -> str | None:
     return os.getenv("DATA_KEY") or os.getenv("DASHBOARD_SECRET")
 
 
+# The key last worked out: (key material, salt, Fernet). Working one out takes
+# 600,000 rounds on purpose (about a tenth of a second on a laptop, seconds on
+# a small host), and before, every save did it again. The key for the same
+# secret and salt is the same, so it is kept while the app runs.
+_last_key: tuple[tuple, bytes, object] | None = None
+
+
 def _fernet(salt: bytes):
+    global _last_key
     from cryptography.fernet import Fernet
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
@@ -42,14 +50,30 @@ def _fernet(salt: bytes):
     material = _key_material()
     if not material:
         return None
+    hit = _last_key
+    if hit is not None and hit[0] == (material, _ITERATIONS) and hit[1] == salt:
+        return hit[2]
     kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt,
                      iterations=_ITERATIONS)
-    return Fernet(base64.urlsafe_b64encode(kdf.derive(material.encode())))
+    fernet = Fernet(base64.urlsafe_b64encode(kdf.derive(material.encode())))
+    _last_key = ((material, _ITERATIONS), salt, fernet)
+    return fernet
+
+
+def _salt() -> bytes:
+    """The salt for a new vault: the one of the key in use (the vault opened
+    at start, or the last save), so no new key has to be worked out; a fresh
+    random one otherwise. Each file inside still gets its own random start
+    value (Fernet), so two saves never look alike."""
+    hit = _last_key
+    if hit is not None and hit[0] == (_key_material(), _ITERATIONS):
+        return hit[1]
+    return os.urandom(16)
 
 
 def encrypt() -> list[str]:
     """Bundle every present private file into the vault. Run locally."""
-    salt = os.urandom(16)
+    salt = _salt()
     f = _fernet(salt)
     if f is None:
         raise SystemExit("Set DATA_KEY or DASHBOARD_SECRET in .env first.")

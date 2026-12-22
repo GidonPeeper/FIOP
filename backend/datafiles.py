@@ -22,6 +22,51 @@ SAMPLE_DIR = ROOT / "data"
 # because the app's own files can't be written to).
 DATA_DIR = Path(os.environ["FIOP_DATA_DIR"]).expanduser() if os.environ.get("FIOP_DATA_DIR") else SAMPLE_DIR
 
+# The data folder holds broker keys, bank-link keys and statements. Whatever
+# this program creates is for its own user only: files rw-------, folders
+# rwx------ (on Mac and Linux; Windows keeps a user's folders private itself).
+# Before, files were readable by every user of the computer.
+if os.name == "posix":
+    os.umask(0o077)
+
+
+def make_private(folder: Path | None = None) -> int:
+    """Close the data folder and the files already in it to other users of
+    this computer (files written by an older version were readable by all).
+    The example files that ship with the app are left alone. Returns how many
+    were changed; never raises."""
+    if os.name != "posix":
+        return 0
+    folder = Path(folder or DATA_DIR)
+    changed = 0
+
+    def close(path: Path, mode: int) -> None:
+        nonlocal changed
+        try:
+            st = path.lstat()
+            if path.is_symlink() or st.st_uid != os.getuid() or st.st_mode & 0o777 == mode:
+                return
+            os.chmod(path, mode)
+            changed += 1
+        except OSError:
+            pass
+
+    try:
+        if not folder.is_dir():
+            return 0
+        close(folder, 0o700)
+        for p in folder.iterdir():
+            if p.is_dir() and not p.is_symlink():
+                close(p, 0o700)
+                for q in p.iterdir():
+                    if q.is_file():
+                        close(q, 0o600)
+            elif p.is_file() and ".sample." not in p.name:
+                close(p, 0o600)
+    except OSError:
+        pass
+    return changed
+
 _SEARCH_DIRS = [
     Path(os.environ["STOCK_DATA_DIR"]) if os.environ.get("STOCK_DATA_DIR") else None,
     DATA_DIR,                # local development
@@ -186,7 +231,7 @@ def remove_upload(kind: str) -> list[str]:
 
 
 def save_file(fname: str, content: bytes) -> Path:
-    DATA_DIR.mkdir(exist_ok=True)
+    DATA_DIR.mkdir(mode=0o700, exist_ok=True)
     dest = DATA_DIR / fname
     write_atomic(dest, content)
     refresh()
@@ -213,14 +258,12 @@ def write_atomic(path: Path, content: bytes | str) -> None:
     data = content.encode() if isinstance(content, str) else content
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
-        with open(tmp, "wb") as fh:
+        # created for this user only (0600), also when the file it replaces was open to others
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(fd, "wb") as fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
-        try:
-            os.chmod(tmp, path.stat().st_mode & 0o777)   # keep the old file's permissions
-        except OSError:
-            pass
         os.replace(tmp, path)
     except BaseException:
         try:

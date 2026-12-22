@@ -17,7 +17,8 @@ if not exist .venv\Scripts\python.exe (
     exit /b 1
   )
 )
-.venv\Scripts\python -m pip install -q --disable-pip-version-check -r requirements.txt
+rem requirements.txt names the exact version of every package and its checksum
+.venv\Scripts\python -m pip install -q --disable-pip-version-check --require-hashes -r requirements.txt
 if errorlevel 1 goto pipfailed
 if /i "%~1"=="update" goto updated
 echo Fiop: http://127.0.0.1:8000   (stop with Ctrl+C)

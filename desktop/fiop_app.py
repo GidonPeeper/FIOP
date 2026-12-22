@@ -291,6 +291,8 @@ def run_plain(fiop: Fiop) -> None:
 
 # ---------------------------------------------------------------- start
 def main() -> None:
+    if os.name == "posix":
+        os.umask(0o077)                 # the data folder and fiop.log are for this user only
     folder = data_dir()
     os.environ["FIOP_DATA_DIR"] = str(folder)
     os.environ["FIOP_DESKTOP"] = "1"
