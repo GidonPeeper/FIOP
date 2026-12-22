@@ -33,3 +33,4 @@ venv/
 desktop/build/
 desktop/dist/
 backend/build.json
+THIRD_PARTY_NOTICES.txt

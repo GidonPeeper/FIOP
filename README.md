@@ -317,4 +317,5 @@ the internet, you must offer them your changed code under the same licence.
 Credits: the Trade Republic sign-in follows the protocol used by
 [pytr](https://github.com/pytr-org/pytr) (MIT). Chart.js (MIT) and the Inter
 font (SIL Open Font License) are included in `frontend/vendor/` with their
-licences.
+licences. The Python packages the app uses, and their licences, are
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

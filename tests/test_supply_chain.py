@@ -139,5 +139,35 @@ class ContainerTest(unittest.TestCase):
         self.assertEqual((run.returncode, run.stdout.strip()), (0, "started"))
 
 
+class NoticesTest(unittest.TestCase):
+    """Other projects' licences travel with their files. Before, the Inter
+    font was shipped without the licence text its licence asks for."""
+
+    def test_the_vendored_files_come_with_their_licence_texts(self):
+        vendor = ROOT / "frontend" / "vendor"
+        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", (vendor / "LICENSE-inter.txt").read_text())
+        self.assertIn("The Inter Project Authors", (vendor / "LICENSE-inter.txt").read_text())
+        chart = (vendor / "LICENSE-chartjs.txt").read_text()
+        self.assertIn("The MIT License", chart)
+        self.assertIn("Chart.js Contributors", chart)
+        notes = (vendor / "LICENSES.md").read_text()
+        self.assertIn("LICENSE-inter.txt", notes)
+        self.assertIn("LICENSE-chartjs.txt", notes)
+        version = re.search(r"Chart\.js v([\d.]+)", (vendor / "chart.umd.min.js").read_text()[:200]).group(1)
+        self.assertIn(f"Chart.js](https://www.chartjs.org) {version}", notes)
+        self.assertIn(f'("Chart.js", "{version}"', read("desktop/notices.py"))
+
+    def test_every_pinned_package_of_the_app_is_in_the_notices(self):
+        notices = read("THIRD_PARTY_NOTICES.md").lower().replace("_", "-")
+        missing = [name for name, lines in entries(read("desktop/requirements.txt")).items()
+                   if f"| [{name}](" not in notices.replace(".", "-") and f"| [{name}](" not in notices
+                   and "emscripten" not in lines[0] and name not in ("setuptools",)]
+        self.assertEqual(missing, [], "run desktop/notices.py again (MAINTAINING.md)")
+
+    def test_the_app_download_carries_the_full_texts(self):
+        self.assertIn("THIRD_PARTY_NOTICES.txt", read("desktop/fiop.spec"))
+        self.assertIn("notices.py", read("desktop/build.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

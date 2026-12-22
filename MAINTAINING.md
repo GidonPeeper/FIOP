@@ -138,6 +138,9 @@ are out, and the tests run on it. To do it by hand:
    PDFs: `tests/test_importers_csv_pdf.py`), **fastapi/starlette** (the test
    client), **mcp** (`tests/test_mcp.py`).
 6. Raise a minimum in `requirements.in` only when the app needs it.
+7. Make the list of other projects' licences again, in an environment with
+   the new packages (`pip install --require-hashes -r desktop/requirements.txt`):
+   `python desktop/notices.py`. It writes `THIRD_PARTY_NOTICES.md`.
 
 The same goes for the rest of what a build pulls in: the workflows name each
 action by its commit, the `Dockerfile` names its base image by its checksum,

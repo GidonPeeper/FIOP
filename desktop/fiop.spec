@@ -24,12 +24,14 @@ def wanted(name):
         return True
     if name.startswith("data/") and ".sample." in name:
         return True
-    return name in ("LICENSE", "DISCLAIMER.md", "desktop/icon-64.png")
+    return name in ("LICENSE", "DISCLAIMER.md", "THIRD_PARTY_NOTICES.md", "desktop/icon-64.png")
 
 
 datas = [(str(ROOT / f), str(Path(f).parent)) for f in git_files() if wanted(f)]
 if RELEASE:
     datas.append((str(ROOT / "backend" / "build.json"), "backend"))
+if (ROOT / "THIRD_PARTY_NOTICES.txt").is_file():        # written by desktop/build.py for this build
+    datas.append((str(ROOT / "THIRD_PARTY_NOTICES.txt"), "."))
 datas += collect_data_files("pdfminer")
 
 hidden = collect_submodules("backend") + collect_submodules("uvicorn")
