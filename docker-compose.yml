@@ -3,6 +3,13 @@ services:
   stock-overview:
     build: .
     restart: unless-stopped
+    # The app cannot change its own files (only your data folder and a
+    # scratch folder in memory), and can never gain more rights than it has.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8000:8000"     # this computer only
     volumes:
