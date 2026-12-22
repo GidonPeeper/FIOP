@@ -116,7 +116,9 @@ async def _lifespan(_app):
         yield
 
 
-app = FastAPI(title="Fiop", lifespan=_lifespan)
+# No /docs, /redoc or /openapi.json: nothing uses them, and their pages load
+# scripts from another site, which the content security policy refuses.
+app = FastAPI(title="Fiop", lifespan=_lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 # Login gate with a session cookie + a login page (works nicely as a phone web
 # app: iOS saves the password to Keychain and unlocks it with Face ID). Disabled
@@ -252,7 +254,7 @@ async def _auth(request: Request, call_next):
             return Response(_SETUP_PAGE, status_code=503, media_type="text/html")
         return await call_next(request)
     # /vendor/: the chart library and the font, the same files for everyone
-    if path in _PUBLIC or path.startswith("/vendor/") or security.signed_in(request.session):
+    if path in _PUBLIC or (path.startswith("/vendor/") and ".." not in path) or security.signed_in(request.session):
         return await call_next(request)
     if path.startswith("/api"):
         return Response("Authentication required", status_code=401)

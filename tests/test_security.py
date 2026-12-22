@@ -172,6 +172,24 @@ class LoginTest(WithPassword):
                 lim.failed(f"k{i}", True, 1000.0 + i)
             self.assertLessEqual(len(lim._by_key), 50)
 
+    def test_only_the_login_page_and_its_files_are_open_without_signing_in(self):
+        c = self.browser()
+        for path in ("/login", "/healthz", "/vendor/inter.css", "/vendor/chart.umd.min.js", "/favicon.svg", "/manifest.webmanifest"):
+            self.assertEqual(c.get(path).status_code, 200, path)
+        for path in ("/", "/settings", "/index.html", "/settings.html", "/accounts.js",
+                     # before: "/vendor/.." walked out of the open folder to the pages behind the login
+                     "/vendor/../index.html", "/vendor/../settings.html", "/vendor/%2e%2e/accounts.js", "/vendor/..%2fsettings.html",
+                     "/docs", "/redoc", "/openapi.json"):
+            r = c.get(path)
+            self.assertIn(r.status_code, (307, 401, 404), path)
+            self.assertNotIn("<title>Fiop</title>", r.text, path)
+            self.assertNotIn("Settings · Fiop", r.text, path)
+        for path in ("/api/portfolio", "/api/backup", "/api/connections", "/api/datastatus", "/api/session", "/api/chat/status"):
+            self.assertEqual(c.get(path).status_code, 401, path)
+        self.sign_in(c)
+        for path in ("/docs", "/redoc", "/openapi.json"):       # switched off: nothing uses them
+            self.assertEqual(c.get(path).status_code, 404, path)
+
 
 class SessionTest(WithPassword):
     def cookie(self, client) -> str:
