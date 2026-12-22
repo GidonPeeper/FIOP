@@ -30,6 +30,7 @@ class FakeGitHub:
         self.trees: dict[str, str] = {}
         self.commits: dict[str, dict] = {}
         self.branch: str | None = None      # commit sha of data-sync
+        self.private = True
         self.down = False                   # every call fails with a network error
         self.calls: list[tuple[str, str]] = []
         self._n = 0
@@ -48,6 +49,8 @@ class FakeGitHub:
         if self.down:
             raise urllib.error.URLError("offline")
         repo = "/repos/" + self.repo
+        if method == "GET" and path == repo:
+            return {"full_name": self.repo, "private": self.private}
         if method == "DELETE" and path == repo + "/git/refs/heads/data-sync":
             if self.branch is None:
                 raise http_error(422)
@@ -94,7 +97,7 @@ class Router:
 
     def __call__(self, path, method="GET", body=None):
         for r in self.repos:
-            if path.startswith(f"/repos/{r.repo}/"):
+            if path == f"/repos/{r.repo}" or path.startswith(f"/repos/{r.repo}/"):
                 return r(path, method, body)
         raise http_error(404)
 
@@ -121,6 +124,7 @@ class SyncTest(unittest.TestCase):
         github_sync._dirty = github_sync._running = False
         github_sync._pulled = None
         github_sync._restored_at = 0.0
+        github_sync._private_until.clear()
         github_sync.last_result = {"enabled": False}
         self.addCleanup(self.tmp.cleanup)
 
@@ -259,6 +263,95 @@ class SyncTest(unittest.TestCase):
             self.assertIn("GITHUB_REPO", github_sync.last_result["hint"])
 
 
+class PublicRepoTest(SyncTest):
+    """Data never goes to a repo that anyone can open."""
+
+    def writes(self):
+        return [c for c in self.gh.calls if c[0] != "GET"]
+
+    def test_nothing_is_saved_to_a_public_repo(self):
+        self.gh.private = False
+        github_sync.restore()
+        self.write("cash_accounts.json", "a")
+        github_sync.push_vault_async()
+        self.run_spawned()
+        self.assertEqual(self.writes(), [])
+        self.assertIsNone(self.gh.stored())
+        self.assertFalse(github_sync.last_result["ok"])
+        self.assertTrue(github_sync.last_result["public"])
+        self.assertIn("public repository", github_sync.last_result["error"])
+        self.assertTrue(github_sync.pending())      # kept for when the repo is private
+
+    def test_saving_starts_once_the_repo_is_private(self):
+        self.gh.private = False
+        github_sync.restore()
+        self.write("cash_accounts.json", "a")
+        github_sync.push_vault_async()
+        self.run_spawned()
+        self.gh.private = True
+        github_sync.push_vault_async()
+        self.run_spawned()
+        self.assertEqual(self.stored_files(), {"cash_accounts.json": "a"})
+        self.assertTrue(github_sync.last_result["ok"])
+
+    def test_a_repo_made_public_later_stops_getting_data(self):
+        github_sync.restore()
+        self.write("cash_accounts.json", "a")
+        github_sync.push_vault_async()
+        self.run_spawned()
+        before = self.gh.stored()
+        self.gh.private = False
+        self.write("cash_accounts.json", "b")
+        with mock.patch.object(github_sync.time, "time", return_value=time.time() + 3600):
+            github_sync.push_vault_async()
+            self.run_spawned()
+        self.assertEqual(self.gh.stored(), before)
+        self.assertTrue(github_sync.last_result["public"])
+
+    def test_nothing_is_saved_when_the_repo_cannot_be_checked(self):
+        github_sync.restore()
+        self.write("cash_accounts.json", "a")
+        real = self.gh
+
+        def no_answer(path, method="GET", body=None):
+            if method == "GET" and path == "/repos/me/data":
+                raise http_error(500)
+            return real(path, method, body)
+
+        github_sync._private_until.clear()          # the answer from boot has run out
+        with mock.patch.object(github_sync, "_req", no_answer):
+            github_sync.push_vault_async()
+            self.run_spawned()
+        self.assertEqual(self.writes(), [])
+        self.assertIn("could not check", github_sync.last_result["error"])
+        self.assertNotIn("public", github_sync.last_result)
+
+    def test_the_deploy_repo_is_checked_too(self):
+        # no GITHUB_REPO: the copy's own repo, usually a public fork
+        fork = FakeGitHub("friend/copy")
+        fork.private = False
+        with mock.patch.dict(os.environ, {"GITHUB_REPO": "", "RENDER_GIT_REPO_SLUG": "friend/copy"}), \
+                mock.patch.object(github_sync, "_req", fork):
+            github_sync.restore()
+            self.write("cash_accounts.json", "a")
+            github_sync.push_vault_async()
+            self.run_spawned()
+        self.assertIsNone(fork.stored())
+        self.assertIn("friend/copy is a public repository", github_sync.last_result["error"])
+
+    def test_boot_says_so_when_the_stored_copy_is_public(self):
+        self.write("cash_accounts.json", "a")
+        github_sync.restore()
+        github_sync.push_vault_async()
+        self.run_spawned()
+        self.gh.private = False
+        github_sync._private_until.clear()
+        state = self.reboot()
+        self.assertTrue(state["cloud"])             # still read: it may be the only copy
+        self.assertEqual((self.data / "cash_accounts.json").read_text(), "a")
+        self.assertTrue(github_sync.last_result["public"])
+
+
 class MoveTest(SyncTest):
     """GITHUB_REPO set to a new (private) repo: the copy in the deploy repo moves there."""
 
@@ -299,6 +392,23 @@ class MoveTest(SyncTest):
         self.reboot()
         self.assertEqual((self.data / "cash_accounts.json").read_text(), "mine")
         self.assertEqual(self.old.calls, [])
+
+    def test_data_moves_out_of_a_public_repo(self):
+        self.old.private = False
+        self.store_in_old_repo({"cash_accounts.json": "mine"})
+        github_sync.restore()
+        self.run_spawned()
+        self.assertEqual(self.stored_files(), {"cash_accounts.json": "mine"})
+        self.assertIsNone(self.old.branch)
+        self.assertTrue(github_sync.last_result["ok"])
+
+    def test_data_does_not_move_into_a_public_repo(self):
+        self.new.private = False
+        self.store_in_old_repo({"cash_accounts.json": "mine"})
+        github_sync.restore()
+        self.run_spawned()
+        self.assertIsNone(self.new.stored())
+        self.assertIsNotNone(self.old.branch)       # the only copy stays where it is
 
     def test_someone_elses_data_is_left_alone(self):
         # a friend deployed straight from the owner's repo: its copy is not theirs

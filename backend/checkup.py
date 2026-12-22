@@ -455,9 +455,20 @@ def _check_saving(ctx: Context) -> list[dict]:
                                 "This host wipes its disk on every restart or deploy, so what you add here "
                                 "disappears at the next restart.",
                                 "Create a private GitHub repository and a token that can write to it, and add "
-                                "GITHUB_TOKEN and GITHUB_REPO in your host's settings (SETUP.md, “Anywhere, "
-                                "always on”, steps 2 and 3). Meanwhile, download a backup after every change.",
-                                version.docs_url("SETUP.md"), "SETUP.md"))
+                                "GITHUB_TOKEN and GITHUB_REPO in your host's settings (README, “On Render”, "
+                                "steps 2 and 3). Meanwhile, download a backup after every change.",
+                                version.docs_url("README.md", "on-render"), "README"))
+        elif last.get("public"):
+            repo = last.get("repo") or github_sync._repo()
+            out.append(_finding("cloud_backup_public", "problem", "Cloud backup points at a public repository",
+                                f"{repo} can be opened by anyone, so nothing is saved there and changes made "
+                                "here are lost at the next restart. A copy saved there earlier is encrypted, "
+                                "but its file names and sizes can be read.",
+                                "Create a private GitHub repository, give your token access to it and set "
+                                "GITHUB_REPO to its name in your host's settings. The app then moves your data "
+                                "there. Afterwards, see “My data was in a public repository” in the help. "
+                                "Meanwhile, download a backup.",
+                                _help("my-data-was-in-a-public-repository"), "Help"))
         elif last.get("ok") is False:
             out.append(_finding("cloud_backup_failing", "problem", "Cloud backup is not saving",
                                 f"The last save failed: {last.get('error') or 'unknown error'}. Changes made since "

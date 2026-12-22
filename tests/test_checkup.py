@@ -299,6 +299,15 @@ class SavingTest(unittest.TestCase):
                 mock.patch.object(github_sync, "last_result", {"enabled": True, "ok": True}):
             self.assertEqual(checkup._check_saving(ctx()), [])
 
+    def test_host_saving_to_a_public_repo(self):
+        env = {"RENDER": "true", "GITHUB_TOKEN": "t", "GITHUB_REPO": "someone/copy"}
+        last = {"enabled": True, "ok": False, "public": True, "repo": "someone/copy", "error": "x"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(github_sync, "last_result", last):
+            got = checkup._check_saving(ctx())
+        self.assertEqual(ids(got), {"cloud_backup_public"})
+        self.assertIn("someone/copy", got[0]["why"])
+        self.assertIn("private", got[0]["action"])
+
     def test_own_computer_backup_reminder(self):
         with mock.patch.dict(os.environ, {"RENDER": ""}), \
                 mock.patch.object(datafiles, "has_own_data", return_value=True):

@@ -8,8 +8,12 @@ boot the stored vault is pulled back before unlocking. So each upload is needed
 once.
 
 Which repo holds the data: GITHUB_REPO ("owner/name") if set, else the repo
-this copy was deployed from (Render sets RENDER_GIT_REPO_SLUG). Keep it
-private: the vault is encrypted, but file names and sizes can be read. When
+this copy was deployed from (Render sets RENDER_GIT_REPO_SLUG). It must be
+private: the vault is encrypted, but file names and sizes can be read, and
+GitHub keeps serving old copies of a public repo to anyone who knows the
+commit id, also after the branch is deleted. So nothing is ever saved to a
+public repo: GitHub is asked first, and a repo that is public (or cannot be
+checked) gets no data; the check-up says what to do. When
 GITHUB_REPO points somewhere new (e.g. a private repo next to a public code
 repo) and holds nothing yet, the copy in the deploy repo is moved there once:
 copied, read back, then deleted from the old repo.
@@ -42,6 +46,8 @@ VAULT_PATH = "data/vault.enc"
 _API = "https://api.github.com"
 PULL_RETRY_SECONDS = 60
 PUSH_RETRY_SECONDS = (10, 30, 60)
+
+PRIVATE_FOR_SECONDS = 600   # how long a "this repo is private" answer is trusted
 
 last_result: dict = {"enabled": False}
 
@@ -109,6 +115,38 @@ def _req(path: str, method: str = "GET", body: dict | None = None):
     with urllib.request.urlopen(req, timeout=30) as r:
         raw = r.read()
         return json.loads(raw) if raw.strip() else {}   # DELETE answers 204, no body
+
+
+_private_until: dict[str, float] = {}   # repo -> until when it is known to be private
+
+
+def _is_private(repo: str) -> bool:
+    """Whether GitHub says this repo is private. Raises when it cannot be asked.
+    A yes is trusted for ten minutes; a no is asked again every time, so saving
+    starts right after the repo is made private."""
+    key = repo.lower()
+    if _private_until.get(key, 0) > time.time():
+        return True
+    private = _req(f"/repos/{repo}").get("private") is True
+    if private:
+        _private_until[key] = time.time() + PRIVATE_FOR_SECONDS
+    return private
+
+
+def _public_error(repo: str) -> str:
+    return (f"{repo} is a public repository, so nothing is saved there. Create a private "
+            "repository and set GITHUB_REPO to it")
+
+
+def _not_private(repo: str) -> dict | None:
+    """The failed result when data must not go to this repo, else None."""
+    try:
+        if _is_private(repo):
+            return None
+    except Exception as e:
+        return {"enabled": True, "ok": False, "repo": repo,
+                "error": f"could not check that {repo} is private ({_describe(e)}); nothing was saved"}
+    return {"enabled": True, "ok": False, "public": True, "repo": repo, "error": _public_error(repo)}
 
 
 def _describe(e: BaseException) -> str:
@@ -185,6 +223,7 @@ def restore() -> dict:
     state = vault.unlock()
     state["cloud"] = pulled
     _restored_at = time.time()
+    _warn_if_public()
     if old and pulled:
         if state.get("error") is None and (state["unlocked"] or state["skipped"]):
             _spawn(lambda: _finish_move(old))
@@ -194,6 +233,20 @@ def restore() -> dict:
     if _pulled is False:
         _spawn(_retry_pull)
     return state
+
+
+def _warn_if_public() -> None:
+    """At boot: a copy read from a public repo is still used (it may be the only
+    one), but the check-up must say so before the first edit, not after it."""
+    global last_result
+    if _off_reason() or _pulled is not True:
+        return
+    try:
+        if not _is_private(_repo()):
+            last_result = {"enabled": True, "ok": False, "public": True, "repo": _repo(),
+                           "error": _public_error(_repo())}
+    except Exception:
+        pass    # the next save asks again and reports
 
 
 # ---------------------------------------------------------------- moving
@@ -276,9 +329,12 @@ def _push_once() -> dict:
     if not vault._key_material():
         return {"enabled": True, "ok": False,
                 "error": "DATA_KEY or DASHBOARD_SECRET is not set on the host"}
+    repo = _repo()
+    refused = _not_private(repo)
+    if refused:
+        return refused
     try:
         names = vault.encrypt()
-        repo = _repo()
         blob = _req(f"/repos/{repo}/git/blobs", "POST",
                     {"content": base64.b64encode(vault.VAULT.read_bytes()).decode(),
                      "encoding": "base64"})
@@ -311,6 +367,8 @@ def _push_loop() -> None:
             continue
         with _lock:
             _dirty = True               # keep the edit queued
+        if result.get("public"):        # waiting does not make a repo private
+            failures = len(PUSH_RETRY_SECONDS)
         if failures >= len(PUSH_RETRY_SECONDS):
             with _lock:
                 _running = False        # the next edit tries again

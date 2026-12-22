@@ -201,12 +201,36 @@ restart, log in, restore the backup.
   `GITHUB_REPO` set, and only while the token works. GitHub tokens expire on the
   date you chose when you made them.
 - **Do:** open Settings → **Where your data is saved** and the check-up. Then:
-  - not set: follow [SETUP.md](SETUP.md), "Anywhere, always on", steps 2 and 3;
+  - not set: follow [README.md](README.md), "On Render", steps 2 and 3;
   - "rejected the token" or "HTTP 401": make a new token (same settings) and
     replace `GITHUB_TOKEN` on Render;
-  - "HTTP 403/404": the token needs **Contents: Read and write** on that repository.
+  - "HTTP 403/404": the token needs **Contents: Read and write** on that repository;
+  - "is a public repository": see the next section.
   Then restore your last downloaded backup, or upload again what is missing.
   Download a backup now and then: it is your copy if all else fails.
+
+### My data was in a public repository
+
+- **Why:** the app saves the encrypted copy of your data to the repository
+  named in `GITHUB_REPO`. Without it, it used the repository your copy runs
+  from, and a fork of this project is public. The app no longer saves anything
+  to a public repository; the check-up tells you when yours is one.
+- **What others could read:** the file names and sizes. The contents only with
+  your `DASHBOARD_SECRET` (or `DATA_KEY`); a short or guessable one can be
+  guessed, so then count the contents as read.
+- **Do:**
+  1. Create a private repository, give your token access to it and set
+     `GITHUB_REPO` to its name (README, "On Render"). At the next start the
+     app moves your data there and deletes the `data-sync` branch from the
+     public repository.
+  2. That is not enough: GitHub keeps serving a deleted branch's files to
+     anyone who has the commit id. Delete the public repository and make it
+     again (a fork: fork again, then point Render at the new one), or ask
+     GitHub Support to remove the unreachable commits.
+  3. At each broker and bank, make a new key and delete the old one, then put
+     the new one in Settings. The same for a Claude key saved in the app.
+  4. If the secret was short or guessable, change it too: see
+     "I lost DASHBOARD_SECRET" above, last paragraph.
 
 ### It is slow, or takes a minute to open
 
