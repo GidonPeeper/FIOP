@@ -120,9 +120,21 @@ app = FastAPI(title="Fiop", lifespan=_lifespan)
 # when DASHBOARD_PASSWORD is unset, so local use stays frictionless.
 import secrets
 
+from . import security
+
 _DASH_USER = os.getenv("DASHBOARD_USER", "admin")
 _DASH_PASS = os.getenv("DASHBOARD_PASSWORD")
 _DASH_SECRET = os.getenv("DASHBOARD_SECRET") or secrets.token_urlsafe(32)
+# DASHBOARD_SECRET also encrypts the saved data (vault.py), so cookies are
+# signed with keys worked out from it, never with the secret itself.
+_SESSION_KEY = security.derive_key(_DASH_SECRET, "session")
+_DEVICE_KEY = security.derive_key(_DASH_SECRET, "device")
+if _DASH_PASS and len(_DASH_SECRET) < security.SHORT_SECRET:
+    # the check-up says the same, with the steps to change it without losing the saved copy
+    logging.getLogger("stock_overview").warning(
+        "DASHBOARD_SECRET has %d characters. It protects your login and your saved data: "
+        "use at least %d random characters (Settings > Check-up says how to change it safely).",
+        len(_DASH_SECRET), security.SHORT_SECRET)
 
 # Reachable without logging in: the login page, the PWA assets, the
 # data-free health check used by keep-alive pings, and the page a bank sends
@@ -237,7 +249,7 @@ async def _auth(request: Request, call_next):
             return Response(_SETUP_PAGE, status_code=503, media_type="text/html")
         return await call_next(request)
     # /vendor/: the chart library and the font, the same files for everyone
-    if path in _PUBLIC or path.startswith("/vendor/") or request.session.get("auth"):
+    if path in _PUBLIC or path.startswith("/vendor/") or security.signed_in(request.session):
         return await call_next(request)
     if path.startswith("/api"):
         return Response("Authentication required", status_code=401)
@@ -245,9 +257,11 @@ async def _auth(request: Request, call_next):
 
 
 # Added after _auth so SessionMiddleware wraps it (request.session is available).
+# The cookie lasts a day without use (each visit renews it); security.py ends a
+# login after a week in any case, and marks the cookie Secure over https.
 app.add_middleware(
-    SessionMiddleware, secret_key=_DASH_SECRET,
-    max_age=7 * 24 * 3600, same_site="lax",
+    SessionMiddleware, secret_key=_SESSION_KEY,
+    max_age=security.SESSION_IDLE, same_site="lax",
 )
 
 
@@ -265,8 +279,25 @@ async def _cache_hooks(request: Request, call_next):
     return response
 
 
-# Outermost: compress JSON and HTML (index.html ~83 KB -> ~20 KB).
+# Compress JSON and HTML (index.html ~83 KB -> ~20 KB).
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+# A request body is measured while it arrives and refused once it is larger
+# than its address allows (security.BodyLimit): statements 12 MB, a backup
+# 60 MB, a positions file 5 MB, a chat with its history 8 MB, the rest 1 MB.
+MAX_STATEMENT = 12_000_000
+_TOO_LARGE = ("That file is larger than {} MB, which is more than {} should be. "
+              "{}heck it is the right file.")
+app.add_middleware(security.BodyLimit, default=1_000_000, limits=(
+    ("/api/upload/", MAX_STATEMENT, _TOO_LARGE.format(12, "a broker statement", "Export a shorter period, or c")),
+    ("/api/backup/", 60_000_000, _TOO_LARGE.format(60, "a backup of this app", "C")),
+    ("/api/connections", 5_000_000, _TOO_LARGE.format(5, "a positions file", "C")),
+    ("/api/chat", 8_000_000, "This conversation has become too long. Start a new one."),
+))
+
+# Outermost, so every answer gets them, errors and redirects too: the
+# browser's safety headers (security.py).
+app.add_middleware(security.SecurityHeaders)
 
 
 # disk full, read-only, missing folder... (not every name exists on Windows)
@@ -313,55 +344,54 @@ def login_page():
     return FileResponse(FRONTEND_DIR / "login.html")
 
 
-# Wrong passwords: at most 5 per visitor and 50 in total per 15 minutes; then
-# the login waits (a session you already have keeps working). The visitor is
-# told apart by the first forwarded address, which a caller can fake, so the
-# total cap is what really stops guessing.
-_FAIL_WINDOW, _FAIL_PER_CLIENT, _FAIL_TOTAL = 15 * 60, 5, 50
-_fails: dict[str, list[float]] = {}
-_fail_lock = threading.Lock()
-
-
-def _client_key(request: Request) -> str:
-    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    return fwd or (request.client.host if request.client else "?")
-
-
-def _login_blocked(key: str, now: float) -> bool:
-    with _fail_lock:
-        for k in list(_fails):
-            _fails[k] = [t for t in _fails[k] if now - t < _FAIL_WINDOW]
-            if not _fails[k]:
-                del _fails[k]
-        return (len(_fails.get(key, ())) >= _FAIL_PER_CLIENT
-                or sum(len(v) for v in _fails.values()) >= _FAIL_TOTAL)
+# Wrong passwords (security.py): a visitor gets 5 tries, then waits 1, 2, 4...
+# minutes, up to an hour. A browser that signed in before is counted by its
+# own "known device" cookie, so guesses from elsewhere never lock the owner
+# out; browsers never seen before share 20 wrong tries per 15 minutes and 100
+# a day. A session you already have keeps working throughout.
+_logins = security.LoginLimiter()
 
 
 @app.post("/login", include_in_schema=False)
-def login(request: Request, username: str = Form(...), password: str = Form(...)):
-    key, now = _client_key(request), time.time()
-    if _login_blocked(key, now):
-        return RedirectResponse("/login?e=2", status_code=303)
-    ok = (_DASH_PASS and secrets.compare_digest(username, _DASH_USER)
-          and secrets.compare_digest(password, _DASH_PASS))
-    if ok:
-        with _fail_lock:
-            _fails.pop(key, None)
-        request.session["auth"] = True
-        return RedirectResponse("/", status_code=303)
-    with _fail_lock:
-        _fails.setdefault(key, []).append(now)
-    return RedirectResponse("/login?e=1", status_code=303)
+def login(request: Request, username: str = Form(""), password: str = Form("")):
+    now = time.time()
+    device = security.device_id(request.cookies.get(security.DEVICE_COOKIE), _DEVICE_KEY)
+    key = "device:" + device if device else "address:" + security.client_address(request)
+    wait = _logins.wait(key, bool(device), now)
+    if wait:
+        return RedirectResponse(f"/login?e=2&m={-(-wait // 60)}", status_code=303)
+    # both are always compared, so the time taken says nothing about the name
+    name_ok = security.same_text(username, _DASH_USER)
+    pass_ok = security.same_text(password, _DASH_PASS or "")
+    if not (_DASH_PASS and name_ok and pass_ok):
+        _logins.failed(key, bool(device), now)
+        return RedirectResponse("/login?e=1", status_code=303)
+    _logins.succeeded(key)
+    security.start_session(request.session, now)
+    response = RedirectResponse("/", status_code=303)
+    if not device:
+        response.set_cookie(security.DEVICE_COOKIE, security.new_device(_DEVICE_KEY), path="/login",
+                            max_age=security.DEVICE_DAYS * 24 * 3600, httponly=True, samesite="lax")
+    return response
 
 
-@app.get("/logout", include_in_schema=False)
+@app.get("/api/session")
+def session_info() -> dict:
+    """Whether this copy asks for a password (Settings then shows "Sign out")."""
+    return {"login": bool(_DASH_PASS)}
+
+
+@app.api_route("/logout", methods=["GET", "POST"], include_in_schema=False)
 def logout(request: Request):
-    request.session.clear()
+    """Sign out. The session is refused from now on (security.end_session);
+    the login page then forgets the numbers this browser kept."""
+    security.end_session(request.session)
     return RedirectResponse("/login", status_code=303)
 
+
 # Saves that read a file, change it and write it back (balances, budget,
-# watchlist) run one at a time, so two saves at once never lose one of them.
-# Reads are never held up. (Uploads run on the event loop, one at a time.)
+# watchlist, statements) run one at a time, so two saves at once never lose
+# one of them. Reads are never held up.
 _save_lock = threading.Lock()
 
 
@@ -856,7 +886,8 @@ def cash_delete(name: str) -> dict:
 
 
 @app.post("/api/upload/{kind}")
-async def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
+@_one_save_at_a_time
+def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
     """Upload a broker export from the browser/phone — takes effect immediately.
     Accepts the files brokers actually hand out and converts them server-side:
       degiro          account statement PDF, or the CSV export
@@ -871,10 +902,12 @@ async def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
                             trading212_pdf)
     import json as _json
 
-    content = await file.read()
-    # A statement of many years is a few MB. Much larger files are something
-    # else, and reading one can use more memory than a small host has.
-    if len(content) > 12_000_000:
+    # Not `async`: reading a PDF takes seconds, and on the event loop that
+    # would hold up every other request meanwhile. A statement of many years
+    # is a few MB. Much larger files are something else, and reading one can
+    # use more memory than a small host has (BodyLimit stops those earlier).
+    content = file.file.read(MAX_STATEMENT + 1)
+    if len(content) > MAX_STATEMENT:
         raise HTTPException(413, "That file is larger than 12 MB, which is more than a broker "
                                  "statement should be. Export a shorter period, or check it is the right file.")
     if not content.strip():

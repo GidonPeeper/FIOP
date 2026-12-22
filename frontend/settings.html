@@ -365,7 +365,8 @@
         <a class="s" href="#backup">Back up and restore</a>
         <a class="s" href="#datafiles">Data files in use</a>
         <a class="s" href="#mcp">Ask Claude</a>
-        <a class="s" href="#version">Version and updates</a></div>
+        <a class="s" href="#version">Version and updates</a>
+        <a class="s" href="#signout" id="signout-link" hidden>Sign out</a></div>
     </nav>
     <main class="s-main">
     <div class="sub">Add your accounts, upload statements and enter balances. Changes show on the dashboard straight away.</div>
@@ -710,6 +711,14 @@
           <a class="help-doc" data-doc="SETUP.md" href="https://github.com/GidonPeeper/FIOP/blob/main/SETUP.md" target="_blank" rel="noopener">setting up</a> ·
           <a class="help-doc" data-doc="MAINTAINING.md" href="https://github.com/GidonPeeper/FIOP/blob/main/MAINTAINING.md" target="_blank" rel="noopener">keeping the app up to date (for maintainers)</a></div>
       </div>
+
+      <!-- shown only when this copy asks for a password (/api/session) -->
+      <form class="card" id="signout" method="post" action="/logout" hidden>
+        <h2>Sign out</h2>
+        <div class="sub">Ends your login in this browser. The numbers it kept for a fast start are removed too.</div>
+        <div class="btn-row"><button class="btn ghost" type="submit">Sign out</button></div>
+      </form>
+      <script>fetch("/api/session").then(r=>r.json()).then(s=>{ if(s.login){ document.getElementById("signout").hidden=false; document.getElementById("signout-link").hidden=false; } }).catch(()=>{});</script>
     </section>
     </main>
     </div>

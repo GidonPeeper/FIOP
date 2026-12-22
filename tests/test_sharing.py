@@ -106,8 +106,6 @@ class LoginTest(unittest.TestCase):
     def setUp(self):
         from backend import main
         self.main = main
-        main._fails.clear()
-        self.addCleanup(main._fails.clear)
 
     def test_password_required_on_a_host(self):
         m = self.main
@@ -122,23 +120,6 @@ class LoginTest(unittest.TestCase):
                     self.assertFalse(m._needs_password(request()))
         with mock.patch.object(m, "_DASH_PASS", "pw"):
             self.assertFalse(m._needs_password(request("10.0.0.5")))
-
-    def test_wrong_passwords_are_limited(self):
-        m = self.main
-        for _ in range(m._FAIL_PER_CLIENT):
-            self.assertFalse(m._login_blocked("a", 1000.0))
-            m._fails.setdefault("a", []).append(1000.0)
-        self.assertTrue(m._login_blocked("a", 1001.0))
-        self.assertFalse(m._login_blocked("b", 1001.0))              # someone else
-        self.assertFalse(m._login_blocked("a", 1000.0 + m._FAIL_WINDOW))   # after 15 minutes
-        # many visitors together hit the total cap
-        for i in range(m._FAIL_TOTAL):
-            m._fails.setdefault(f"v{i}", []).append(2000.0)
-        self.assertTrue(m._login_blocked("new", 2001.0))
-
-    def test_forwarded_address_identifies_the_visitor(self):
-        r = request("10.0.0.1", {"x-forwarded-for": "1.2.3.4, 10.0.0.1"})
-        self.assertEqual(self.main._client_key(r), "1.2.3.4")
 
 
 class OtherWebsitesTest(unittest.TestCase):
