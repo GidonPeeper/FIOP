@@ -28,7 +28,7 @@ from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFil
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from starlette.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 
 try:
     from dotenv import load_dotenv
@@ -344,9 +344,38 @@ async def healthz():
             "up_minutes": round((time.time() - _STARTED) / 60)}
 
 
+# The pages themselves (index.html is ~270 KB). Each is read and compressed
+# once and kept until the file changes; before, every visit compressed it
+# again. A browser that already has the current page gets a short "not
+# changed" answer; it always asks, so an update shows at once.
+_pages: dict[str, tuple] = {}
+_pages_lock = threading.Lock()
+
+
+def _page(name: str, request: Request) -> Response:
+    import gzip
+    import hashlib
+    path = FRONTEND_DIR / name
+    st = path.stat()
+    stamp = (st.st_mtime_ns, st.st_size)
+    with _pages_lock:
+        hit = _pages.get(name)
+        if hit is None or hit[0] != stamp:
+            raw = path.read_bytes()
+            hit = (stamp, raw, gzip.compress(raw, 6, mtime=0), '"' + hashlib.sha256(raw).hexdigest()[:32] + '"')
+            _pages[name] = hit
+    _, raw, packed, etag = hit
+    headers = {"ETag": etag, "Cache-Control": "no-cache", "Vary": "Accept-Encoding"}
+    if etag in (request.headers.get("if-none-match") or ""):
+        return Response(status_code=304, headers=headers)
+    if "gzip" in (request.headers.get("accept-encoding") or "").lower():
+        return Response(packed, media_type="text/html", headers={**headers, "Content-Encoding": "gzip"})
+    return Response(raw, media_type="text/html", headers=headers)
+
+
 @app.get("/login", include_in_schema=False)
-def login_page():
-    return FileResponse(FRONTEND_DIR / "login.html")
+def login_page(request: Request):
+    return _page("login.html", request)
 
 
 # Wrong passwords (security.py): a visitor gets 5 tries, then waits 1, 2, 4...
@@ -844,8 +873,8 @@ def backup_restore(file: UploadFile = File(...), confirm: str = Form("")) -> dic
 
 
 @app.get("/settings", include_in_schema=False)
-def settings_page():
-    return FileResponse(FRONTEND_DIR / "settings.html")
+def settings_page(request: Request):
+    return _page("settings.html", request)
 
 
 @app.get("/api/cash")
@@ -1421,12 +1450,12 @@ def benchmark() -> dict[str, float]:
     return trend.benchmark(_history())
 
 
-# Serve the dashboard explicitly at "/" (same reliable FileResponse the login
-# page uses) rather than relying on the static mount's directory-index behaviour,
-# which can 404 the root on some hosts.
+# Serve the dashboard explicitly at "/" (as the login page is) rather than
+# relying on the static mount's directory-index behaviour, which can 404 the
+# root on some hosts.
 @app.get("/", include_in_schema=False)
-def index():
-    return FileResponse(FRONTEND_DIR / "index.html")
+def index(request: Request):
+    return _page("index.html", request)
 
 
 # Static assets (icons, manifest, etc.). Mounted last so routes take precedence.

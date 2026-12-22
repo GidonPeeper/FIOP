@@ -577,7 +577,7 @@ class ApiErrorTest(unittest.TestCase):
         self.assertIn("cash_accounts.json could not be read", r.json()["detail"])
 
     def test_pages_are_not_json(self):
-        with mock.patch.object(self.main, "FileResponse", side_effect=RuntimeError("disk")):
+        with mock.patch.object(self.main, "_page", side_effect=RuntimeError("disk")):
             r = self.client.get("/settings")
         self.assertEqual(r.status_code, 500)
         self.assertNotIn("Traceback", r.text)
