@@ -165,7 +165,19 @@ The password is not stored in the app's data, so it cannot be reset there.
 - **On Render:** open the service → **Environment**, change
   `DASHBOARD_PASSWORD`, save. Render restarts the app with it.
 
-After five wrong tries the login waits 15 minutes.
+After five wrong tries the login waits a minute, then two, four, and so on up
+to an hour. The wait ends by itself, or at once when the app is restarted.
+
+A login lasts a day without use and a week at most. **Sign out** is at the
+bottom of Settings.
+
+### "Too many wrong attempts" but I did not try
+
+Someone else is guessing at your address. A browser you signed in with
+before is not affected: use that one. A browser the app has never seen
+shares a small number of tries with all other new browsers, so it may have to
+wait. Restarting the app clears the wait. A long password (four random words)
+keeps guessing pointless.
 
 ### I lost DASHBOARD_SECRET
 
