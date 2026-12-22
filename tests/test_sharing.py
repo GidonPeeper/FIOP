@@ -98,8 +98,9 @@ class TickerLookupTest(unittest.TestCase):
         s.assert_not_called()
 
 
-def request(host="127.0.0.1", headers=None):
-    return SimpleNamespace(client=SimpleNamespace(host=host), headers=headers or {})
+def request(host="127.0.0.1", headers=None, http="1.1"):
+    return SimpleNamespace(client=SimpleNamespace(host=host), headers=headers or {},
+                           scope={"http_version": http})
 
 
 class LoginTest(unittest.TestCase):
@@ -122,6 +123,32 @@ class LoginTest(unittest.TestCase):
                     self.assertFalse(m._needs_password(request()))
         with mock.patch.object(m, "_DASH_PASS", "pw"):
             self.assertFalse(m._needs_password(request("10.0.0.5")))
+
+    def test_a_proxy_on_this_computer_is_not_a_local_visitor(self):
+        m = self.main
+        with mock.patch.object(m, "_DASH_PASS", None), \
+                mock.patch.dict(os.environ, {"RENDER": "", "ALLOW_NO_PASSWORD": ""}):
+            for h in ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip",
+                      "forwarded", "via", "cf-connecting-ip", "true-client-ip"):
+                self.assertTrue(m._needs_password(request(headers={h: "x"})), h)
+            # nginx with its default settings adds no header, but speaks HTTP/1.0
+            self.assertTrue(m._needs_password(request(http="1.0")))
+            self.assertFalse(m._needs_password(request(http="1.1")))
+            self.assertFalse(m._needs_password(request(http="2")))
+
+    def test_no_password_never_serves_a_visitor_from_the_internet(self):
+        # e.g. Docker on a server with the port opened and ALLOW_NO_PASSWORD left on
+        m = self.main
+        with mock.patch.object(m, "_DASH_PASS", None), \
+                mock.patch.dict(os.environ, {"RENDER": "", "ALLOW_NO_PASSWORD": "1"}):
+            self.assertTrue(m._needs_password(request("93.184.216.34")))
+            self.assertTrue(m._needs_password(request("2a00:1450:4009:81f::200e")))
+            self.assertFalse(m._needs_password(request("172.18.0.1")))      # Docker's own network
+            self.assertFalse(m._needs_password(request("192.168.1.20")))    # the home network
+            self.assertFalse(m._needs_password(request("100.101.102.103"))) # a private VPN
+            self.assertFalse(m._needs_password(request("127.0.0.1", {"cf-connecting-ip": "93.184.216.34"})))
+        with mock.patch.object(m, "_DASH_PASS", "pw"):
+            self.assertFalse(m._needs_password(request("93.184.216.34")))     # the login page asks
 
     def test_wrong_passwords_are_limited(self):
         m = self.main
@@ -168,6 +195,9 @@ class OtherWebsitesTest(unittest.TestCase):
             self.assertIsNone(self.refused(host=host), host)
         self.assertIsNotNone(self.refused(host="evil.example:8000"))
         self.assertIsNotNone(self.refused(host="127.0.0.1.evil.example"))
+        self.assertIsNotNone(self.refused(host="93.184.216.34:8000"))      # an internet address is not "local"
+        self.assertIsNotNone(self.refused(host="[2a00:1450:4009:81f::200e]:8000"))
+        self.assertIsNone(self.refused(host="100.101.102.103:8000"))     # a private VPN
         self.assertIsNone(self.refused(password="pw", host="d.onrender.com"))    # a password: any name
 
 

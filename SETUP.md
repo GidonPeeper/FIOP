@@ -62,7 +62,9 @@ If `./run.sh` says the port is in use, the app is probably running already:
 open the address it shows. To use another port (Mac and Linux):
 `PORT=8001 ./run.sh`.
 
-Prefer Docker? `docker compose up -d`, then open the same address.
+Prefer Docker? Copy `.env.sample` to `.env`, set `DASHBOARD_USER`,
+`DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` in it, run `docker compose up -d`
+and open the same address. In Docker the app always asks for a login.
 
 ## 2. Add your accounts
 

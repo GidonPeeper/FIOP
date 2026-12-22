@@ -139,9 +139,20 @@ _PUBLIC = {
 
 # Without a password the app is open to anyone who can reach it. That is fine
 # on your own computer, never on a host: there every page except the health
-# check says to set DASHBOARD_PASSWORD first. ALLOW_NO_PASSWORD=1 is for a
-# copy protected some other way (e.g. Cloudflare Access, see HOSTING.md).
+# check says to set DASHBOARD_PASSWORD first. "Your own computer" means: the
+# visitor connects from this computer itself, with nothing in between.
+#  * In Docker every visitor looks like another device, so a copy in Docker
+#    asks for a password too.
+#  * A proxy or tunnel on this computer (nginx, Caddy, ngrok, cloudflared)
+#    connects from this computer on behalf of anyone. They are told apart by
+#    the headers they add; nginx with its default settings adds none but
+#    speaks HTTP/1.0, which no browser does.
+# ALLOW_NO_PASSWORD=1 is for a copy protected some other way (e.g. Cloudflare
+# Access, see HOSTING.md). Even then a visitor who connects straight from an
+# internet address gets nothing: nothing stood in between to check them.
 _LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+_PROXY_HEADERS = ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip",
+                  "forwarded", "via", "cf-connecting-ip", "true-client-ip")
 _SETUP_PAGE = """<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Set a password</title>
@@ -154,28 +165,49 @@ shows nothing. Add these three settings:</p>
 <li><code>DASHBOARD_SECRET</code>: a long random text (it also encrypts your saved data)</li></ul>
 <p><b>On your own computer:</b> put them in the file <code>.env</code> in the app's folder
 (copy <code>.env.sample</code> to <code>.env</code> first), then stop the app and start it again.<br>
+<b>In Docker:</b> the same file <code>.env</code>, next to <code>docker-compose.yml</code>, then
+<code>docker compose up -d</code> again.<br>
 <b>On a host such as Render:</b> add them on the service's <b>Environment</b> page and wait for the restart.</p>
 <p>Then reload this page. Step by step: SETUP.md in the app's folder.</p>
 </body>"""
 
 
+def _public_address(text: str) -> bool:
+    """An address on the internet: not this computer, a home or office network
+    or a private VPN. Names and anything unreadable are not."""
+    try:
+        return ipaddress.ip_address((text or "").strip("[]")).is_global
+    except ValueError:
+        return False
+
+
+def _through_proxy(request: Request) -> bool:
+    if any(request.headers.get(h) for h in _PROXY_HEADERS):
+        return True
+    return (getattr(request, "scope", None) or {}).get("http_version") == "1.0"
+
+
 def _needs_password(request: Request) -> bool:
-    if _DASH_PASS or os.getenv("ALLOW_NO_PASSWORD") == "1":
+    if _DASH_PASS:
+        return False
+    host = request.client.host if request.client else ""
+    if _public_address(host):          # straight from the internet: never without a password
+        return True
+    if os.getenv("ALLOW_NO_PASSWORD") == "1":
         return False
     if os.getenv("RENDER"):            # Render sets RENDER=true on every service
         return True
-    host = request.client.host if request.client else ""
-    proxied = request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip")
-    return bool(proxied) or host not in _LOCAL_CLIENTS
+    return _through_proxy(request) or host not in _LOCAL_CLIENTS
 
 
 # Two checks against other websites open in the same browser, which can send
 # requests to an app on this computer:
 #  * a change (POST, PUT, DELETE) sent by a page of another site is refused;
 #  * without a password, the app answers only when opened by a local address
-#    (localhost, an IP address, a home-network name). A site on the internet
-#    can point its own name at 127.0.0.1 and read the answers otherwise ("DNS
-#    rebinding"). Other names go in ALLOWED_HOSTS (comma-separated).
+#    (localhost, an address on this computer or a private network, a
+#    home-network name). A site on the internet can point its own name at
+#    127.0.0.1 and read the answers otherwise ("DNS rebinding"). Other names,
+#    and internet addresses, go in ALLOWED_HOSTS (comma-separated).
 _READS = {"GET", "HEAD", "OPTIONS"}
 _HOME_NAMES = (".local", ".lan", ".home", ".internal", ".localhost", ".home.arpa")
 
@@ -188,13 +220,12 @@ def _hostname(netloc: str) -> str:
 
 
 def _local_name(host: str) -> bool:
-    if not host or host == "localhost" or host.endswith(_HOME_NAMES) or "." not in host:
-        return bool(host)
-    try:
-        ipaddress.ip_address(host)
-        return True
+    try:    # an address: this computer, a private network or VPN; never one on the internet
+        return not ipaddress.ip_address(host).is_global
     except ValueError:
-        return False
+        pass
+    # a name: localhost, a home-network name, or one word (nas, raspberrypi)
+    return bool(host) and (host == "localhost" or host.endswith(_HOME_NAMES) or "." not in host)
 
 
 def _refused(request: Request) -> str | None:

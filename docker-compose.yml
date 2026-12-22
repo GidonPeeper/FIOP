@@ -1,20 +1,19 @@
-# docker compose up -d   ->  http://127.0.0.1:8000
+# 1. Copy .env.sample to .env and set DASHBOARD_USER, DASHBOARD_PASSWORD and
+#    DASHBOARD_SECRET in it.
+# 2. docker compose up -d   ->  http://127.0.0.1:8000
+#
+# In Docker the app always asks for a login: from inside a container it cannot
+# tell this computer from other devices. Without the three values it shows a
+# page that says so and nothing else.
 services:
   stock-overview:
     build: .
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8000:8000"     # this computer only
+      - "127.0.0.1:8000:8000"     # this computer only; "8000:8000" opens it to your network
     volumes:
       - ./data:/app/data          # your data stays in this folder
-    environment:
-      # Reachable from this computer only, so no login is asked.
-      # To open it to other devices: change the port line to "8000:8000",
-      # remove ALLOW_NO_PASSWORD and set the three DASHBOARD_ values.
-      ALLOW_NO_PASSWORD: "1"
-      # DASHBOARD_USER: you
-      # DASHBOARD_PASSWORD: a-long-password
-      # DASHBOARD_SECRET: a-long-random-text
-      # DISPLAY_CURRENCY: EUR       # EUR, GBP or USD
-      # TAX_RESIDENCE: NONE         # UK, US, NL, or NONE to hide the tax cards
-      # DASHBOARD_TZ: Europe/Amsterdam
+    # Your settings: the same .env file the app uses without Docker.
+    env_file:
+      - path: .env
+        required: false

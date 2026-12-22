@@ -37,6 +37,12 @@ If the page says *"This dashboard has no password and was opened as …"*, you
 used another address. Open http://127.0.0.1:8000 instead, or add that name to
 `.env` as `ALLOWED_HOSTS=thatname`.
 
+If the page says *"Set a password first"* on your own computer, the app is
+running in Docker or behind a proxy or tunnel (nginx, Caddy, ngrok,
+cloudflared). There it cannot tell you from anyone else, so it asks for a
+login: set `DASHBOARD_USER`, `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` in
+`.env` and start it again.
+
 ### Port already in use
 
 - **You see:** `Port 8000 is already in use.`
