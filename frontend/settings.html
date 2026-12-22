@@ -720,7 +720,7 @@
     let CUR=(()=>{ try{ return localStorage.getItem("ccy"); }catch(e){ return null; } })(), PER_EUR={EUR:1};
     const money0=n=>{ const v=Number(n||0)*(PER_EUR[CUR]??1); return (v<0&&Math.round(Math.abs(v))>0?"−":"")+(SYM[CUR]||"€")+Math.abs(v).toLocaleString("en-GB",{maximumFractionDigits:0}); };
     const own0=(n,c)=>(SYM[c]||(c+" "))+Number(n||0).toLocaleString("en-GB",{maximumFractionDigits:0});
-    const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const esc=t=>String(t??"").replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
     // The display currency is saved with your data (fx.default = prefs "currency") and wins over this
     // device's copy, unless the dashboard has a choice it could not save yet (see index.html).
     const fxReady=fetch("/api/fx").then(r=>r.json()).then(fx=>{ PER_EUR=fx.per_eur||PER_EUR;
@@ -756,7 +756,7 @@
       document.getElementById("status").innerHTML=Object.entries(NAMES).map(([k,label])=>{
         const v=s[k], t=tagFor(s,k); if(!v) return "";
         const kind=k==="trading212"?"t212_statement":k;
-        const rm=v.removable?`<button class="btn sm ghost" type="button" onclick="removeStatement('${kind}','${esc(label)}')" aria-label="Remove the uploaded ${esc(label)}">Remove</button>`:"";
+        const rm=v.removable?`<button class="btn sm ghost" type="button" data-k="${kind}" data-l="${esc(label)}" onclick="removeStatement(this.dataset.k,this.dataset.l)" aria-label="Remove the uploaded ${esc(label)}">Remove</button>`:"";
         return `<div class="row"><span>${label}<span class="r-sub">${esc(v.expected)}</span></span>
           <span style="display:flex;gap:8px;align-items:center"><span class="pill ${t[1]}">${t[0]}</span>${rm}</span></div>`;
       }).join("");

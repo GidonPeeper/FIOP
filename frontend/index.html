@@ -1282,7 +1282,10 @@
 
   <script>
     const $=id=>document.getElementById(id);
-    const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    // Text from outside (a statement, a broker, a news feed) goes into the page through esc(),
+    // as text or as a data-… attribute. It never goes into the script of an onclick: there a quote
+    // in a name would run as code. Handlers read it back with this.dataset.
+    const esc=t=>String(t??"").replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
     /* ---- money: the API sends EUR; shown in the currency picked in the top bar or in Settings (EUR, GBP or USD).
        Rule: exact portfolio figures get 2 decimals; estimates and plans are rounded. ---- */
     const SYM={EUR:"€",GBP:"£",USD:"$"};
@@ -1816,13 +1819,13 @@
       if(!WATCH||!WATCH.tickers.length) return empty(el,"Your watchlist is empty. Search above to add a security.");
       el.className="";
       el.innerHTML=(WATCH.sample?'<div class="small muted" style="margin-bottom:4px">Example watchlist: add your own to replace it.</div>':'')+
-        WATCH.tickers.map(t=>`<div class="row link" onclick="openTicker('${esc(t.ticker)}')">
+        WATCH.tickers.map(t=>`<div class="row link" data-t="${esc(t.ticker)}" onclick="openTicker(this.dataset.t)">
           <span style="display:flex;align-items:center;gap:10px;min-width:0">${sparkSVG(t.spark)}
             <span style="min-width:0">${esc(t.name)}<span class="r-sub">${esc(t.ticker)}</span></span></span>
           <span style="display:flex;align-items:center;gap:4px">
             <span class="r-end"><span class="num w6">${t.price??"—"}</span>
               <span class="r-sub num ${t.daily_pct==null?'':cls(t.daily_pct)}">${t.daily_pct==null?"":pct(t.daily_pct)}</span></span>
-            <button class="rm" onclick="event.stopPropagation();unwatch('${esc(t.ticker)}')" title="Remove" aria-label="Remove ${esc(t.name)}">${ICON_X}</button>
+            <button class="rm" data-t="${esc(t.ticker)}" onclick="event.stopPropagation();unwatch(this.dataset.t)" title="Remove" aria-label="Remove ${esc(t.name)}">${ICON_X}</button>
           </span></div>`).join("");
     }
     function searchTickers(q){
@@ -1833,7 +1836,7 @@
         fetchJSON("/api/search?q="+encodeURIComponent(q)).then(rs=>{
           box.hidden=false;
           box.innerHTML=rs.length?rs.map(r=>
-            `<div class="sr" onclick="pickSearch('${esc(r.ticker)}','${esc((r.name||'').replace(/'/g,"\\'"))}')">
+            `<div class="sr" data-t="${esc(r.ticker)}" data-n="${esc(r.name||"")}" onclick="pickSearch(this.dataset.t,this.dataset.n)">
                <b>${esc(r.ticker)}</b> <span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
                <span class="tiny">${esc(r.exchange)}</span></div>`).join("")
             :'<div class="sr muted" style="cursor:default">No matches</div>';
@@ -1877,8 +1880,8 @@
       dt.className=w&&w.daily_pct!=null?cls(w.daily_pct):"muted";
       dt.innerHTML=w&&w.daily_pct!=null?`${arrow(w.daily_pct)}${pct(w.daily_pct)} today`:"";
       $("d-grid").innerHTML=
-        `<div class="b wide"><button id="d-watch" class="link-btn" data-ticker="${esc(ticker)}"
-          onclick="isWatched('${esc(ticker)}')?unwatch('${esc(ticker)}'):watchAdd('${esc(ticker)}','${esc(((w&&w.name)||name||ticker).replace(/'/g,"\\'"))}')"
+        `<div class="b wide"><button id="d-watch" class="link-btn" data-ticker="${esc(ticker)}" data-n="${esc((w&&w.name)||name||ticker)}"
+          onclick="isWatched(this.dataset.ticker)?unwatch(this.dataset.ticker):watchAdd(this.dataset.ticker,this.dataset.n)"
           >${isWatched(ticker)?"Remove from watchlist":"Add to watchlist"}</button></div>`;
       detailTicker=ticker; detailRange="1mo";
       document.querySelectorAll("#d-range button").forEach(b=>b.classList.toggle("active",b.dataset.r==="1mo"));
@@ -2293,7 +2296,7 @@
       if(!h.length) return empty(el,"No price changes yet today. Markets may not have opened.");
       const g=[...h].sort((a,b)=>b.daily_eur-a.daily_eur).filter(x=>x.daily_eur>0).slice(0,3);
       const l=[...h].sort((a,b)=>a.daily_eur-b.daily_eur).filter(x=>x.daily_eur<0).slice(0,3);
-      const row=r=>`<div class="row link" role="button" tabindex="0" onclick="openDetail('${esc(r.isin||r.ticker)}')" onkeydown="if(event.key==='Enter'){event.preventDefault();openDetail('${esc(r.isin||r.ticker)}')}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
+      const row=r=>`<div class="row link" role="button" tabindex="0" data-id="${esc(r.isin||r.ticker)}" onclick="openDetail(this.dataset.id)" onkeydown="if(event.key==='Enter'){event.preventDefault();openDetail(this.dataset.id)}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
         <span class="num r-end ${cls(r.daily_eur)}" style="font-weight:500">${signed(r.daily_eur)} <span class="small">${pct(r.daily_pct)}</span></span></div>`;
       el.innerHTML=`<div class="col"><h3>Gainers</h3>${g.map(row).join("")||'<div class="empty">No gainers today</div>'}</div>
         <div class="col"><h3>Losers</h3>${l.map(row).join("")||'<div class="empty">No losers today</div>'}</div>`;
@@ -2369,7 +2372,7 @@
         const day=p==null?"no change known today":Math.abs(p)<0.005?"unchanged today":`${p>0?"up":"down"} ${Math.abs(p).toFixed(2)}% today`;
         const label=`${h.name}: ${share.toFixed(1)}% of your portfolio, ${money(h.value_eur)}, ${day}`;
         const pos=`left:${(b.x/W*100).toFixed(3)}%;top:${(b.y/H*100).toFixed(3)}%;width:${(b.w/W*100).toFixed(3)}%;height:${(b.h/H*100).toFixed(3)}%`;
-        return `<button type="button" class="tm-b" data-i="${b.it.i}" style="${pos};background:${sh.bg};color:${sh.ink}" aria-label="${esc(label)}" onclick="openDetail('${esc(h.isin||h.ticker)}')">`+
+        return `<button type="button" class="tm-b" data-i="${b.it.i}" style="${pos};background:${sh.bg};color:${sh.ink}" aria-label="${esc(label)}" data-id="${esc(h.isin||h.ticker)}" onclick="openDetail(this.dataset.id)">`+
           (showT?`<span class="tm-t" style="font-size:${fs.toFixed(1)}px">${esc(tl)}</span>`:"")+
           (showP?`<span class="tm-p num" style="font-size:${pfs.toFixed(1)}px">${p==null?"—":pct(p)}</span>`:"")+
           (showN&&h.ticker?`<span class="tm-n">${esc(h.name)}</span>`:"")+`</button>`;
@@ -2457,7 +2460,7 @@
       $("open-rows").innerHTML=sortHoldings().map(r=>{
         const today=r.daily_eur===null?'<span class="amt flat">—</span>':`<span class="amt ${cls(r.daily_eur)}">${signed(r.daily_eur)}</span><span class="pc ${cls(r.daily_pct)}">${pct(r.daily_pct)}</span>`;
         const price=r.priced_live?`${r.price} ${r.currency}`:"no live price";
-                return `<div class="hrow" role="button" tabindex="0" onclick="openDetail('${esc(r.isin||r.ticker)}')" onkeydown="if(event.key==='Enter'){event.preventDefault();openDetail('${esc(r.isin||r.ticker)}')}">
+                return `<div class="hrow" role="button" tabindex="0" data-id="${esc(r.isin||r.ticker)}" onclick="openDetail(this.dataset.id)" onkeydown="if(event.key==='Enter'){event.preventDefault();openDetail(this.dataset.id)}">
           <div class="c-name">${esc(r.name)}</div>
           <div class="c-tags">${r.brokers.map(b=>`<span class="tag">${esc(b)}</span>`).join("")}${harvestTag(r)}</div>
           <div class="c-meta">${qty(r.quantity)} × ${price}</div>
