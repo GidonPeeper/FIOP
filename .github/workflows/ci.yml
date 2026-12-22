@@ -1,0 +1,81 @@
+# Runs the tests on every push and pull request: Python 3.10 to 3.13 on Linux,
+# and one run each on a Mac and on Windows. The packages come from
+# requirements.txt with their checksums, exactly as a user gets them, so a
+# package that is missing there for some system shows up here first.
+#
+# No secrets are used and the jobs can only read the code, so a pull request
+# from a fork runs the same checks safely.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install what the app needs
+        run: python -m pip install --disable-pip-version-check --require-hashes -r requirements.txt
+      - name: Run the tests
+        run: python -m unittest discover -s tests -t .
+
+  docker:
+    name: The container starts and does not run as root
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -t fiop-test .
+      - name: Start it as docker-compose.yml does, on a data folder with a file root wrote
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          sudo sh -c "echo '{}' > '$RUNNER_TEMP/data/app_state.json'"     # as an older version left it
+          docker run -d --name fiop --read-only --tmpfs /tmp --security-opt no-new-privileges:true \
+            -p 127.0.0.1:8000:8000 -v "$RUNNER_TEMP/data:/app/data" fiop-test
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8000/healthz && break; sleep 2; done
+          curl -fs http://127.0.0.1:8000/healthz
+      - name: Check who runs it and who owns the data
+        run: |
+          docker logs fiop
+          APP_UID=$(docker exec fiop stat -c %u /proc/1)          # the user of the app's own process
+          echo "The app runs as user $APP_UID; the data folder belongs to $(stat -c %u "$RUNNER_TEMP/data")"
+          test "$APP_UID" != "0"
+          test "$APP_UID" = "$(stat -c %u "$RUNNER_TEMP/data")"
+          # the file root wrote now belongs to that user, and only that user can read the folder
+          test "$(sudo stat -c '%u %a' "$RUNNER_TEMP/data/app_state.json")" = "$APP_UID 600"
+          test "$(stat -c %a "$RUNNER_TEMP/data")" = "700"
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' fiop)" = healthy ] && break; sleep 3
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' fiop)" = healthy
