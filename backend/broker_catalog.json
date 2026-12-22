@@ -225,7 +225,7 @@
           "type": "api",
           "auth": "phone_pin",
           "official": false,
-          "read_only": true,
+          "read_only": false,
           "steps": [
             "Check that the Trade Republic app on your phone is up to date and may show notifications.",
             "Enter the phone number of your Trade Republic account, with the country code (for example +49), and your PIN.",
@@ -239,7 +239,7 @@
             "dividends",
             "interest"
           ],
-          "notes": "Unofficial: Trade Republic has no public API. This uses the same sign-in as Trade Republic's web app (app.traderepublic.com), like the open-source tool pytr, and does not log your phone out. Your PIN is sent to Trade Republic once and never stored; the app keeps only the sign-in session, in its data folder (encrypted in the cloud backup, if you use one). Read-only: the app has no code to trade, move money or change settings. It may stop working when Trade Republic changes its app, and using it may be against Trade Republic's terms: you decide. When Trade Republic ends the session, you sign in again; the dashboard keeps the last data meanwhile.",
+          "notes": "Unofficial: Trade Republic has no public API. This uses the same sign-in as Trade Republic's web app (app.traderepublic.com), like the open-source tool pytr, and does not log your phone out. Your PIN is sent to Trade Republic once and never stored. This is not a read-only key: Trade Republic has none, so a sign-in gives the same access as its website. The app's own code only reads, and it keeps the sign-in in memory only, never on disk or in a backup. It may stop working when Trade Republic changes its app, and using it may be against Trade Republic's terms: you decide. When the app restarts or Trade Republic ends the session, you sign in again; the dashboard keeps the last data meanwhile.",
           "docs_url": "https://github.com/pytr-org/pytr",
           "verified": false
         },

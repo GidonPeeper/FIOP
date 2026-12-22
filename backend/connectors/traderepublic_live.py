@@ -7,7 +7,17 @@ shapes below are taken from its source and test fixtures, Nov 2026). It is
 unofficial: it can stop working whenever Trade Republic changes its app, and
 using it may be against Trade Republic's terms. The user decides.
 
-READ-ONLY BY CONSTRUCTION
+NOT A READ-ONLY KEY, SO OFF UNLESS SWITCHED ON, AND NEVER STORED
+  Trade Republic gives out no read-only access. A sign-in is a full session:
+  whoever holds its cookies can do what the website allows. So:
+  * the sign-in is off unless TR_SIGNIN=1 is set (signin_enabled()). Without
+    it Trade Republic is added by uploading its export, which gives the app
+    no access at all;
+  * the cookies are kept in memory only (registry.Spec.memory_only): never in
+    connections.json, so never in a backup or the cloud copy. After a restart
+    the user signs in again; the last data stays.
+
+THE APP'S OWN CODE ONLY READS
   * HTTP: only the web sign-in (start, confirm, resend the code), the session
     refresh and reading the securities account number. Nothing else.
   * Websocket: `Feed.get()` refuses every subscription type that is not in
@@ -43,12 +53,12 @@ Sign-in ("v2" web login, what app.traderepublic.com does today)
 
 Staying signed in
   The session cookie lasts about five minutes; GET /api/v1/auth/web/session
-  with the refresh cookie renews it, at the start of every sync. Only Trade
-  Republic's cookies and the securities account number are stored, inside the
-  connection's credentials (data/connections.json: git-ignored, encrypted in
-  the vault, never sent to the browser). When the refresh is refused the
-  connection asks the user to sign in again (ConnectorError status SIGN_IN)
-  and the dashboard keeps showing the last data it read.
+  with the refresh cookie renews it, at the start of every sync. The cookies
+  stay in this process's memory (connections._sessions); only the securities
+  account number is stored with the connection. When the refresh is refused,
+  or the app has restarted, the connection asks the user to sign in again
+  (ConnectorError status SIGN_IN) and the dashboard keeps showing the last
+  data it read.
 
 Websocket (wss://api.traderepublic.com)
   connect 31 {locale, platformId: webtrading, clientId: app.traderepublic.com, ...}  -> "connected"
@@ -138,6 +148,15 @@ OVERLAP = timedelta(days=7)    # re-read this much before the last sync (late bo
 INSTRUMENT_RETRY = 24 * 3600   # retry an instrument Trade Republic did not describe
 PARSER_VERSION = 1             # bump to re-read the whole history after a mapping change
 SIGN_IN = "sign_in"            # ConnectorError.status: only a new sign-in helps
+SWITCHED_OFF = ("Signing in is switched off. Trade Republic has no read-only access: a sign-in "
+                "gives an app the same access as its website. Upload your transaction export "
+                "instead: the app then holds no access to your account at all. To try the "
+                "sign-in anyway, set TR_SIGNIN=1 (README, “Trade Republic sign-in”).")
+
+
+def signin_enabled() -> bool:
+    return os.getenv("TR_SIGNIN", "").strip().lower() in ("1", "on", "true", "yes")
+
 SIGN_IN_RETRY = 12 * 3600
 
 # The only websocket subscriptions this app ever sends (all read-only).

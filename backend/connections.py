@@ -17,13 +17,15 @@ A bank link (aggregator) also keeps `bank` (bank name, country, account
 names; nothing secret), `consent_expires` (ISO date-time) and `snapshot` (the
 last balances, so a restart does not spend one of the bank's few daily reads).
 
-A Trade Republic sign-in (traderepublic_api.py) keeps only Trade Republic's
-session cookies and the securities account number in `credentials` (never
-the PIN), `tr` (an account fingerprint and the phone's last two digits, for
-the UI), `history` (the timeline items already read, so a sync asks only for
-what is new) and `snapshot` (the last positions and cash). When its session
-can no longer be renewed, status is "signin": the user signs in again, and
-the dashboard keeps the last snapshot meanwhile.
+A Trade Republic sign-in (traderepublic_api.py) keeps the securities account
+number in `credentials` (never the PIN), `tr` (an account fingerprint and the
+phone's last two digits, for the UI), `history` (the timeline items already
+read, so a sync asks only for what is new) and `snapshot` (the last positions
+and cash). Its session cookies are not a read-only key, so they are never
+written down: they live in this process's memory only (see "sign-in
+sessions" below). When the session cannot be renewed, or the app has
+restarted, status is "signin": the user signs in again, and the dashboard
+keeps the last snapshot meanwhile.
 
 connections.json also holds `apps`: one set of credentials per bank-link
 service (e.g. the Enable Banking application ID and private key), shared by
@@ -162,6 +164,86 @@ def _write(name: str, data) -> None:
         _read_cache.pop(name, None)
 
 
+# ------------------------------------------------------- sign-in sessions
+# A sign-in session is not a read-only key: whoever holds it can do what the
+# institution's website allows. So it is never written down. The credential
+# fields a connector names in Spec.memory_only live in this process only: not
+# in connections.json, and so not in a backup or the cloud copy either. After
+# a restart they are gone and the connection asks the user to sign in again;
+# the last data it read stays.
+_sessions: dict[str, dict] = {}     # connection id -> {field: value}
+# False in a side process (the connector for Claude on stdio): it never holds
+# a session, and must not report "signed out" for the app that does.
+owns_sessions = True
+SESSION_ENDED = ("Sign in again to update this account. The sign-in is kept in memory only, "
+                 "never on disk, so it ends when the app restarts. Your last numbers stay.")
+SESSION_RETRY = 12 * 3600
+
+
+def _memory_only(conn: dict) -> tuple[str, ...]:
+    spec = registry.connector(conn.get("connector"))
+    return tuple(spec.memory_only) if spec else ()
+
+
+def _for_disk(conn: dict) -> dict:
+    """The record as it is written: its memory-only fields stay in _sessions."""
+    names = _memory_only(conn)
+    creds = conn.get("credentials")
+    if not names or not isinstance(creds, dict):
+        return conn
+    held = {k: creds[k] for k in names if creds.get(k)}
+    if held:
+        _sessions[conn["id"]] = held
+    else:
+        _sessions.pop(conn["id"], None)
+    return {**conn, "credentials": {k: v for k, v in creds.items() if k not in names}}
+
+
+def _with_session(conn: dict) -> dict:
+    """The record as the app uses it: the session of this process put back."""
+    names = _memory_only(conn)
+    if names:
+        creds = {k: v for k, v in (conn.get("credentials") or {}).items() if k not in names}
+        conn["credentials"] = {**creds, **_copy(_sessions.get(conn["id"]) or {})}
+    return conn
+
+
+def session_ended(conn: dict) -> bool:
+    """A connection that needs a sign-in session and has none in this process."""
+    names = _memory_only(conn)
+    creds = conn.get("credentials") or {}
+    return bool(names) and not all(creds.get(k) for k in names)
+
+
+def end_stored_sessions() -> bool:
+    """At the start of the app. Earlier versions stored sign-in sessions in
+    connections.json: remove them. And a connection whose session ended with
+    the restart says so at once, not after the first failed sync. True if the
+    file changed (the caller then replaces the cloud copy)."""
+    with _lock:
+        data = _read(FILE, {"connections": []})
+        conns = data.get("connections")
+        changed = False
+        for c in conns if isinstance(conns, list) else []:
+            if not isinstance(c, dict) or not isinstance(c.get("id"), str):
+                continue
+            names = _memory_only(c)
+            creds = c.get("credentials")
+            if not names:
+                continue
+            if isinstance(creds, dict) and any(k in creds for k in names):
+                c["credentials"] = {k: v for k, v in creds.items() if k not in names}
+                changed = True
+            if owns_sessions and c["id"] not in _sessions \
+                    and (c.get("status"), c.get("error")) != ("signin", SESSION_ENDED):
+                c["status"], c["error"] = "signin", SESSION_ENDED
+                changed = True
+        if changed:
+            data["updated"] = time.strftime("%Y-%m-%d %H:%M")
+            _write(FILE, data)
+        return changed
+
+
 def load_all() -> list[dict]:
     data = _read(FILE, {"connections": []})
     conns = data.get("connections")
@@ -169,11 +251,12 @@ def load_all() -> list[dict]:
     for c in conns if isinstance(conns, list) else []:
         if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"]:
             c.setdefault("label", c.get("institution_name") or c.get("institution") or c["id"])
-            out.append(c)
+            out.append(_with_session(c))
     return out
 
 
 def _save_all(conns: list[dict], apps: dict | None = None) -> None:
+    conns = [_for_disk(c) for c in conns]
     doc = {"version": 1, "connections": conns}
     apps = _read(FILE, {}).get("apps") if apps is None else apps
     if apps:
@@ -293,6 +376,7 @@ def remove(conn_id: str) -> dict | None:
             _write(HOLDINGS_FILE, holdings)
         _cache.pop(conn_id, None)
         _failed.pop(conn_id, None)
+        _sessions.pop(conn_id, None)
     return gone
 
 
@@ -442,6 +526,14 @@ def _run(conn: dict, validate: bool = False) -> Snapshot:
     spec = registry.connector(conn.get("connector"))
     if spec is None or spec.fetch is None:
         raise ConnectorError("This connection type is not available.")
+    if session_ended(conn):        # nothing to try: only a new sign-in helps
+        err = ConnectorError(SESSION_ENDED, status=SIGN_IN, retry_after=SESSION_RETRY)
+        if not validate:
+            with _lock:
+                _failed[conn["id"]] = (time.time(), SESSION_RETRY)
+            if owns_sessions:
+                _set_state(conn["id"], status="signin", error=SESSION_ENDED)
+        raise err
     try:
         snap = spec.fetch(conn.get("credentials") or {}, conn)
     except ConnectorError as e:

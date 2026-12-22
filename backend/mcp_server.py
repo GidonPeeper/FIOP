@@ -287,6 +287,8 @@ async def http_lifespan():
 def main() -> None:
     global _stdio
     _stdio = True
+    from . import connections
+    connections.owns_sessions = False   # the app holds the sign-in sessions, not this side process
     logging.basicConfig(level=logging.WARNING, stream=sys.stderr)
     server.run("stdio")
 

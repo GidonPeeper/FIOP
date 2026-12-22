@@ -219,6 +219,10 @@
 
   function renderMethod(box, inst, m) {
     if (isTrLogin(m)) return trLogin(box, inst, m);
+    if (m.switched_off) {      // a way in that exists but is off (the Trade Republic sign-in)
+      box.innerHTML = `<div class="note warn">${esc(m.switched_off)}</div>`;
+      return;
+    }
     const head = facts(m) + unverified(m, inst) + stepsHtml(m) + docLink(m) + notes(m);
     if (m.support === "live") {
       box.innerHTML = head + `<div>${labelBox(inst)}
@@ -228,9 +232,9 @@
         ${isaBox(inst)}
         <div class="btn-row"><button class="btn" id="cf-go" type="button">Connect</button></div>
         <div class="msg" id="cf-msg" role="status"></div>
-        <div class="fine">Read-only: the app can only look, never trade or move money. Your key is checked with
-          ${esc(inst.name)} first, then saved in the app's data folder (encrypted in the cloud backup, if you use one)
-          and never shown again.</div></div>`;
+        <div class="fine">The app only reads: it has no code to trade or move money. Make the key read-only, as the
+          steps say, so that nobody who gets hold of it can either. It is checked with ${esc(inst.name)} first, then
+          saved in the app's data folder (encrypted in the cloud backup, if you use one) and never shown again.</div></div>`;
       $("cf-go").addEventListener("click", () => connect(inst, m));
     } else if (m.support === "import") {
       const accept = (m.accept || [m.file_format || "csv"]).map(f => "." + f).join(",");
@@ -478,7 +482,9 @@
     box.innerHTML = facts(m) + stepsHtml(m) +
       `<div class="note warn">Unofficial: Trade Republic has no public API. This signs in the way Trade Republic's
         own web app does, like the open-source tool pytr. It may stop working when Trade Republic changes its app,
-        and using it may be against Trade Republic's terms. You decide.</div>
+        and using it may be against Trade Republic's terms. <b>It is not a read-only key:</b> Trade Republic has
+        none, so a sign-in gives the same access as its website. Uploading the transaction export gives the app
+        no access at all. You decide.</div>
       <div id="tr-form" class="tr-box">
         <div class="step-h"><span class="step-n" aria-hidden="true">1</span>Your phone number and PIN</div>
         ${renew ? `<div class="sub" style="margin:8px 0">Signing in again for “${esc(renew.label)}”.</div>` : labelBox(inst)}
@@ -490,9 +496,10 @@
       </div>
       <div id="tr-step"></div>
       <div class="msg" id="tr-msg" role="status"></div>
-      <div class="fine">Your PIN goes to Trade Republic once, to start the sign-in, and is never stored. The app keeps
-        only the sign-in session, in the app's data folder (encrypted in the cloud backup, if you use one). It can only read: it has no way
-        to trade, move money or change settings.</div>` + docLink(m, "pytr, the open-source tool this follows");
+      <div class="fine">Your PIN goes to Trade Republic once, to start the sign-in, and is never stored. The sign-in
+        itself is kept in memory only: never on disk, in a backup or in the cloud copy. When the app restarts you sign
+        in again, and your last numbers stay meanwhile. The app's own code only reads: it has no code to trade, move
+        money or change settings.</div>` + docLink(m, "pytr, the open-source tool this follows");
     $("tr-go").addEventListener("click", () => trStart(inst, m, renew));
     $("tr-pin").addEventListener("keydown", e => { if (e.key === "Enter") trStart(inst, m, renew); });
     if (trState) trCancel(true);

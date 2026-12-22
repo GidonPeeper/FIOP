@@ -24,6 +24,13 @@ from backend.connectors import registry, traderepublic, traderepublic_live as tr
 from backend.connectors.live import ConnectorError
 from backend.positions import compute_positions
 
+
+def setUpModule():      # the sign-in is off unless switched on; these tests are about the sign-in
+    p = mock.patch.dict(os.environ, {"TR_SIGNIN": "1"})
+    p.start()
+    unittest.addModuleCleanup(p.stop)
+    unittest.addModuleCleanup(connections._sessions.clear)
+
 PHONE = "+49 170 0000001"
 PIN = "9Z3Z"            # made-up; letters so it cannot hide inside other numbers
 SEC = "0000000001"
@@ -276,6 +283,7 @@ class TRCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir, True)
         self.tr = FakeTR()
         env = {k: v for k, v in os.environ.items() if not k.startswith("TR_")}
+        env["TR_SIGNIN"] = "1"
         for p in (mock.patch.object(connections, "_file", lambda name: self.dir / name),
                   mock.patch.object(fx, "_live_rates", return_value={"EUR": 1.0, "GBP": 1.2, "USD": 0.9}),
                   mock.patch.object(connections_api.github_sync, "push_vault_async", lambda: None),
@@ -310,6 +318,146 @@ class TRCase(unittest.TestCase):
 
     def stored(self, conn_id):
         return connections.get(conn_id)
+
+
+# ------------------------------------------------- nothing that can trade is kept
+class SessionStaysInMemoryTest(TRCase):
+    """A sign-in is not a read-only key, so it is never written down."""
+
+    def file(self) -> str:
+        return (self.dir / "connections.json").read_text()
+
+    def secrets_of(self, conn_id) -> list[str]:
+        cookies = connections.get(conn_id)["credentials"]["cookies"]
+        self.assertTrue(cookies)
+        return [c["value"] for c in cookies]
+
+    def restart(self):
+        for d in (connections._sessions, connections._cache, connections._failed,
+                  connections._inflight, connections._read_cache):
+            d.clear()
+
+    def test_the_session_is_never_written_to_disk(self):
+        conn = self.sign_in()
+        self.sync(conn["id"])                      # a sync renews the cookies and saves the connection
+        text = self.file()
+        for secret in self.secrets_of(conn["id"]):
+            self.assertNotIn(secret, text)
+        on_disk = json.loads(text)["connections"][0]["credentials"]
+        self.assertNotIn("cookies", on_disk)
+        self.assertTrue(on_disk["sec_acc_no"])     # what is kept: which account it was
+
+    def test_a_backup_and_the_cloud_copy_hold_no_session(self):
+        import base64
+        import io
+        import zipfile
+        from backend import backup, vault
+        conn = self.sign_in()
+        secrets_ = self.secrets_of(conn["id"])
+        here = lambda n: (self.dir / n) if (self.dir / n).is_file() else None   # noqa: E731
+        with mock.patch.object(backup, "_current", here):
+            blob, names = backup.make()
+        self.assertIn("connections.json", names)
+        with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+            inside = b"".join(zf.read(n) for n in zf.namelist()).decode()
+        with mock.patch.object(vault, "DATA_DIR", self.dir), \
+                mock.patch.object(vault, "VAULT", self.dir / "vault.enc"), \
+                mock.patch.object(vault, "_ITERATIONS", 1000), \
+                mock.patch.dict(os.environ, {"DATA_KEY": "k"}):
+            vault.encrypt()
+            sealed = json.loads((self.dir / "vault.enc").read_text())
+            f = vault._fernet(base64.b64decode(sealed["salt"]))
+            cloud = f.decrypt(base64.b64decode(sealed["files"]["connections.json"])).decode()
+        for secret in secrets_:
+            self.assertNotIn(secret, inside)
+            self.assertNotIn(secret, cloud)
+
+    def test_after_a_restart_you_sign_in_again_and_the_numbers_stay(self):
+        conn = self.sign_in()
+        self.sync(conn["id"])
+        self.restart()
+        stored = connections.get(conn["id"])
+        self.assertFalse(stored["credentials"].get("cookies"))
+        self.assertIsNotNone(connections._persisted(stored, registry.connector("traderepublic")))
+        with self.assertRaises(ConnectorError) as cm:
+            connections._run(stored)
+        self.assertEqual(cm.exception.status, connections.SIGN_IN)
+        self.assertIn("memory only", str(cm.exception))
+        after = connections.get(conn["id"])
+        self.assertEqual((after["status"], after["error"]), ("signin", connections.SESSION_ENDED))
+        self.assertTrue(after["snapshot"])          # the last positions and cash are still there
+        again = self.sign_in()                      # signing in again brings it back
+        self.assertTrue(self.secrets_of(again["id"]))
+
+    def test_the_start_of_the_app_says_sign_in_again(self):
+        conn = self.sign_in()
+        self.restart()
+        self.assertTrue(connections.end_stored_sessions())
+        self.assertEqual(connections.get(conn["id"])["status"], "signin")
+        self.assertFalse(connections.end_stored_sessions())     # nothing left to change
+
+    def test_a_session_stored_by_an_older_version_is_removed(self):
+        doc = {"version": 1, "connections": [{
+            "id": "c_old", "institution": "traderepublic", "connector": "traderepublic", "label": "TR",
+            "status": "ok", "error": "",
+            "credentials": {"cookies": [{"name": "tr_session", "value": "OLD-SECRET"}], "sec_acc_no": "0123"}}]}
+        (self.dir / "connections.json").write_text(json.dumps(doc))
+        self.restart()
+        self.assertTrue(connections.end_stored_sessions())
+        self.assertNotIn("OLD-SECRET", self.file())
+        stored = connections.get("c_old")
+        self.assertEqual(stored["credentials"], {"sec_acc_no": "0123"})
+        self.assertEqual(stored["status"], "signin")
+
+    def test_a_side_process_does_not_report_signed_out(self):
+        # the connector for Claude runs next to the app and never holds the session
+        conn = self.sign_in()
+        self.sync(conn["id"])
+        before = self.file()
+        self.restart()
+        with mock.patch.object(connections, "owns_sessions", False):
+            self.assertFalse(connections.end_stored_sessions())
+            with self.assertRaises(ConnectorError):
+                connections._run(connections.get(conn["id"]))
+        self.assertEqual(json.loads(self.file())["connections"][0]["status"],
+                         json.loads(before)["connections"][0]["status"])
+
+    def test_removing_the_account_forgets_the_session(self):
+        conn = self.sign_in()
+        self.assertIn(conn["id"], connections._sessions)
+        connections.remove(conn["id"])
+        self.assertNotIn(conn["id"], connections._sessions)
+
+
+class SwitchTest(TRCase):
+    """The sign-in is off unless TR_SIGNIN=1: the upload gives the app no access at all."""
+
+    def off(self):
+        return mock.patch.dict(os.environ, {"TR_SIGNIN": ""})
+
+    def test_off_no_sign_in_can_start(self):
+        with self.off(), self.assertRaises(HTTPException) as cm:
+            traderepublic_api.start(phone=PHONE, pin=PIN, institution="traderepublic", method="0",
+                                    label="", renew="")
+        self.assertEqual(cm.exception.status_code, 403)
+        self.assertIn("no read-only access", cm.exception.detail)
+
+    def test_off_the_catalog_offers_the_file_only(self):
+        inst = {"id": "traderepublic"}
+        with self.off():
+            got = registry.link(inst, {"type": "api", "auth": "phone_pin"})
+            self.assertEqual(got["support"], "info")
+            self.assertIn("TR_SIGNIN=1", got["switched_off"])
+            self.assertEqual(registry.link(inst, {"type": "upload", "report_name": "Transaction export"})["support"],
+                             "import")
+        self.assertEqual(registry.link(inst, {"type": "api", "auth": "phone_pin"}),
+                         {"support": "live", "connector": "traderepublic"})
+
+    def test_values_that_switch_it_on(self):
+        for v, want in (("1", True), ("on", True), ("TRUE", True), ("yes", True),
+                        ("", False), ("0", False), ("off", False), ("no", False)):
+            with mock.patch.dict(os.environ, {"TR_SIGNIN": v}):
+                self.assertEqual(trl.signin_enabled(), want, v)
 
 
 # ------------------------------------------------------------------ login

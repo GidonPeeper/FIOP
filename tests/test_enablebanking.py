@@ -567,10 +567,14 @@ class IntegrationTest(Base):
         wise = catalog.find("wise")
         self.assertEqual(catalog.method(wise, wise["default"])["connector"], "wise")
         tr = catalog.find("traderepublic")
-        # the file is recommended; the in-app sign-in (unofficial, read-only) is offered too
+        # the file is the way in; the sign-in (unofficial, not a read-only key) is off unless switched on
         self.assertEqual(catalog.method(tr, tr["default"])["support"], "import")
-        self.assertTrue(any((m["support"], m.get("connector")) == ("live", "traderepublic")
-                            for m in tr["methods"]))
+        self.assertFalse(any(m.get("connector") == "traderepublic" for m in tr["methods"]))
+        with mock.patch.dict(os.environ, {"TR_SIGNIN": "1"}):
+            tr = catalog.find("traderepublic")
+            self.assertTrue(any((m["support"], m.get("connector")) == ("live", "traderepublic")
+                                for m in tr["methods"]))
+            self.assertEqual(catalog.method(tr, tr["default"])["support"], "import")
         self.assertTrue(any(m.get("connector") == "enablebanking" for m in tr["methods"]))
         rabo = catalog.find("rabobank")
         self.assertEqual([m["support"] for m in rabo["methods"] if m.get("provider") == "gocardless"], ["info"])

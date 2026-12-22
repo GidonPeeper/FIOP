@@ -74,7 +74,7 @@ own. Open **Settings**:
 | You use | What to do |
 |---|---|
 | Trading 212 | Add an account → Trading 212 → paste a read-only API key |
-| Trade Republic | Add an account → Trade Republic → upload the **Transaction export**. Or choose **Sign in (unofficial)**: phone number and PIN, then approve in the Trade Republic app |
+| Trade Republic | Add an account → Trade Republic → upload the **Transaction export** or the account statement. (A sign-in exists but is switched off, because it cannot be read-only: README, "Trade Republic sign-in") |
 | DEGIRO | **Statements → DeGiro**: upload the **Account statement** as PDF or CSV (all dates). Read in English, Dutch, German, French, Spanish, Italian, Portuguese, Czech and Polish |
 | Interactive Brokers, eToro, Bitvavo, Starling, Wise | Add an account, then follow the steps shown |
 | Any other broker | Add an account → **Another broker or app** → upload its positions CSV, then check which column is which |

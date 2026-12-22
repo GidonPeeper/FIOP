@@ -60,6 +60,7 @@ class Spec:
     validate_wait: float = 45.0     # seconds "Connect" waits for the test call
     retry: float = 120.0            # seconds before retrying after a failure
     persist: bool = False           # keep the last balances in connections.json
+    memory_only: tuple[str, ...] = ()   # credential fields never written to disk (a sign-in session)
     restore: Callable[[dict], Snapshot | None] | None = None   # rebuild a saved snapshot
     # How the interest rate of its cash is found (backend/interest.py): a
     # background read, (creds, conn) -> {"accounts": {ref: result}} or one
@@ -160,6 +161,7 @@ CONNECTORS: dict[str, Spec] = {
     "traderepublic": Spec(
         id="traderepublic", name="Trade Republic", feeds=("holdings", "trades", "cash", "dividends"),
         ttl=300, retry=300.0, persist=True, restore=traderepublic_live.restore,
+        memory_only=("cookies",),
         updates="Every few minutes (history a few times a day)",
         fetch=traderepublic_live.fetch, first_wait=8.0, validate_wait=60.0,
         interest_note=traderepublic_live.INTEREST_NOTE,
@@ -258,6 +260,8 @@ def link(institution: dict, method: dict) -> dict:
     if mtype in ("api", "aggregator"):
         cid = method.get("connector") or rule.get("connector") \
             or (method.get("provider") if mtype == "aggregator" else None)
+        if cid == "traderepublic" and not traderepublic_live.signin_enabled():
+            return {"support": "info", "switched_off": traderepublic_live.SWITCHED_OFF}
         if cid in CONNECTORS:
             return {"support": "live", "connector": cid}
         return {"support": "info"}

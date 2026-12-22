@@ -19,7 +19,8 @@ phone ──HTTPS──▶ Cloudflare (Access login: you@example.com)
    Cloudflare Access alone, set `ALLOW_NO_PASSWORD=1` and
    `ALLOWED_HOSTS=<your address, e.g. dash.example.com>` instead.
 
-Broker keys are read-only, so even a total breach cannot move money.
+Give the app read-only broker keys, as its steps say: then even a total
+breach cannot trade or move money.
 
 ## Prerequisites
 - A free **Cloudflare account**

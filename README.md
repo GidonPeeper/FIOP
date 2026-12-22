@@ -10,7 +10,9 @@ earns you. Open source, and it runs on your own computer.
 
 - **Your data stays with you.** It lives in one folder on your computer.
   There is no account to create and no company server.
-- **Read-only.** The app can look, never trade or move money.
+- **Read-only.** The app only reads: it has no code to trade or move money.
+  You give it read-only keys or statement files, so it stores nothing that
+  could.
 - **Ask Claude (optional).** Chat in the app with your own Anthropic API key,
   or connect the Claude app, and ask "how did my portfolio do this month?"
 
@@ -217,7 +219,7 @@ shows the simplest way that works, with numbered steps.
 |---|---|---|
 | Read-only key | Trading 212, Interactive Brokers, eToro, Bitvavo, Starling, Wise | Positions, trades, dividends, cash |
 | Statement file | DEGIRO, Trade Republic, Trading 212 | Full history, checked against the statement's own totals |
-| Sign-in | Trade Republic (unofficial, see below) | Positions, cash, history |
+| Sign-in, off unless you switch it on | Trade Republic (unofficial and not read-only: see below) | Positions, cash, history |
 | Bank link | EU banks through Enable Banking (free for personal use) | Balances |
 | Positions file | Any other broker (CSV) | Positions |
 | Typed balance | Any bank, savings or pension account | Balance |
@@ -225,12 +227,25 @@ shows the simplest way that works, with numbered steps.
 The steps for each broker were checked against the broker's own help pages on
 26 November 2026. Steps that could not be confirmed are marked in the app.
 
-**Trade Republic sign-in.** Trade Republic has no public API. The app can sign
-in the way Trade Republic's own website does: phone number and PIN, then you
-approve in the Trade Republic app. Your PIN is sent to Trade Republic once and
-never stored. This route is unofficial: it can stop working when Trade
-Republic changes its app, and it may be against their terms. The transaction
-export file is the official route and stays the default.
+### Trade Republic sign-in
+
+Add Trade Republic by uploading its **transaction export** or account
+statement. A file gives the app no access to your account at all, and it
+holds your full history.
+
+The app can also sign in the way Trade Republic's own website does: phone
+number and PIN, then you approve in the Trade Republic app. That is switched
+off, because it cannot be read-only: Trade Republic has no public API and no
+read-only key, so a sign-in gives an app the same access as its website. To
+use it anyway, add `TR_SIGNIN=1` to `.env` and start the app again. Then:
+
+- Your PIN is sent to Trade Republic once and never stored.
+- The sign-in is kept in memory only: never on disk, in a backup or in the
+  cloud copy. When the app restarts you sign in again; your last numbers stay.
+- The app's own code only reads positions, cash and history.
+- It is unofficial: it can stop working when Trade Republic changes its app,
+  it may be against their terms, and it has not been tested with a real
+  account yet.
 
 ## Ask Claude
 
@@ -259,8 +274,13 @@ Steps, costs and privacy notes: [MCP.md](MCP.md).
 - **Check-up.** Settings → App and data → Check-up says when something needs
   attention and what to do: a refused key, an old statement, no recent
   backup, tax rules for a past year, a newer version.
-- Broker keys must be read-only: the steps say which boxes to tick. Keys are
-  never sent back to the browser.
+- Broker keys must be read-only: the steps say which boxes to tick. The app
+  cannot check that for you, so tick them. Keys are saved in the `data`
+  folder and never sent back to the browser.
+- The app stores nothing that can trade or move money, as long as your keys
+  are read-only. The one way in that is not read-only, the
+  [Trade Republic sign-in](#trade-republic-sign-in), is switched off and
+  never stored.
 - Without a password the app answers only your own computer. To use it from
   your phone or the internet, set a password first: see
   [On your phone](#on-your-phone).

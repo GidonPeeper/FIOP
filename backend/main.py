@@ -44,6 +44,10 @@ from . import github_sync
 # fetch the cloud vault (no-op without GITHUB_TOKEN), then hydrate the private
 # data files before anything reads them
 _VAULT_STATE = github_sync.restore()
+# a sign-in session is never kept on disk: drop what an older version stored
+from . import connections as _connections   # noqa: E402
+if _connections.end_stored_sessions():
+    github_sync.push_vault_async()
 
 from .connectors import trading212
 from .fx import BASE_CURRENCY, display_rates, from_eur, to_eur

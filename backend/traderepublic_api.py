@@ -72,6 +72,8 @@ def _step(login_id: str, proc: trl.LoginProcess, status: str = "started") -> dic
 @router.post("/api/traderepublic/login")
 def start(phone: str = Form(""), pin: str = Form(""), institution: str = Form("traderepublic"),
           method: str = Form(""), label: str = Form(""), renew: str = Form("")) -> dict:
+    if not trl.signin_enabled():
+        raise HTTPException(403, trl.SWITCHED_OFF)
     inst = catalog.find(institution or "traderepublic") or {"id": "traderepublic",
                                                             "name": "Trade Republic"}
     if renew:
