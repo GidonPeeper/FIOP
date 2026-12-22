@@ -4,7 +4,7 @@
 # Broker keys are added later in the app (Settings → Add an account).
 services:
   - type: web
-    name: stock-overview-512a6c65   # any name; it becomes part of the address
+    name: fiop   # any name; it becomes part of the address (Render adds letters if it is taken)
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt

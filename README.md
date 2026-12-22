@@ -133,11 +133,11 @@ when it starts.
 1. **Copy the code.** Sign in to GitHub, open this repository and click
    **Fork**. Your fork is public, but it only holds code.
 2. **Make a private place for your data.**
-   - GitHub → **New repository**. Name it `stock-overview-data`, choose
+   - GitHub → **New repository**. Name it `fiop-data`, choose
      **Private** and tick **Add a README file**.
    - GitHub → your picture → **Settings → Developer settings → Personal access
      tokens → Fine-grained tokens → Generate new token**. Repository access:
-     **Only select repositories** → `stock-overview-data`. Permissions:
+     **Only select repositories** → `fiop-data`. Permissions:
      **Contents: Read and write**. Choose a long expiry, then copy the token.
 3. **Start it.** At [render.com](https://render.com), sign up with GitHub.
    Click **New → Blueprint**, pick your fork and fill in:
@@ -148,7 +148,7 @@ when it starts.
    | `DASHBOARD_PASSWORD` | a long password |
    | `DASHBOARD_SECRET` | a long random text, 40+ characters (a password manager can make one). It encrypts your data: keep a copy and never change it |
    | `GITHUB_TOKEN` | the token from step 2 |
-   | `GITHUB_REPO` | `your-github-name/stock-overview-data` |
+   | `GITHUB_REPO` | `your-github-name/fiop-data` |
    | `DISPLAY_CURRENCY` | `EUR`, `GBP` or `USD` |
    | `TAX_RESIDENCE` | `UK`, `US` or `NL`; `NONE` hides the tax cards |
    | `UK_RESIDENT_FROM` | leave empty, unless you moved to the UK during this tax year: then that date, `YYYY-MM-DD` |
