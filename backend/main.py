@@ -852,6 +852,15 @@ def cash_get() -> dict:
     return cash.load()
 
 
+def _currency_code(text: str) -> str:
+    """A currency as typed in a form: three or four letters (EUR, GBP, GBX).
+    Anything else is refused, so nothing but a code is ever saved and shown."""
+    code = text.strip()
+    if not (3 <= len(code) <= 4 and code.isascii() and code.isalpha()):
+        raise HTTPException(400, "Choose a currency such as EUR, GBP or USD.")
+    return code
+
+
 @app.post("/api/cash")
 @_one_save_at_a_time
 def cash_upsert(name: str = Form(...), institution: str = Form(""),
@@ -859,7 +868,7 @@ def cash_upsert(name: str = Form(...), institution: str = Form(""),
                 type: str = Form("cash"), rate: float = Form(0)) -> dict:
     if not name.strip():
         raise HTTPException(400, "Fill in the account name.")
-    out = cash.upsert(name, institution, balance, currency, type, rate)
+    out = cash.upsert(name, institution, balance, _currency_code(currency), type, rate)
     github_sync.push_vault_async()
     return out
 
@@ -880,7 +889,7 @@ def cash_auto(name: str = Form(...), rate: str = Form(""), type: str = Form(""))
     return out
 
 
-@app.delete("/api/cash/{name}")
+@app.delete("/api/cash/{name:path}")       # :path, so a name with a "/" can be removed too
 @_one_save_at_a_time
 def cash_delete(name: str) -> dict:
     out = cash.delete(name)
@@ -1312,7 +1321,7 @@ def finances_upsert(kind: str, name: str = Form(...), balance: float = Form(0),
         raise HTTPException(404, "Unknown kind of entry. Reload the page and try again.")
     if not name.strip():
         raise HTTPException(400, "Fill in a name.")
-    ccy = currency.upper()
+    ccy = _currency_code(currency).upper()
     if kind == "loans":
         fields = {"balance": balance, "rate": rate, "monthly_payment": monthly_payment,
                   "currency": ccy}
@@ -1334,7 +1343,7 @@ def finances_upsert(kind: str, name: str = Form(...), balance: float = Form(0),
     return out
 
 
-@app.delete("/api/finances/{kind}/{name}")
+@app.delete("/api/finances/{kind}/{name:path}")
 @_one_save_at_a_time
 def finances_delete(kind: str, name: str) -> dict:
     if kind not in finances.KINDS:

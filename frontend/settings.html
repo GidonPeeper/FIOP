@@ -728,7 +728,10 @@
     const SYM={EUR:"€",GBP:"£",USD:"$"};
     let CUR=(()=>{ try{ return localStorage.getItem("ccy"); }catch(e){ return null; } })(), PER_EUR={EUR:1};
     const money0=n=>{ const v=Number(n||0)*(PER_EUR[CUR]??1); return (v<0&&Math.round(Math.abs(v))>0?"−":"")+(SYM[CUR]||"€")+Math.abs(v).toLocaleString("en-GB",{maximumFractionDigits:0}); };
-    const own0=(n,c)=>(SYM[c]||(c+" "))+Number(n||0).toLocaleString("en-GB",{maximumFractionDigits:0});
+    // A value for an inline handler such as onclick="del(${J(name)})": written as JavaScript (JSON),
+    // then made safe for the HTML attribute around it. Any quote, backslash, & or < in a name stays text.
+    const J=v=>JSON.stringify(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+    const own0=(n,c)=>(SYM[c]||(esc(c)+" "))+Number(n||0).toLocaleString("en-GB",{maximumFractionDigits:0});
     const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     // The display currency is saved with your data (fx.default = prefs "currency") and wins over this
     // device's copy, unless the dashboard has a choice it could not save yet (see index.html).
@@ -842,15 +845,15 @@
           <span style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end">
             <label class="fld sm"><span>Kind</span><select class="ipt" id="autot-${i}" aria-label="Kind of account: ${esc(a.name)}" style="width:auto">
               ${["cash","savings"].map(t=>`<option value="${t}"${a.type===t?" selected":""}>${TYPE_LABEL[t]}</option>`).join("")}</select></label>
-            <label class="fld sm"><span>Your rate, % a year</span><input class="ipt bal" type="number" step="0.01" min="0" max="25" inputmode="decimal" value="${a.rate_source==="typed"?a.rate:""}" placeholder="${(a.rate_auto||{}).status==="ok"?"auto":""}" id="autor-${i}" aria-label="Your own interest rate a year for ${esc(a.name)}, in percent. Leave empty to use the rate found automatically." /></label>
+            <label class="fld sm"><span>Your rate, % a year</span><input class="ipt bal" type="number" step="0.01" min="0" max="25" inputmode="decimal" value="${a.rate_source==="typed"?esc(a.rate):""}" placeholder="${(a.rate_auto||{}).status==="ok"?"auto":""}" id="autor-${i}" aria-label="Your own interest rate a year for ${esc(a.name)}, in percent. Leave empty to use the rate found automatically." /></label>
             <button class="btn ghost" type="button" onclick="saveAuto(${i})">Save</button>
           </span></div>`:`<div class="row"><span>${esc(a.name)}
             <span class="pill" style="background:var(--panel2);color:var(--muted);margin-left:4px">${TYPE_LABEL[a.type]||"Cash"}</span>
-            <span class="r-sub">${esc(a.institution||"—")} · ${esc(a.currency)}${a.rate?` · ${a.rate}% interest`:""}</span></span>
+            <span class="r-sub">${esc(a.institution||"—")} · ${esc(a.currency)}${a.rate?` · ${esc(a.rate)}% interest`:""}</span></span>
           <span style="display:flex;gap:6px;align-items:center">
-            <input class="ipt bal" type="number" step="0.01" value="${a.balance}" id="bal-${btoa(unescape(encodeURIComponent(a.name))).replace(/[=+/]/g,'')}" aria-label="Balance of ${esc(a.name)}" />
-            <button class="btn ghost" type="button" onclick="saveAccount('${a.name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")}','${(a.institution||"").replace(/'/g,"\\'")}','${a.currency}','${a.type||"cash"}',${a.rate||0})">Save</button>
-            <button class="del" title="Remove" aria-label="Remove ${esc(a.name)}" onclick="delAccount('${a.name.replace(/'/g,"\\'")}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+            <input class="ipt bal" type="number" step="0.01" value="${esc(a.balance)}" id="bal-${btoa(unescape(encodeURIComponent(a.name))).replace(/[=+/]/g,'')}" aria-label="Balance of ${esc(a.name)}" />
+            <button class="btn ghost" type="button" onclick="saveAccount(${J(a.name)},${J(a.institution||"")},${J(a.currency)},${J(a.type||"cash")},${Number(a.rate)||0})">Save</button>
+            <button class="del" title="Remove" aria-label="Remove ${esc(a.name)}" onclick="delAccount(${J(a.name)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
           </span></div>`).join("")+
         `<div class="row"><span style="font-weight:600">Total (all accounts)</span><span style="font-weight:600">${money0(c.total_eur)}</span></div>`;
       // rates still being looked up: ask again shortly (not while you are typing here)
@@ -933,31 +936,30 @@
     loadCash();
 
     /* ---- loans / income / payments ---- */
-    const E=s=>String(s).replace(/'/g,"\\'");
     function renderFin(f){
       const demo=f.sample?'<div class="msg" style="color:var(--amber)">Example entries. Add your own to replace them.</div>':"";
       document.getElementById("fin-loans").innerHTML=demo+(f.loans.map(l=>
-        `<div class="row"><span>${esc(l.name)}<span class="r-sub">${l.rate||0}% · ${own0(l.monthly_payment,l.currency||"EUR")} a month${l.payoff?` · paid off ${l.payoff}`:""}</span></span>
+        `<div class="row"><span>${esc(l.name)}<span class="r-sub">${esc(l.rate||0)}% · ${own0(l.monthly_payment,l.currency||"EUR")} a month${l.payoff?` · paid off ${esc(l.payoff)}`:""}</span></span>
          <span style="display:flex;gap:8px;align-items:center"><b>${own0(l.balance,l.currency||"EUR")}</b>
-         <button class="del" title="Remove" aria-label="Remove ${esc(l.name)}" onclick="delFin('loans','${E(l.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`).join("")||'<div class="empty">No loans.</div>');
+         <button class="del" title="Remove" aria-label="Remove ${esc(l.name)}" onclick="delFin('loans',${J(l.name)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`).join("")||'<div class="empty">No loans.</div>');
       const variable=x=>x.fixed===false?' <span class="pill" style="background:var(--panel2);color:var(--muted)">variable</span>':'';
       const li=(x,k)=>`<div class="row"><span>${esc(x.name)}${variable(x)}</span><span style="display:flex;gap:8px;align-items:center"><b>${own0(x.amount,x.currency)} a month</b>
-         <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('${k}','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
+         <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('${k}',${J(x.name)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
       const PEN={sacrifice:"salary sacrifice",net_pay:"before tax",relief_at_source:"after tax"};
-      const acts=x=>`<button class="del" title="Edit" aria-label="Edit ${esc(x.name)}" onclick='editIncome(${JSON.stringify(x).replace(/'/g,"&#39;")})'><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z"/></svg></button>
-          <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('income','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
+      const acts=x=>`<button class="del" title="Edit" aria-label="Edit ${esc(x.name)}" onclick="editIncome(${J(x)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.7l2.5 2.5-7.6 7.6-3 .5.5-3z"/></svg></button>
+          <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('income',${J(x.name)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
       const inc=x=>{
         if(x.tax!=="before") return `<div class="row"><span>${esc(x.name)}${variable(x)}
             <span class="r-sub">after tax · ${own0(x.amount,x.currency)} a month lands in your account</span></span>
           <span style="display:flex;gap:4px;align-items:center"><b>${own0(x.amount,x.currency)} a month</b>${acts(x)}</span></div>`;
         const parts=f.tax&&f.tax.applied?[`income tax ${money0(x.tax_monthly_eur)}`,`NI ${money0(x.ni_monthly_eur)}`]
-          .concat(x.pension_monthly_eur?[`pension ${money0(x.pension_monthly_eur)} (${x.pension_pct}%, ${PEN[x.pension_type]||""})`]:[]):[];
+          .concat(x.pension_monthly_eur?[`pension ${money0(x.pension_monthly_eur)} (${esc(x.pension_pct)}%, ${PEN[x.pension_type]||""})`]:[]):[];
         const pot=x.pension_pot_monthly_eur?[`you ${money0(x.pension_monthly_eur)}`]
           .concat(x.pension_relief_monthly_eur?[`tax relief ${money0(x.pension_relief_monthly_eur)}`]:[])
           .concat(x.employer_pension_monthly_eur?[`employer ${money0(x.employer_pension_monthly_eur)}`]:[]):[];
         const slips=(x.payslips||[]).map(p=>`${new Date(p.month+"-01").toLocaleDateString("en-GB",{month:"short"})} ${money0(p.net_eur)}`).join(" · ");
         return `<div class="row"><span>${esc(x.name)}${variable(x)}
-            <span class="r-sub">${own0(x.amount,x.currency)} a month before tax${parts.length?" − "+parts.join(" − "):""}${x.top_rate_pct?` · next £1 taxed ${x.top_rate_pct}%`:""}</span>
+            <span class="r-sub">${own0(x.amount,x.currency)} a month before tax${parts.length?" − "+parts.join(" − "):""}${x.top_rate_pct?` · next £1 taxed ${esc(x.top_rate_pct)}%`:""}</span>
             ${pot.length?`<span class="r-sub">Into your pension: ${money0(x.pension_pot_monthly_eur)} a month (${pot.join(" + ")})${x.pension_type==="relief_at_source"&&x.top_rate_pct>=40?" · claim the extra higher-rate relief on your tax return":""}</span>`:""}
             ${slips?`<span class="r-sub">This tax year's payslips (started mid-year, so less tax): ${slips}</span>`:""}
             ${f.tax&&f.tax.note?`<span class="r-sub" style="color:var(--amber)">${esc(f.tax.note)}</span>`:""}</span>
@@ -992,9 +994,9 @@
         return `<div class="row"><span>${esc(x.name)} <span class="pill" style="background:var(--panel2);color:var(--muted);margin-left:4px">${CAT[x.category]||"Other"}</span>
             <span class="r-sub">${esc(x.currency)}${x.bought?` · bought ${esc(x.bought)}`:""}${ch}</span></span>
           <span style="display:flex;gap:6px;align-items:center">
-            <input class="ipt bal" type="number" step="0.01" value="${x.value}" id="${id}" aria-label="Value of ${esc(x.name)}" />
-            <button class="btn ghost" type="button" onclick="saveAsset('${E(x.name)}','${id}','${x.category}','${x.currency}',${x.paid||0},'${x.bought||""}')">Save</button>
-            <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('assets','${E(x.name)}')"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
+            <input class="ipt bal" type="number" step="0.01" value="${esc(x.value)}" id="${id}" aria-label="Value of ${esc(x.name)}" />
+            <button class="btn ghost" type="button" onclick="saveAsset(${J(x.name)},'${id}',${J(x.category)},${J(x.currency)},${Number(x.paid)||0},${J(x.bought||"")})">Save</button>
+            <button class="del" title="Remove" aria-label="Remove ${esc(x.name)}" onclick="delFin('assets',${J(x.name)})"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div>`;
       }).join("")+`<div class="row"><span style="font-weight:600">Total</span><span style="font-weight:600">${money0(f.totals.assets_eur)}</span></div>`;
     }
     function assetForm(name,value,cat,cur,paid,bought){
