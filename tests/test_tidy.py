@@ -31,7 +31,7 @@ def unused_imports(path: Path) -> list[str]:
         for alias in node.names:
             name = (alias.asname or alias.name).split(".")[0]
             if name != "*" and name not in used and (path.name, name) not in KEPT:
-                out.append(f"{path.relative_to(BACKEND.parent)}:{node.lineno}: {name}")
+                out.append(f"{path.relative_to(BACKEND.parent).as_posix()}:{node.lineno}: {name}")
     return out
 
 
