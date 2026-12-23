@@ -725,6 +725,14 @@
   </div>
 
   <script>
+    // Back after signing out: the browser can bring this page back just as it was, numbers and all,
+    // without asking the server. If you signed out since it was loaded (the login page notes when),
+    // or the server says you are no longer signed in, it is loaded again and the server asks for the password.
+    const BORN=Date.now();
+    addEventListener("pageshow",e=>{ if(!e.persisted) return;
+      let out=0; try{ out=+localStorage.getItem("so.out")||0; }catch(x){}
+      if(out>BORN){ document.documentElement.hidden=true; location.reload(); return; }
+      fetch("/api/session",{cache:"no-store"}).then(r=>{ if(r.status===401){ document.documentElement.hidden=true; location.reload(); } }).catch(()=>{}); });
     const SYM={EUR:"€",GBP:"£",USD:"$"};
     let CUR=(()=>{ try{ return localStorage.getItem("ccy"); }catch(e){ return null; } })(), PER_EUR={EUR:1};
     const money0=n=>{ const v=Number(n||0)*(PER_EUR[CUR]??1); return (v<0&&Math.round(Math.abs(v))>0?"−":"")+(SYM[CUR]||"€")+Math.abs(v).toLocaleString("en-GB",{maximumFractionDigits:0}); };

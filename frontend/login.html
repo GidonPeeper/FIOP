@@ -5,7 +5,7 @@
   <!-- Only the four scripts written in this page run here, each named by its checksum: nothing a
        visitor can put in the address, and no other script, can run before you sign in.
        Change a script and tests/test_frontend_safety.py prints the new line. -->
-  <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-YbxtgQ09hFGHD2OU+FocVuqrR9XAok34e51Vxxp7poI=' 'sha256-Fqt72jkEmB8RYG/VLIdBYnmdcLROiDYYFzRhCPElFC0=' 'sha256-aM0bqyOxXbzEyianqBJtSUyaANCP/RtLyqD8fc3Qu6o=' 'sha256-yon94dJxflW00zTGIDAF8jNwahVTFTDFI1Aa+o02E1A='" />
+  <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-YbxtgQ09hFGHD2OU+FocVuqrR9XAok34e51Vxxp7poI=' 'sha256-0HFYqvxfNvfTuT3cOOhQbvtdpA9fyb0JTZGxb/4a/ag=' 'sha256-aM0bqyOxXbzEyianqBJtSUyaANCP/RtLyqD8fc3Qu6o=' 'sha256-yon94dJxflW00zTGIDAF8jNwahVTFTDFI1Aa+o02E1A='" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sign in · Fiop</title>
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -17,8 +17,8 @@
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link href="/vendor/inter.css" rel="stylesheet">
   <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");</script>
-  <!-- signed out: forget the dashboard numbers saved on this device -->
-  <script>try{ localStorage.removeItem("so.snap.v1"); sessionStorage.removeItem("so.chat"); }catch(e){}</script>
+  <!-- signed out: forget the dashboard numbers saved on this device, and note when (a page brought back with Back checks it) -->
+  <script>try{ localStorage.removeItem("so.snap.v1"); sessionStorage.removeItem("so.chat"); localStorage.setItem("so.out",Date.now()); }catch(e){}</script>
   <style>
     :root{ --bg:#0a0d10; --panel:#12171e; --panel2:#1a212b; --text:#eef2f6; --muted:#9aa6b5; --faint:#7d8998; --border:#222b36; --border-strong:#344050; --red:#f2707b;
       --accent:#7e99e4; --accent-bg:rgba(126,153,228,0.15); --accent-fill:#3c64d5; --on-accent:#ffffff; }

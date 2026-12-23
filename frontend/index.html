@@ -2872,6 +2872,14 @@
     if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",drawCharts); else drawCharts();
     // Opens the app from cache while the server wakes up (see /sw.js).
     if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+    // Back after signing out: the browser can bring this page back just as it was, numbers and all,
+    // without asking the server. If you signed out since it was loaded (the login page notes when),
+    // or the server says you are no longer signed in, it is loaded again and the server asks for the password.
+    const BORN=Date.now();
+    addEventListener("pageshow",e=>{ if(!e.persisted) return;
+      let out=0; try{ out=+localStorage.getItem("so.out")||0; }catch(x){}
+      if(out>BORN){ document.documentElement.hidden=true; location.reload(); return; }
+      fetch("/api/session",{cache:"no-store"}).then(r=>{ if(r.status===401){ document.documentElement.hidden=true; location.reload(); } }).catch(()=>{}); });
 
     /* ---- key numbers ---- P/E, EBITDA, margins, debt, growth... of one share or fund (/api/keynumbers,
        backend/keynumbers.py), in the holding dialog and the price lookup. Each number has a "?" that opens

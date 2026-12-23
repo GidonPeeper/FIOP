@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -178,6 +179,86 @@ class LoginPageTest(unittest.TestCase):
         self.assertEqual(re.findall(r"<script[^>]*\bsrc=", self.PAGE), [], "a script file would be refused")
         self.assertEqual(re.findall(r"\bon[a-z]+\s*=", self.PAGE), [], "an on…= handler would be refused")
         self.assertNotIn("javascript:", self.PAGE)
+
+
+class SignedOutTest(unittest.TestCase):
+    """After signing out nothing of the dashboard is left to see: the numbers
+    kept on the device are forgotten, and a page brought back with the Back
+    button is loaded again (before: Settings came back with every balance)."""
+
+    def test_the_login_page_forgets_and_notes_the_time(self):
+        page = (FRONTEND / "login.html").read_text()
+        for must in ('localStorage.removeItem("so.snap.v1")', 'sessionStorage.removeItem("so.chat")',
+                     'localStorage.setItem("so.out",Date.now())'):
+            self.assertTrue(must in page, must)
+
+    def test_a_page_brought_back_checks_first(self):
+        for name in ("index.html", "settings.html"):
+            page = (FRONTEND / name).read_text()
+            for must in ('addEventListener("pageshow"', "if(!e.persisted) return;", 'localStorage.getItem("so.out")',
+                         'fetch("/api/session",{cache:"no-store"})', "if(out>BORN)"):
+                self.assertTrue(must in page, f"{name}: {must}")
+
+
+@unittest.skipIf(NODE is None, "node is not installed")
+class ServiceWorkerTest(unittest.TestCase):
+    """The service worker keeps one thing: the dashboard page itself, as the
+    server sent it to someone signed in. Never an error, a redirect to the
+    login page, another page or an answer with numbers in it."""
+
+    def run_worker(self) -> dict:
+        script = (FRONTEND / "sw.js").read_text() + """
+        ;(async () => {
+          const out = {};
+          const page = (status, ours, type) => ({ok: status >= 200 && status < 300, status, type: type || "basic",
+            headers: {get: h => (ours && h === "x-stock-overview" ? "1" : null)}, clone() { return this; }});
+          for (const [name, res] of Object.entries({fine: page(200, true), error: page(500, true), setup: page(503, true),
+              waking: page(200, false), redirect: page(0, false, "opaqueredirect")})) {
+            for (const had of [false, true]) {
+              store.clear(); if (had) store.set("/", "the page kept earlier");
+              answer = res;
+              const got = await shell({url: "http://x/"});
+              out[name + (had ? " (page kept)" : "")] = {kept: store.get("/") === res, shown: got === res ? "answer" : got};
+            }
+          }
+          out.handled = ["/", "/settings", "/api/portfolio", "/login"].filter(p => {
+            let took = false;
+            fetchHandler({request: {method: "GET", mode: "navigate", url: "http://x" + p}, respondWith() { took = true; }});
+            return took; });
+          out.post = (() => { let took = false;
+            fetchHandler({request: {method: "POST", mode: "navigate", url: "http://x/"}, respondWith() { took = true; }}); return took; })();
+          out.data = (() => { let took = false;
+            fetchHandler({request: {method: "GET", mode: "cors", url: "http://x/"}, respondWith() { took = true; }}); return took; })();
+          console.log(JSON.stringify(out));
+        })();
+        """
+        stubs = """
+        const store = new Map(); let answer, fetchHandler;
+        const self = {addEventListener: (n, f) => { if (n === "fetch") fetchHandler = f; }, skipWaiting() {}, clients: {claim() {}}};
+        const caches = {open: async () => ({match: async k => store.get(k), put: async (k, v) => { store.set(k, v); }}), keys: async () => []};
+        const fetch = async () => answer;
+        const setTimeout = () => 0;      // the 1.5 s wait for a slow server: never the faster one here
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sw_check.js"
+            path.write_text(stubs + script)
+            run = subprocess.run([NODE, str(path)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    def test_only_the_dashboard_page_of_someone_signed_in_is_kept(self):
+        got = self.run_worker()
+        self.assertEqual(got["handled"], ["/"])
+        self.assertFalse(got["post"] or got["data"])
+        self.assertEqual({k: v["kept"] for k, v in got.items() if isinstance(v, dict)},
+                         {"fine": True, "fine (page kept)": True, "error": False, "error (page kept)": False,
+                          "setup": False, "setup (page kept)": False, "waking": False, "waking (page kept)": False,
+                          "redirect": False, "redirect (page kept)": False})
+        # signed out: the redirect to the login page always passes, also when a page was kept
+        self.assertEqual(got["redirect (page kept)"]["shown"], "answer")
+        # the server is in trouble or still waking: the page kept earlier opens instead
+        for name in ("error (page kept)", "setup (page kept)", "waking (page kept)"):
+            self.assertEqual(got[name]["shown"], "the page kept earlier", name)
 
 
 @unittest.skipIf(NODE is None, "node is not installed")
