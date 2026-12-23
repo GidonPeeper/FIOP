@@ -785,13 +785,13 @@ def sparklines() -> dict[str, list[float]]:
 @app.get("/api/news/{ticker}")
 def news(ticker: str) -> list[dict]:
     """Recent headlines for one holding (used in the detail view)."""
-    return market.news(ticker)
+    return market.news(ticker) if instruments.is_ticker(ticker) else []     # other text never goes to Yahoo
 
 
 @app.get("/api/ticker_history/{ticker}")
 def ticker_history(ticker: str, range: str = "1mo") -> list[float]:
     """Price history for the detail-sheet chart at a chosen range."""
-    return market.ticker_history(ticker, range)
+    return market.ticker_history(ticker, range) if instruments.is_ticker(ticker) else []
 
 
 @app.get("/api/quote/{ticker}")
@@ -1456,7 +1456,9 @@ def watchlist_get() -> dict:
 @app.post("/api/watchlist")
 @_one_save_at_a_time
 def watchlist_add(ticker: str = Form(...), name: str = Form("")) -> dict:
-    out = watch.add(ticker.strip(), name.strip() or ticker.strip())
+    if not instruments.is_ticker(ticker):
+        raise HTTPException(400, "That is not a ticker. Search for the share and pick it from the list.")
+    out = watch.add(ticker.strip(), name.strip()[:120] or ticker.strip())
     github_sync.push_vault_async()
     return out
 
@@ -1480,7 +1482,7 @@ def search_tickers(q: str, kinds: str = "") -> list[dict]:
             return lookup.search(q)
         except lookup.QuoteError as e:
             raise HTTPException(e.status, str(e))
-    return watch.search(q.strip())
+    return watch.search(q.strip()[:64])
 
 
 @app.get("/api/hindsight")

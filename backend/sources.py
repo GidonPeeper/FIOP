@@ -101,9 +101,19 @@ def _bad(*values) -> bool:
     return any(isinstance(v, (int, float)) and not usable_number(v) for v in values)
 
 
+def _plain_tickers(got: list) -> list:
+    """`got` (holdings or trades), with a ticker that is not shaped like one
+    left empty: such text (from a statement, a positions file, a broker) is
+    never put in a request for prices. The holding stays, without a live price."""
+    from dataclasses import replace
+    from .instruments import is_ticker
+    return [replace(x, ticker="") if getattr(x, "ticker", "") and not is_ticker(x.ticker) else x for x in got]
+
+
 def _checked_holdings(got: list[Holding]) -> list[Holding]:
     """`got`, or _BadNumbers: one NaN added to the totals would turn every
     total into a dash without saying why."""
+    got = _plain_tickers(got)
     for h in got:
         if _bad(*(getattr(h, f, None) for f in ("quantity", "buy_price", "price", "broker_profit_eur"))):
             raise _BadNumbers(f"It holds a number the app cannot use (for {str(h.name)[:40] or h.ticker or '?'}: "
@@ -112,6 +122,7 @@ def _checked_holdings(got: list[Holding]) -> list[Holding]:
 
 
 def _checked_trades(got: list[Trade]) -> list[Trade]:
+    got = _plain_tickers(got)
     for t in got:
         if _bad(t.quantity, t.amount):
             raise _BadNumbers(f"Its trade history holds a number the app cannot use (for {str(t.name)[:40] or '?'} "

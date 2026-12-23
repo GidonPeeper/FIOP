@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .datafiles import DATA_DIR, read_json, resolve, write_atomic
 from . import cache, market
+from .instruments import is_ticker
 from .prices import fetch_quotes
 
 _FILE = "watchlist.json"
@@ -28,7 +29,8 @@ def _load_raw() -> tuple[list[dict], bool]:
     if not path.exists():
         return [], not real
     data = read_json(path, {}, lists=("tickers",))   # damaged: DataFileError, never empty
-    return [t for t in data.get("tickers", []) if t.get("ticker")], not real
+    # (only what is shaped like a ticker: other text is never put in a request for prices)
+    return [t for t in data.get("tickers", []) if is_ticker(t.get("ticker"))], not real
 
 
 def _save(tickers: list[dict]) -> None:
