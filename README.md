@@ -17,8 +17,9 @@ dashboard. Open source, and it runs on your own computer.
   or connect the Claude app, and ask "how did my portfolio do this month?"
 
 One person built Fiop, with heavy use of an AI coding assistant; more than 800
-tests run on every push (Python 3.10 to 3.13, on Linux, Mac and Windows) and
-every Python package is pinned to one version with a checksum.
+tests run on every push (Python 3.10 to 3.13 on Linux, and one run each on a
+Mac and on Windows) and every Python package is pinned to one version with a
+checksum.
 
 ![The Overview tab: portfolio value, total return and a performance chart](docs/screenshots/overview.png)
 
