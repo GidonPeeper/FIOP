@@ -4,7 +4,7 @@
 # The base image is named by its checksum, so a rebuild gets the same files
 # (Dependabot proposes newer ones). Packages are installed from
 # requirements.txt, which pins each one with a checksum.
-FROM python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HOME=/tmp XDG_CACHE_HOME=/tmp/cache
 WORKDIR /app
