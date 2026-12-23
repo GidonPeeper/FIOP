@@ -1,67 +1,57 @@
-# Secure remote access (phone) via Cloudflare Tunnel + Access
+# Your own web address, with the app on your computer
 
-Goal: reach the dashboard from anywhere **without** copying your statements or
-broker keys to a server. The app keeps running on your Mac; Cloudflare
-exposes it over HTTPS and only lets *you* in.
+A Cloudflare Tunnel gives Fiop on your computer an https address you can open
+from anywhere. Your data stays on your computer, and nothing can be reached
+when the computer is off. For the simpler ways to use your phone, see
+[On your phone](README.md#on-your-phone).
 
 ```
-phone ──HTTPS──▶ Cloudflare (Access login: you@example.com)
-                      │  (encrypted tunnel, no open ports)
-                      ▼
-                 cloudflared ──▶ http://localhost:8000  (your Mac)
-                                     app + data stay here
+phone ──https──▶ Cloudflare ──tunnel──▶ cloudflared ──▶ http://localhost:8000
+                 (login)                (your computer: the app and its data)
 ```
 
-## Two layers of protection
-1. **Cloudflare Access** — a login wall locked to your Google account.
-2. **App password** — `DASHBOARD_PASSWORD` in `.env` (defence in depth). The app
-   refuses to show anything through the tunnel without it. To rely on
-   Cloudflare Access alone, set `ALLOW_NO_PASSWORD=1` and
-   `ALLOWED_HOSTS=<your address, e.g. dash.example.com>` instead.
+You need a Cloudflare account and a domain added to Cloudflare. The steps
+below are for a Mac with Homebrew, and follow Cloudflare's own tools: check
+their documentation if a step has changed.
 
-Give the app read-only broker keys, as its steps say: then even a total
-breach cannot trade or move money.
+1. Set the app's password. Copy `.env.sample` to `.env` and fill in
+   `DASHBOARD_USER`, `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET`. Through a
+   tunnel the app shows nothing without a password.
+2. Install the connector and make the tunnel:
 
-## Prerequisites
-- A free **Cloudflare account**
-- A **domain** added to Cloudflare (a cheap one is fine; needed for Access).
-  Without a domain you can only use a temporary `trycloudflare.com` quick tunnel
-  — OK for a quick test *with the app password set*, but it has no Access wall,
-  so don't rely on it.
-
-## Steps
-1. Turn on the app password. Copy `.env.sample` to `.env` and fill in:
-   ```
-   DASHBOARD_USER=you
-   DASHBOARD_PASSWORD=<a long random passphrase>
-   DASHBOARD_SECRET=<a long random text: it keeps you signed in across restarts>
-   ```
-2. Install the connector and authenticate:
    ```bash
    brew install cloudflared
    cloudflared tunnel login          # pick your domain in the browser
-   cloudflared tunnel create stock-overview
-   cloudflared tunnel route dns stock-overview stocks.YOURDOMAIN
+   cloudflared tunnel create fiop
+   cloudflared tunnel route dns fiop fiop.YOURDOMAIN
    ```
+
 3. Create `~/.cloudflared/config.yml`:
+
    ```yaml
-   tunnel: stock-overview
+   tunnel: fiop
    credentials-file: /Users/<you>/.cloudflared/<TUNNEL-ID>.json
    ingress:
-     - hostname: stocks.YOURDOMAIN
+     - hostname: fiop.YOURDOMAIN
        service: http://localhost:8000
      - service: http_status:404
    ```
-4. Run the app (this computer only: no `HOST=0.0.0.0`) and the tunnel:
-   ```bash
-   ./run.sh                                      # terminal 1
-   cloudflared tunnel run stock-overview         # terminal 2
-   ```
-   (Later: `cloudflared service install` to run the tunnel on boot.)
-5. In the **Cloudflare Zero Trust** dashboard → **Access → Applications** →
-   *Add a self-hosted application* for `stocks.YOURDOMAIN`, then add a policy:
-   **Allow** where **emails == your email address**. Choose email OTP or Google
-   as the login method.
 
-Now `https://stocks.YOURDOMAIN` on your phone shows a Cloudflare login, then the
-app password, then your dashboard — and nothing is reachable when your Mac is off.
+4. Start the app and the tunnel. Do not use `HOST=0.0.0.0` here.
+
+   ```bash
+   ./run.sh                          # terminal 1
+   cloudflared tunnel run fiop       # terminal 2
+   ```
+
+5. Optional, a second login in front of the app: in the Cloudflare Zero Trust
+   dashboard, under **Access → Applications**, add a self-hosted application
+   for `fiop.YOURDOMAIN` with a policy that allows only your email address.
+
+`https://fiop.YOURDOMAIN` then shows the Cloudflare login (if you added one),
+then the app's login.
+
+**Without the app's password.** If Cloudflare Access guards the address, you
+can set `ALLOW_NO_PASSWORD=1` and `ALLOWED_HOSTS=fiop.YOURDOMAIN` in `.env`
+and leave `DASHBOARD_PASSWORD` empty. Anyone who gets past Cloudflare then
+sees your data, so keeping the password is safer.
