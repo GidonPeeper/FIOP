@@ -817,8 +817,8 @@
     function renderMcp(m){
       const el=document.getElementById("mcp-how"); if(!el) return;
       if(m.dir||m.app){
-        const cmd=m.app?`claude mcp add stock-overview --scope user -- "${m.app}" --mcp`
-          :`claude mcp add stock-overview --scope user -e PYTHONPATH="${m.dir}" -- "${m.python}" -P -m backend.mcp_server`;
+        const cmd=m.app?`claude mcp add fiop --scope user -- "${m.app}" --mcp`
+          :`claude mcp add fiop --scope user -e PYTHONPATH="${m.dir}" -- "${m.python}" ${m.no_p?"":"-P "}-m backend.mcp_server`;
         el.innerHTML=`<b>Claude Code:</b> run this once in a terminal.
           <div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 8px">
             <code id="mcp-cmd" style="flex:1;padding:8px 10px;display:block">${esc(cmd)}</code>
@@ -1458,7 +1458,7 @@
         if (!r) return say(m, "Could not reach the server. Check that the app is running and try again.", "err");
         if (!r.ok) return say(m, await why(r), "err");
         const blob = await r.blob(), a = document.createElement("a");
-        const name = (/filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "") || [])[1] || "stock-overview-backup.zip";
+        const name = (/filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "") || [])[1] || "fiop-backup.zip";
         a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
         say(m, `Downloaded ${name}. Keep it somewhere safe and private.`, "ok");

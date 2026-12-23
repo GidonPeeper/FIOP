@@ -56,8 +56,7 @@ Good to know:
 ## Set it up
 
 Start the app once first (see [SETUP.md](SETUP.md)), so everything is
-installed. The connector is still named `stock-overview`, the project's old
-name.
+installed.
 
 ### With the downloaded app
 
@@ -65,7 +64,7 @@ name.
 Mac it is:
 
 ```bash
-claude mcp add stock-overview --scope user -- /Applications/Fiop.app/Contents/MacOS/Fiop --mcp
+claude mcp add fiop --scope user -- /Applications/Fiop.app/Contents/MacOS/Fiop --mcp
 ```
 
 For Claude Desktop, use the same program with `--mcp` in the config below:
@@ -82,13 +81,15 @@ with the full path of your copy (`pwd` in the folder shows it).
 **Claude Code:**
 
 ```bash
-claude mcp add stock-overview --scope user \
+claude mcp add fiop --scope user \
   -e PYTHONPATH=/path/to/FIOP \
   -- /path/to/FIOP/.venv/bin/python -P -m backend.mcp_server
 ```
 
-Check it with `claude mcp get stock-overview`. Remove it with
-`claude mcp remove stock-overview --scope user`.
+On Python 3.10, leave out `-P` (it exists from Python 3.11).
+
+Check it with `claude mcp get fiop`. Remove it with
+`claude mcp remove fiop --scope user`.
 
 **Claude Desktop:** open **Settings > Developer > Edit Config** and add this
 to `claude_desktop_config.json`, then quit Claude Desktop and open it again:
@@ -96,7 +97,7 @@ to `claude_desktop_config.json`, then quit Claude Desktop and open it again:
 ```json
 {
   "mcpServers": {
-    "stock-overview": {
+    "fiop": {
       "command": "/path/to/FIOP/.venv/bin/python",
       "args": ["-P", "-m", "backend.mcp_server"],
       "env": { "PYTHONPATH": "/path/to/FIOP" }
@@ -129,7 +130,7 @@ For a copy that runs online, for example on Render. The address is
 3. Connect Claude Code:
 
    ```bash
-   claude mcp add --transport http stock-overview https://<your dashboard>/mcp \
+   claude mcp add --transport http fiop https://<your dashboard>/mcp \
      --header "Authorization: Bearer <your token>"
    ```
 

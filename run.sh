@@ -99,20 +99,23 @@ fi
 
 if [ "$1" = "claude" ]; then
   DIR="$(pwd)"
+  # -P keeps the folder Claude starts in off Python's search path. Python 3.10 does not have it.
+  P="-P "; PJ='"-P", '
+  "$DIR/.venv/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null || { P=""; PJ=""; }
   cat <<TEXT
 Connect Claude to Fiop (read-only; details in MCP.md).
 
 Claude Code: run this once.
 
-  claude mcp add stock-overview --scope user -e PYTHONPATH="$DIR" -- "$DIR/.venv/bin/python" -P -m backend.mcp_server
+  claude mcp add fiop --scope user -e PYTHONPATH="$DIR" -- "$DIR/.venv/bin/python" ${P}-m backend.mcp_server
 
 Claude Desktop: Settings > Developer > Edit Config, add this, then restart Claude.
 
   {
     "mcpServers": {
-      "stock-overview": {
+      "fiop": {
         "command": "$DIR/.venv/bin/python",
-        "args": ["-P", "-m", "backend.mcp_server"],
+        "args": [${PJ}"-m", "backend.mcp_server"],
         "env": { "PYTHONPATH": "$DIR" }
       }
     }
