@@ -5,7 +5,16 @@ What changed for users, newest first. Downloads are on the
 
 ## Unreleased
 
-Nothing yet.
+- A Trading 212 key set on the server (`.env` or your host's settings) can be
+  removed in Settings → Connected accounts.
+- Each section of the dashboard keeps your place. Back from Settings, you are
+  where you were. Tap the section you are on to go to its top.
+- On a phone, a link to a part of Settings (such as the check-up) now lands
+  there, also while the page is still loading.
+- When the check-up finds something, a small link at the top of the dashboard
+  and of Settings goes straight to it.
+- A refused Trading 212 key is listed once in the check-up, with a link to
+  Connected accounts.
 
 ## 0.4.0 (23 December 2026)
 

@@ -97,6 +97,16 @@
       .toc a.s[aria-current="true"]{ color:var(--text); font-weight:600; background:var(--panel3); }
     }
     .sec{ scroll-margin-top:84px; }
+    /* what the check-up found: a quiet line at the top, straight to it */
+    .cu-link{ display:inline-flex; align-items:center; gap:6px; margin:8px 0 0; font-size:var(--fs-xs); font-weight:500; color:var(--amber);
+      text-decoration:none; border-radius:var(--r-xs); }
+    .cu-link::before{ content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .cu-link.red{ color:var(--red); }
+    .cu-link:hover{ text-decoration:underline; }
+    @media (pointer:coarse){ .cu-link{ padding:10px 0; margin:-2px 0 -10px; } }
+    .toc .toc-n{ margin-left:6px; min-width:18px; height:18px; padding:0 5px; border-radius:var(--r-pill); background:var(--amber-bg); color:var(--amber);
+      font-size:var(--fs-2xs); font-weight:700; line-height:18px; text-align:center; }
+    .toc .toc-n.red{ background:var(--red-bg); color:var(--red); }
     .sec > h2.st{ font-size:var(--fs-xl); color:var(--text); margin:40px 0 18px; font-weight:600; letter-spacing:-.02em; }
 
     .card{ border-top:1px solid var(--border); padding:22px 0 0; margin:0 0 40px; scroll-margin-top:84px; }
@@ -369,6 +379,7 @@
     </nav>
     <main class="s-main">
     <div class="sub">Add your accounts, upload statements and enter balances. Changes show on the dashboard straight away.</div>
+    <a id="cu-top" class="cu-link" href="#checkup" hidden></a>
 
     <div class="card welcome-hint" id="demo-hint" hidden style="margin-top:16px">
       <p><b>You are viewing example data.</b> Add your first account below. The example data is replaced as soon as you add something of your own.</p>
@@ -1420,6 +1431,11 @@
         if (gone.length) html += `<details class="cu-gone"><summary>Dismissed (${gone.length})</summary>
           <p class="note">Hidden until you show them again. A problem comes back after a week if it is still there.</p>${gone.map(item).join("")}</details>`;
         $("cu-list").innerHTML = html;
+        const n = act.length, red = act.some(f => f.level === "problem"), top = $("cu-top");
+        top.hidden = !n;
+        if (n) { top.textContent = `${n} ${n === 1 ? "thing" : "things"} to check ›`; top.classList.toggle("red", red); }
+        const toc = document.querySelector('.toc a.s[href="#checkup"]');
+        if (toc) toc.innerHTML = "Check-up" + (n ? `<span class="toc-n${red ? " red" : ""}" aria-hidden="true">${n}</span><span class="sr">: ${n} to check</span>` : "");
       };
       // Dismiss / Show again: saved with your data, so it holds on every device
       $("cu-list").addEventListener("click", async e => {
@@ -1581,6 +1597,30 @@
       });
       window.loadAi = () => getJSON("/api/chat/status").then(render).catch(e => loadFailed(["ai-state"], "The chat setting", e, "loadAi()"));
       loadAi();
+    })();
+  </script>
+  <script>
+    /* ---- keep your place ---- Opened at a place (#checkup, #connected…), the page keeps it there while
+       the cards above it are still loading: iPhone Safari would let them push it out of view (Chrome
+       holds it: scroll anchoring). Until the page has loaded, or you scroll or tap yourself. */
+    (() => {
+      function keepPlace(el, ms) {
+        let done = false, raf = 0;
+        const STOP = ["touchstart", "wheel", "keydown", "mousedown"];
+        const go = () => { raf = 0; if (done) return;
+          const want = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+          if (Math.abs(el.getBoundingClientRect().top - want) > 2) el.scrollIntoView({block: "start"}); };
+        const ro = window.ResizeObserver ? new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(go); }) : null;
+        const stop = () => { if (done) return; done = true; if (ro) ro.disconnect(); STOP.forEach(t => removeEventListener(t, stop, true)); };
+        if (ro) ro.observe(document.body);
+        STOP.forEach(t => addEventListener(t, stop, {capture: true, passive: true}));
+        setTimeout(stop, ms);
+        go();
+      }
+      const target = () => { try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { return null; } };
+      const el = location.hash.length > 1 && target();
+      if (el) keepPlace(el, 8000);
+      addEventListener("hashchange", () => { const t = target(); if (t) keepPlace(t, 3000); });
     })();
   </script>
   <script>

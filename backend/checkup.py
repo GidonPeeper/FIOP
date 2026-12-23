@@ -166,8 +166,7 @@ def _check_trading212_keys(ctx: Context) -> list[dict]:
                     f"if it lasts more than a day, make a new key in Trading 212 and replace the old one {where}.")
         out.append(_finding(f"t212_key:{label}", "problem", f"Trading 212 key not working: {label}",
                             "The holdings of this account are left out of your totals.", what,
-                            "/settings#connected" if label not in in_env else _help("a-broker-key-is-refused"),
-                            "Connected accounts" if label not in in_env else "What to do"))
+                            "/settings#connected", "Connected accounts"))
     return out
 
 
@@ -248,8 +247,14 @@ def _check_source_problems(ctx: Context) -> list[dict]:
     from . import sources
     with sources._plock:
         items = [(k, dict(p)) for k, p in sources._problems.items() if ctx.now - p["at"] <= 1800]
+    try:   # a refused Trading 212 key also fails its trade history: said once, by the key check
+        failing = {r.get("label") for r in sources._t212_status() if r.get("ok") is False and not r.get("note")}
+    except Exception:
+        failing = set()
     out = []
     for key, p in items:
+        if p.get("source") in failing:
+            continue
         out.append(_finding(f"source:{key}", "problem", f"{p['source']}: could not be read",
                             p["message"],
                             "If it is a file you uploaded, upload it again (Settings → Statements). If it is a "

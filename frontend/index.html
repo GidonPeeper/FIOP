@@ -95,6 +95,13 @@
     .live > span:last-child, .live{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .live .dot{ flex-shrink:0; width:6px; height:6px; border-radius:50%; background:var(--green); }
     .live .dot.amber{ background:var(--amber); animation:pulse 1.6s infinite; }      /* moving only while something is happening */
+    /* what the check-up found: a quiet link at the right of the status line, straight to it */
+    .cu-link{ margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-xs); font-weight:500;
+      color:var(--amber); text-decoration:none; white-space:nowrap; border-radius:var(--r-xs); }
+    .cu-link::before{ content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .cu-link.red{ color:var(--red); }
+    .cu-link:hover{ text-decoration:underline; }
+    @media (pointer:coarse){ .cu-link{ padding:12px 0; margin:-12px 0 -12px auto; } }
     @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
     .is-stale #v-value, .is-stale #v-today, .is-stale #p-num{ opacity:.55; transition:opacity .3s; }
     .hdr-acts{ display:flex; gap:2px; flex-shrink:0; }
@@ -791,7 +798,7 @@
       </div>
   </div></header>
   <div class="wrap">
-    <div class="statusbar"><div id="live" class="live"></div><span id="demo-pill" class="pill amber" hidden>Example data</span></div>
+    <div class="statusbar"><div id="live" class="live"></div><span id="demo-pill" class="pill amber" hidden>Example data</span><a id="cu-link" class="cu-link" href="/settings#checkup" hidden></a></div>
     <div id="notice" class="notice" role="status" hidden></div>
 
     <!-- ============ OVERVIEW: what do I have and how is it doing ============ -->
@@ -1490,14 +1497,43 @@
     /* ---- tabs ---- */
     const PAGES=["overview","holdings","analysis","income","money"], OLD={performance:"analysis",insights:"analysis",tax:"income",networth:"money"};
     const loaded=new Set();
-    function showPage(name){
+    // Each section keeps its place: back on a section, you are where you left it. The section you
+    // are on, tapped again, goes to its top.
+    const PLACE={};
+    function showPage(name,opening){
       name=OLD[name]||name; if(!PAGES.includes(name)) name="overview";
+      const again=name===current&&!opening;
+      if(!opening) PLACE[current]=scrollY;
       current=name;
       document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
       document.querySelectorAll(".tabbar button").forEach(b=>{ if(b.dataset.page===name) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
       try{ history.replaceState(null,"",name==="overview"?location.pathname:"#"+name); }catch(e){}
       loadPage(name);
-      window.scrollTo(0,0);
+      window.scrollTo(0,again?0:PLACE[name]||0);
+    }
+    /* ---- keep your place ---- iPhone Safari does not hold the view still while content above it is
+       still loading (Chrome does: scroll anchoring). So a place the page opens at (where you were before
+       Settings or a reload) is kept until the page has loaded, or until you scroll or tap yourself. */
+    function keepPlace(to,ms){
+      let done=false, raf=0;
+      const STOP=["touchstart","wheel","keydown","mousedown"];
+      const go=()=>{ raf=0; if(!done) to(); };
+      const ro=window.ResizeObserver?new ResizeObserver(()=>{ if(!raf) raf=requestAnimationFrame(go); }):null;
+      const stop=()=>{ if(done) return; done=true; if(ro) ro.disconnect(); STOP.forEach(t=>removeEventListener(t,stop,true)); };
+      if(ro) ro.observe(document.body);
+      STOP.forEach(t=>addEventListener(t,stop,{capture:true,passive:true}));
+      setTimeout(stop,ms||8000);
+      go();
+    }
+    // Saved when you leave (Settings, a reload, the app put away), for this browser tab only.
+    function savePlace(){ PLACE[current]=scrollY; try{ sessionStorage.setItem("fiop.place",JSON.stringify({tab:current,y:PLACE})); }catch(e){} }
+    addEventListener("pagehide",savePlace);
+    document.addEventListener("visibilitychange",()=>{ if(document.hidden) savePlace(); });
+    function restorePlace(start){
+      let saved=null; try{ saved=JSON.parse(sessionStorage.getItem("fiop.place")||"null"); }catch(e){}
+      if(!saved||typeof saved.y!=="object") return start;
+      for(const k of PAGES) if(+saved.y[k]>0) PLACE[k]=+saved.y[k];
+      return start||(PAGES.includes(saved.tab)?saved.tab:"");
     }
     // the section bar: left and right arrows move between the five sections
     document.querySelector(".tabbar").addEventListener("keydown",e=>{
@@ -2829,6 +2865,9 @@
           b.textContent=n>9?"9+":String(n); b.classList.toggle("red",c.counts.problem>0);
         });
         $("setbtn").href=$("m-settings").href=n?"/settings#checkup":"/settings";
+        const cl=$("cu-link"); cl.hidden=!n;
+        if(n){ cl.textContent=`${n} ${n===1?"thing":"things"} to check ›`; cl.classList.toggle("red",c.counts.problem>0);
+          cl.setAttribute("aria-label",`${say}: open the check-up in Settings`); }
         $("setbtn").setAttribute("aria-label",n?`Settings: ${say}`:"Settings"); $("setbtn").title=n?`Settings: ${say}`:"Settings: accounts and data";
         if(n) $("m-settings").setAttribute("aria-label",`Settings: ${say}`); else $("m-settings").removeAttribute("aria-label");
         $("hdr-more").setAttribute("aria-label","More: currency, theme, settings, refresh"+(n?`. ${say}`:""));
@@ -2852,8 +2891,11 @@
         if(s.cash||s.fin){ CASH=s.cash||null; FIN=s.fin||null; try{ renderMoney(); renderFixed(); if(CASH) renderCashOpt(); }catch(e){} }
         setStale(s.at);
       }
-      const start=(location.hash||"").slice(1);
-      if(start&&!start.startsWith("lookup=")) showPage(start);   // #lookup=… opens the price lookup (lookup block)
+      try{ history.scrollRestoration="manual"; }catch(e){}   // keepPlace does it, once the page has loaded
+      const hash=(location.hash||"").slice(1), start=hash.startsWith("lookup=")?"":restorePlace(hash);
+      if(start) showPage(start,true);   // #lookup=… opens the price lookup (lookup block)
+      const y=PLACE[current]||0;
+      if(y>0) keepPlace(()=>{ if(Math.abs(scrollY-y)>2) scrollTo(0,y); });
       addEventListener("hashchange",()=>{ const n=(location.hash||"").slice(1)||"overview"; if(n.startsWith("lookup=")) return; if(n!==current) showPage(n); });
       loadAll();
       setInterval(refreshLive,30000);

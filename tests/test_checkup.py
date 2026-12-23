@@ -180,6 +180,24 @@ class DataTest(unittest.TestCase):
         with mock.patch.object(sources, "_problems", {}):
             self.assertEqual(checkup._check_source_problems(ctx()), [])
 
+    def test_refused_trading212_key_is_said_once(self):
+        trades = {"trades:Trading212": {"source": "Trading212", "message": "Its trade history could not be read.",
+                                        "at": time.time()}}
+        with mock.patch.object(sources, "_problems", trades), \
+                mock.patch.object(sources, "_t212_status", return_value=[{"label": "Trading212", "ok": False}]):
+            self.assertEqual(checkup._check_source_problems(ctx()), [])     # the key check says it
+        with mock.patch.object(sources, "_problems", trades), \
+                mock.patch.object(sources, "_t212_status", return_value=[{"label": "Trading212", "ok": True}]):
+            self.assertEqual(ids(checkup._check_source_problems(ctx())), {"source:trades:Trading212"})
+
+    def test_trading212_key_links_to_connected_accounts(self):
+        with mock.patch.object(sources, "_t212_status", return_value=[{"label": "Trading212", "ok": False, "error": "HTTP 401"}]), \
+                mock.patch("backend.connectors.trading212.accounts",
+                           return_value=[mock.Mock(label="Trading212", isa=None)]):
+            [f] = checkup._check_trading212_keys(ctx())
+        self.assertEqual(f["target"], "/settings#connected")
+        self.assertIn("remove it in Settings", f["action"])
+
     def test_damaged_cash_or_budget_file(self):
         err = DataFileError(Path("/x/cash_accounts.json"), "it is empty or cut off")
         with mock.patch("backend.finances._load_raw", return_value=({}, False)):
