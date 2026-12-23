@@ -133,7 +133,7 @@ The message says what is wrong. The usual ones:
 | *"No trades or positions found"* | Check it is the right report: Trading 212 *Activity statement* (Invest account), Trade Republic *Account statement* or *Transaction export* |
 | *"could not be read just now"* on a statement you uploaded before | The file is damaged: upload it again, or restore a backup |
 
-On a free host a very long PDF can take a minute or two. Keep the page open.
+On a small host a long PDF can take a while. Keep the page open.
 
 ### Your statement is old
 
@@ -155,7 +155,8 @@ If nothing happened in the account since, there is nothing to do.
    also has a key.
 5. **Tax figures** are estimates. The UK tax card uses today's exchange rate;
    HMRC uses the rate on each trade date. When a new tax year starts before the
-   app is updated, the tax cards say so.
+   app is updated, the tax cards say so. More:
+   [Known limits](README.md#known-limits).
 
 Still wrong? [Report it](#reporting-a-bug).
 
@@ -252,9 +253,10 @@ restart, log in, restore the backup.
 
 ### It is slow, or takes a minute to open
 
-The free plan sleeps after 15 minutes without visits and needs about a minute to
-wake; the first ~10 minutes after a start are slow. The app keeps itself awake
-while it runs. See [DEPLOY_RENDER.md](DEPLOY_RENDER.md).
+Render's free plan sleeps after 15 minutes without visits and needs about a
+minute to wake. The app keeps itself awake while it runs. It is also slow just
+after a start, while it loads prices and rebuilds your history. See
+[DEPLOY_RENDER.md](DEPLOY_RENDER.md#sleep-and-keep-alive).
 
 ## Your data
 
@@ -292,7 +294,7 @@ To remove one account only, use Settings → Connected accounts → ✕.
 ## Updating
 
 - **Your own computer:** stop the app, run `./run.sh update` (Windows:
-  `run.bat update`), start it again. Your data and `.env` are never touched.
+  `run.bat update`), start it again. Your data and `.env` are not touched.
 - **A fork on Render:** on GitHub, open your fork and press **Sync fork**.
   Render installs it within a few minutes.
 - **Docker:** `git pull`, then `docker compose up -d --build`.
@@ -314,7 +316,9 @@ When `./run.sh update` cannot update, it says why:
 
 ## Reporting a bug
 
-Open an issue at https://github.com/GidonPeeper/FIOP/issues. Include:
+Open an issue at https://github.com/GidonPeeper/FIOP/issues and pick **Bug
+report**. A security problem goes to [SECURITY.md](SECURITY.md) instead, not
+in a public issue. Include:
 
 - what you did, and the exact message you saw;
 - your version (Settings → Version and updates) and your system (Mac, Windows,
