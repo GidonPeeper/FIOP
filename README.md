@@ -5,16 +5,20 @@
 ![Runs locally](https://img.shields.io/badge/Runs-on%20your%20computer-0a7)
 ![MCP](https://img.shields.io/badge/Claude-MCP%20server-d97757)
 
-All your investments in one place: every broker, your cash, and what it all
-earns you. Open source, and it runs on your own computer.
+Your investments, cash and income from several brokers and banks in one
+dashboard. Open source, and it runs on your own computer.
 
 - **Your data stays with you.** It lives in one folder on your computer.
-  There is no account to create and no company server.
-- **Read-only.** The app only reads: it has no code to trade or move money.
-  You give it read-only keys or statement files, so it stores nothing that
-  could.
+  There is no account to create and no company server. The app does fetch
+  prices and news: see [What leaves your computer](#what-leaves-your-computer).
+- **Read-only.** The app has no code to trade or move money. It asks for
+  read-only keys or statement files.
 - **Ask Claude (optional).** Chat in the app with your own Anthropic API key,
   or connect the Claude app, and ask "how did my portfolio do this month?"
+
+One person built Fiop, with heavy use of an AI coding assistant; more than 800
+tests run on every push (Python 3.10 to 3.13, on Linux, Mac and Windows) and
+every package is pinned to one version with a checksum.
 
 ![The Overview tab: portfolio value, total return and a performance chart](docs/screenshots/overview.png)
 
@@ -24,7 +28,27 @@ earns you. Open source, and it runs on your own computer.
 | **Net worth** | **On a phone, in dark mode** |
 | ![Net worth: assets and liabilities, and cash interest](docs/screenshots/money.png) | <img src="docs/screenshots/phone.png" width="300" alt="The Overview tab on a phone in dark mode"> |
 
-All screenshots show the example data the app starts with.
+The screenshots show the example data the app starts with.
+
+## What you get
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart you can compare with the S&P 500. A portfolio map: one block per holding, sized by its share and coloured by today's change. Top movers, allocation, market indices and news |
+| **Holdings** | Your positions, merged across brokers by ISIN, with a total. Closed positions, a watchlist and an earnings calendar |
+| **Analysis** | A written summary, a health score, risk figures, a stress test, a correlation table, a 10-year projection, trading costs at three brokers and a small-cap screener |
+| **Income & tax** | Monthly cash flow. Dividends and interest received and expected, and realised gains by year. UK tax-year figures, tax-loss checks for the UK, US and NL, and how tax on investments works in your country |
+| **Net worth** | What you own and owe (investments, cash, savings, pensions, things you own, loans), and whether your cash earns the best rate you have |
+
+The search at the top looks up a share, fund, index, currency or crypto by
+name, ticker or ISIN: price, chart, key numbers (P/E, margins, debt, dividend
+yield and more) and what you hold of it.
+
+In **Settings** you choose your country, currency (EUR, GBP or USD) and
+colours. 23 countries have a page on how tax on investments works there, with
+links to the official sources and the date it was checked. The app's own tax
+calculations cover the UK, the US and the Netherlands only. All of it is
+general information, not advice.
 
 ## Start
 
@@ -34,13 +58,11 @@ Download the app and open it:
 - [**Mac** with an Intel processor, macOS 15+](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac-Intel.dmg)
 - [**Windows** 10 or 11](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Windows-Setup.exe)
 
-An older Mac, or Linux? Use the steps under **From the code** below.
+Apple menu → About This Mac shows "Chip: Apple M…" on a Mac with Apple
+silicon.
 
-Not sure which Mac you have? Apple menu → About This Mac: "Chip: Apple M…"
-is Apple silicon.
-
-The app isn't signed by Apple or Microsoft yet, so the first time your
-computer asks if you trust it:
+The app is not signed by Apple or Microsoft, so your computer asks if you
+trust it the first time:
 
 - **Mac:** open the download and drag Fiop to Applications, then open Fiop.
   When the Mac says it can't check Fiop, click **Done**, open **System
@@ -49,11 +71,10 @@ computer asks if you trust it:
   When "Windows protected your PC" appears, click **More info → Run anyway**.
 
 Fiop opens in your browser with example data. Add your first account in
-**Settings** and the examples disappear. Fiop tells you when a new version is
-out. Full guide: [SETUP.md](SETUP.md). Something not working?
-[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+**Settings** and the examples disappear. Full guide: [SETUP.md](SETUP.md).
+Something not working? [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
-**From the code** (Linux, or to change the app): you need
+**From the code** (Linux, an older Mac, or to change the app): you need
 [Python 3.10+](https://www.python.org/downloads/) and Git.
 
 ```bash
@@ -62,39 +83,123 @@ cd FIOP
 ./run.sh            # Windows: double-click run.bat
 ```
 
-Update later with `./run.sh update`.
+Update later with `./run.sh update`. Docker: see [SETUP.md](SETUP.md#from-the-code).
+
+## Brokers and banks
+
+**Settings → Add an account** lists 49 brokers and banks. The app reads these
+itself:
+
+| Account | How it connects | What it reads | Tested with a real account |
+|---|---|---|---|
+| Trading 212 | Read-only API key | Positions, trades, dividends, cash | not yet |
+| Interactive Brokers | Flex Web Service token and query | Positions, the last 365 days of trades, dividends, cash | not yet |
+| eToro | Read-only API key | Positions, cash | not yet |
+| Bitvavo | Read-only API key | Positions, cash | not yet |
+| Starling | Personal access token | Balance | not yet |
+| Wise | API token (choose Read only) | Balance | not yet |
+| EU and EEA banks | Bank link through Enable Banking, approved at your bank | Balance | not yet |
+| DEGIRO | Account statement file (PDF or CSV) | Trades, dividends, interest | not yet |
+| Trade Republic | Transaction export (CSV) or account statement (PDF) | Trades, dividends, interest | not yet |
+| Trading 212 | Activity statement (PDF) or history export (CSV) | Trades, dividends, interest | not yet |
+| Trade Republic | [Sign-in](#trade-republic-sign-in), off unless you switch it on | Positions, trades, dividends, cash | no |
+
+For the other brokers and banks the list shows how to export a file there.
+You upload a positions CSV and check which column is which, or you type the
+balance. That gives positions or a balance, not your history.
+
+A PDF statement is checked against the statement's own balance or totals. The
+steps for each broker were compared with the broker's help pages on
+26 November 2026; steps that could not be confirmed are marked in the app.
+
+### Trade Republic sign-in
+
+Add Trade Republic by uploading its **transaction export** or account
+statement. A file gives the app no access to your account.
+
+The app can also sign in the way Trade Republic's website does: phone number
+and PIN, then you approve in the Trade Republic app. This is switched off,
+because it cannot be read-only: Trade Republic has no read-only key, so a
+sign-in gives an app the same access as its website. To use it anyway, add
+`TR_SIGNIN=1` to `.env` and start the app again. Then:
+
+- Your PIN is sent to Trade Republic once and is not stored.
+- The sign-in is kept in memory only, not on disk, in a backup or in the
+  cloud copy. After a restart you sign in again; your last numbers stay.
+- The app's own code only reads positions, cash and history.
+- It is unofficial. It can stop working when Trade Republic changes its app,
+  it may be against their terms, and it has not been tested with a real
+  account.
+
+## What leaves your computer
+
+Your statements, keys and amounts stay in the `data` folder. The app does
+contact these services:
+
+| Service | What is sent | When |
+|---|---|---|
+| Yahoo Finance | The tickers and ISINs of your holdings and watchlist, and what you type in the search. No amounts | While the app runs |
+| News sites (CNBC, MarketWatch, Yahoo Finance, feeds of your country, and NewsAPI if you set `NEWSAPI_KEY`) | A request for headlines | While the app runs |
+| GitHub | A request for the newest version, at most once a day | The downloaded app, until you switch it off in Settings. From the code: only if you switch it on |
+| Your broker or bank | Your key or token, to read your account | Only for accounts you connect |
+| Anthropic | Your questions and the numbers Claude reads to answer them | Only if you save an API key and chat, or connect the Claude app |
+| A private GitHub repository of yours | An encrypted copy of your data | Only if you set `GITHUB_TOKEN` (the Render setup) |
+
+Each of these sees your IP address, as any website does. The pages of the app
+load nothing from other sites. The first start from the code downloads its
+packages from PyPI, and `./run.sh update` fetches the code from GitHub.
+
+## Known limits
+
+- **Figures can be wrong.** Check them against your broker, bank and tax
+  authority before you rely on them.
+- **Prices come from Yahoo Finance** through an unofficial library. They can
+  be late or missing, and they stop when Yahoo changes its site, until the
+  app is updated.
+- **UK gains on shares in another currency** are converted at today's
+  exchange rate. HMRC uses the rate on each trade date.
+- **Tax figures are estimates**, and only for the UK, the US and the
+  Netherlands.
+- **Most brokers in the list have no connector.** See
+  [Brokers and banks](#brokers-and-banks). Statement files do not update
+  themselves: you upload a new one.
+- **The Trade Republic sign-in** has not been tested against the live
+  service.
+- **Windows and Docker** are covered by the automated tests but have had
+  little everyday use.
+- **The installers are not code-signed.** Releases up to 0.3.1 have no
+  checksum file; later ones come with `SHA256SUMS.txt`.
+- **On your own computer the `data` folder and a downloaded backup are not
+  encrypted.** Only the cloud copy is.
+- **One user per copy.** There is one login, not accounts for several people.
 
 ## On your phone
 
-Fiop works in your phone's browser, and you can add it to your home screen
-like an app. The phone doesn't run Fiop itself: it opens a copy of Fiop that
-runs on your computer or on a web host. Pick one:
+Fiop works in your phone's browser, and you can add it to your home screen.
+The phone opens a copy of Fiop that runs on your computer or on a web host:
 
 | | On your computer | On Render (a web host) |
 |---|---|---|
-| Your phone works | While the computer is on and awake, with Fiop running | Always, even when your computer is off |
-| From where | The same Wi-Fi as your computer (anywhere with Tailscale) | Anywhere |
-| Your data | Stays on your computer | Runs on Render's server, and is saved encrypted in a private GitHub repository of yours |
-| You need | A Mac or Linux computer, and Terminal | Free GitHub and Render accounts |
-| Setup | About 10 minutes | About 30 minutes |
+| Your phone works | While the computer is on, with Fiop running | Also when your computer is off |
+| From where | The same Wi-Fi (anywhere with Tailscale) | Anywhere |
+| Your data | Stays on your computer | On Render's server, and saved encrypted in a private GitHub repository of yours |
+| You need | A Mac or Linux computer, and Terminal | GitHub and Render accounts |
 
-Both are free. Both use a password, so only you can open your Fiop.
+Both need a password.
 
 ### On your computer
 
-The downloaded app only answers its own computer for now, and so does
-`run.bat` on Windows. This route uses the code version on a Mac or Linux.
+The downloaded app and `run.bat` on Windows answer only their own computer.
+This route uses the code version on a Mac or Linux.
 
 1. Install Fiop with the steps under **From the code** above. If the
    downloaded app is running, quit it.
-2. Set a password. In Terminal, in the `FIOP` folder, run `cp .env.sample .env`.
-   Open `.env` (on a Mac: `open -e .env`) and fill in:
+2. Set a password. In the `FIOP` folder, run `cp .env.sample .env`. Open
+   `.env` and fill in:
    - `DASHBOARD_USER`: a username
    - `DASHBOARD_PASSWORD`: a long password
    - `DASHBOARD_SECRET`: a long random text. Make one with
      `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
-
-   Save the file.
 3. Start Fiop with `HOST=0.0.0.0 ./run.sh`. It shows the address for your
    phone, such as `http://192.168.1.20:8000`. If your Mac asks whether Python
    may accept incoming connections, click **Allow**.
@@ -105,30 +210,23 @@ The downloaded app only answers its own computer for now, and so does
 Used the downloaded app on a Mac before? To keep its data, start with
 `FIOP_DATA_DIR="$HOME/Library/Application Support/Fiop" HOST=0.0.0.0 ./run.sh`.
 
-How it works: your phone talks to Fiop on your computer, over your Wi-Fi.
+- The connection over Wi-Fi is not encrypted. Use it only on a Wi-Fi you
+  trust, such as at home.
+- If your phone can't reach Fiop any more, the computer may be asleep or have
+  a new address. `./run.sh` shows the current one.
 
-- Keep the computer on, with Fiop running in its Terminal window. A laptop
-  sleeps when you close the lid, and then your phone can't reach Fiop.
-- The connection over Wi-Fi isn't encrypted. Only open Fiop this way on a
-  Wi-Fi you trust, such as at home.
-- If your phone can't reach Fiop any more, your router may have given the
-  computer a new address. `./run.sh` shows the current one.
-
-**Away from home.** Install [Tailscale](https://tailscale.com) (free for
-personal use) on your computer and your phone, and sign in with the same
-account on both. Start Fiop with `HOST=0.0.0.0 ./run.sh`. The Tailscale app on
-your phone lists your computer with an address that starts with `100.`. Open
-`http://<that address>:8000`. Tailscale encrypts the connection and the
-address doesn't change, so this works at home too. Your computer still has
-to be on.
+**Away from home.** Install [Tailscale](https://tailscale.com) on your
+computer and your phone, with the same account on both. Start Fiop with
+`HOST=0.0.0.0 ./run.sh`. The Tailscale app on your phone lists your computer
+with an address that starts with `100.`. Open `http://<that address>:8000`.
+Tailscale encrypts the connection.
 
 ### On Render
 
-This is the setup Fiop's maker uses. Render runs your own copy of Fiop on its
-server, day and night, at an address like `https://….onrender.com`. Render
-wipes its disk at every restart. So Fiop saves your data in a private GitHub
-repository of yours, encrypted with your `DASHBOARD_SECRET`, and loads it back
-when it starts.
+Render runs your own copy of Fiop at an address like `https://….onrender.com`.
+Render wipes its disk at every restart. So Fiop saves your data in a private
+GitHub repository of yours, encrypted with your `DASHBOARD_SECRET`, and loads
+it back when it starts.
 
 1. **Copy the code.** Sign in to GitHub, open this repository and click
    **Fork**. Your fork is public, but it only holds code.
@@ -138,7 +236,7 @@ when it starts.
    - GitHub → your picture → **Settings → Developer settings → Personal access
      tokens → Fine-grained tokens → Generate new token**. Repository access:
      **Only select repositories** → `fiop-data`. Permissions:
-     **Contents: Read and write**. Choose a long expiry, then copy the token.
+     **Contents: Read and write**. Copy the token.
 3. **Start it.** At [render.com](https://render.com), sign up with GitHub.
    Click **New → Blueprint**, pick your fork and fill in:
 
@@ -146,7 +244,7 @@ when it starts.
    |---|---|
    | `DASHBOARD_USER` | a username |
    | `DASHBOARD_PASSWORD` | a long password |
-   | `DASHBOARD_SECRET` | a long random text, 40+ characters (a password manager can make one). It encrypts your data: keep a copy and never change it |
+   | `DASHBOARD_SECRET` | a long random text, 40+ characters. It encrypts your data: keep a copy and do not change it |
    | `GITHUB_TOKEN` | the token from step 2 |
    | `GITHUB_REPO` | `your-github-name/fiop-data` |
    | `DISPLAY_CURRENCY` | `EUR`, `GBP` or `USD` |
@@ -158,106 +256,24 @@ when it starts.
    **Settings → App and data → Where your data is saved** should say **Cloud
    backup on**.
 5. On your phone, open the same address, sign in and add it to your home
-   screen (as in step 5 above).
+   screen.
 
-Good to know:
+The app saves nothing to a public repository. To update, open your fork on
+GitHub and click **Sync fork**. The GitHub token ends on the date you chose:
+make a new one before then and put it in `GITHUB_TOKEN` on Render.
 
-- **Free plan.** Render gives 750 free hours a month: enough for one copy that
-  is always on. Fiop keeps itself awake. Just after a restart it is slow for
-  about 10 minutes.
-- **Updates.** When a new version is out, open your fork on GitHub and click
-  **Sync fork**. Render installs it within a few minutes; your data stays.
-- **The GitHub token ends** on the date you chose. Before then, make a new one
-  and paste it into `GITHUB_TOKEN` on the service's **Environment** page in
-  Render.
-- More details, such as bank links: [DEPLOY_RENDER.md](DEPLOY_RENDER.md).
-  A tunnel to your own computer with your own web address:
-  [HOSTING.md](HOSTING.md).
-
-## What you get
-
-| Tab | What it shows |
-|---|---|
-| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart (1W to all time) you can compare with the S&P 500. A portfolio map: one block per holding, sized by its share of the portfolio and coloured green or red by today's change. Top movers, allocation, market indices and market news |
-| **Holdings** | Every position, merged across brokers by ISIN, with a total. Closed positions, a watchlist and an earnings calendar |
-| **Analysis** | A written summary, a health score, risk figures with an explanation, a stress test, a correlation table, a 10-year projection, and tools: trading costs at three brokers and a small-cap screener |
-| **Income & tax** | Monthly cash flow (salary and other income, regular payments, what is left). Dividends and interest received and expected, and realised gains by year. Ways to save, UK tax-year figures, tax-loss checks for the UK, US and NL, and how tax on investments works in your country |
-| **Net worth** | What you own and owe (investments, cash, savings, pensions, things you own, loans), and whether your cash earns the best rate you have |
-
-On every tab, the search at the top looks up the price of any share, fund,
-index, currency or crypto by name, ticker or ISIN: today's change, a chart,
-key facts and what you hold of it. A link like `/#lookup=NVDA` opens it.
-
-Opening a holding or a looked-up share also shows its key numbers for your own
-analysis: P/E, forward P/E, EV/EBITDA, revenue, EBITDA, margins, return on
-equity, growth, debt, cash, free cash flow, dividend yield and beta (for a fund:
-yearly cost, returns and what it holds). Each has a ? that explains the number
-in plain words.
-
-## Make it yours
-
-Choose these in **Settings**; they are saved with your data.
-
-- **Your country.** 23 countries have a page on how tax on investments works
-  there (gains, dividends, interest, funds, tax-free accounts, losses, what to
-  report), each figure taken from the tax authority's own site with the date
-  it was checked, plus news feeds in the local language. General
-  information, not advice. The app's own tax calculations cover the UK, the
-  US and the Netherlands.
-- **Currency.** Amounts in euros, pounds or dollars.
-- **Colours.** A base and a secondary colour, in light or dark. Whatever you
-  pick is adjusted so text stays readable.
-
-It also works on your phone: see [On your phone](#on-your-phone).
-
-## Brokers and banks
-
-Pick yours from a list of about 50 in **Settings → Add an account**. The app
-shows the simplest way that works, with numbered steps.
-
-| Way | Works for | What it reads |
-|---|---|---|
-| Read-only key | Trading 212, Interactive Brokers, eToro, Bitvavo, Starling, Wise | Positions, trades, dividends, cash |
-| Statement file | DEGIRO, Trade Republic, Trading 212 | Full history, checked against the statement's own totals |
-| Sign-in, off unless you switch it on | Trade Republic (unofficial and not read-only: see below) | Positions, cash, history |
-| Bank link | EU banks through Enable Banking (free for personal use) | Balances |
-| Positions file | Any other broker (CSV) | Positions |
-| Typed balance | Any bank, savings or pension account | Balance |
-
-The steps for each broker were checked against the broker's own help pages on
-26 November 2026. Steps that could not be confirmed are marked in the app.
-
-### Trade Republic sign-in
-
-Add Trade Republic by uploading its **transaction export** or account
-statement. A file gives the app no access to your account at all, and it
-holds your full history.
-
-The app can also sign in the way Trade Republic's own website does: phone
-number and PIN, then you approve in the Trade Republic app. That is switched
-off, because it cannot be read-only: Trade Republic has no public API and no
-read-only key, so a sign-in gives an app the same access as its website. To
-use it anyway, add `TR_SIGNIN=1` to `.env` and start the app again. Then:
-
-- Your PIN is sent to Trade Republic once and never stored.
-- The sign-in is kept in memory only: never on disk, in a backup or in the
-  cloud copy. When the app restarts you sign in again; your last numbers stay.
-- The app's own code only reads positions, cash and history.
-- It is unofficial: it can stop working when Trade Republic changes its app,
-  it may be against their terms, and it has not been tested with a real
-  account yet.
+More: [DEPLOY_RENDER.md](DEPLOY_RENDER.md) (sleep, saving, bank links) and
+[HOSTING.md](HOSTING.md) (a tunnel to your own computer).
 
 ## Ask Claude
 
 Claude can answer questions from your own numbers: performance, holdings,
-dividends, net worth, risk and tax figures. It gets twelve read-only tools and
-nothing else, among them the price of any share and the tax overview for your
-country. Two ways, both optional:
+dividends, net worth, risk and tax figures. It gets twelve read-only tools.
+Two ways, both optional:
 
 - **Chat in the app.** Paste your own Anthropic API key in Settings → Ask
-  Claude. You pay Anthropic per question, usually a few cents.
-- **Connect the Claude app** (uses your Claude Pro or Max plan). Fiop is an
-  MCP server:
+  Claude. You pay Anthropic per question.
+- **Connect the Claude app** (uses your Claude plan). Fiop is an MCP server:
 
 ```bash
 ./run.sh claude     # prints the command to connect Claude Code or Claude Desktop
@@ -267,28 +283,20 @@ Steps, costs and privacy notes: [MCP.md](MCP.md).
 
 ## Your data and safety
 
-- Everything you add is saved in the `data` folder, which git ignores. Back
-  it up with **Settings → Download a backup**, and keep that file private.
-  How to back up, update, move or start over:
+- What you add is saved in the `data` folder, which git ignores. Back it up
+  with **Settings → Download a backup**, and keep that file private. How to
+  back up, update, move or start over:
   [SETUP.md](SETUP.md#5-back-up-update-move-or-start-over).
 - **Check-up.** Settings → App and data → Check-up says when something needs
-  attention and what to do: a refused key, an old statement, no recent
-  backup, tax rules for a past year, a newer version.
-- Broker keys must be read-only: the steps say which boxes to tick. The app
-  cannot check that for you, so tick them. Keys are saved in the `data`
-  folder and never sent back to the browser.
-- The app stores nothing that can trade or move money, as long as your keys
-  are read-only. The one way in that is not read-only, the
-  [Trade Republic sign-in](#trade-republic-sign-in), is switched off and
-  never stored.
-- Without a password the app answers only your own computer. To use it from
-  your phone or the internet, set a password first: see
-  [On your phone](#on-your-phone).
-- Prices come from Yahoo Finance and news from public news sites. The app
-  asks them only for prices and headlines: your amounts and files stay on
-  your computer. No AI service is needed; Claude is optional, and only the chat
-  you start sends your numbers to Anthropic. Tax figures are
-  estimates, not advice.
+  attention: a refused key, an old statement, no recent backup, tax rules for
+  a past year, a newer version.
+- Make your broker keys read-only: the steps say which boxes to tick. The app
+  cannot check this for you. Keys are saved in the `data` folder. The browser
+  gets them back only as dots and, for a long key, its last four characters.
+- Without a password the app answers only a browser on the same computer. To
+  use it from your phone or the internet, set a password first.
+- How the app is protected and what it does not protect against:
+  [SECURITY.md](SECURITY.md).
 
 ## For developers
 
@@ -304,29 +312,22 @@ prices from yfinance.
 | `backend/connectors/` | One file per broker or bank; `registry.py` links them to the list |
 | `backend/broker_catalog.json` | The list of institutions and their steps (data, not code) |
 | `backend/importers/` | Statement files (PDF, CSV) to the app's own format |
-| `backend/positions.py`, `realized.py`, `trend.py` | Cost basis, realized profit, and the daily history rebuilt from trades |
-| `backend/mcp_server.py`, `mcp_tools.py` | The Claude connector |
-| `backend/chat.py` | Chat in the app (your own Anthropic API key), using the connector's tools |
+| `backend/positions.py`, `realized.py`, `trend.py` | Cost basis, realised profit, and the daily history rebuilt from trades |
+| `backend/mcp_server.py`, `mcp_tools.py`, `chat.py` | The Claude connector and the chat in the app |
 | `backend/countries/` | One file per country: the tax overview and news feeds (data, see `SCHEMA.md` there) |
-| `backend/lookup.py` | The price lookup |
-| `backend/keynumbers.py` | Key numbers of a share or fund (P/E, EBITDA, margins...) |
-| `backend/prefs.py` | Choices made in Settings: country, currency, time zone, colours |
+| `backend/security.py` | Sign-in, sessions and the safety headers |
 | `frontend/` | The dashboard and Settings pages |
 
-Statement files can also be converted from the command line, for example
-`python -m backend.importers.degiro_pdf "Account.pdf" data/degiro_account.csv`.
-
-Want to add a broker or fix a step? See [CONTRIBUTING.md](CONTRIBUTING.md).
-Keeping the app right over the years (UK tax year, country pages, broker
-steps, dependencies, releases): [MAINTAINING.md](MAINTAINING.md).
+To add a broker or fix a step: [CONTRIBUTING.md](CONTRIBUTING.md). Yearly jobs
+and releases: [MAINTAINING.md](MAINTAINING.md). What changed:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Your responsibility
 
 Fiop gives information, not advice. Nothing in it is financial, investment or
-tax advice, or a recommendation to buy or sell. Figures can be wrong: check
-them against your broker, bank and tax authority before you rely on them.
-The software comes with no warranty, and you use it at your own risk. The
-full text is in [DISCLAIMER.md](DISCLAIMER.md); by using Fiop you accept it.
+tax advice, or a recommendation to buy or sell. The software comes with no
+warranty, and you use it at your own risk. The full text is in
+[DISCLAIMER.md](DISCLAIMER.md); by using Fiop you accept it.
 
 ## License
 
