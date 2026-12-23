@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem (private)
+    url: https://github.com/GidonPeeper/FIOP/security/advisories/new
+    about: Do not open a public issue for a security problem. This form is private. See SECURITY.md.
+  - name: Help when something goes wrong
+    url: https://github.com/GidonPeeper/FIOP/blob/main/TROUBLESHOOTING.md
+    about: The usual problems, with what to do.

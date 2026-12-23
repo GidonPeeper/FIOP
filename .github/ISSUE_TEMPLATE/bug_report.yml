@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work, or a number looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not paste or attach statements, the `data` folder, a backup file, `.env`, keys, tokens or passwords. Cover amounts and account numbers in screenshots. Use made-up numbers to show a problem.
+
+        A security problem does not belong here: use **Security → Report a vulnerability** on this repository.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and the exact message you saw.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → Version and updates.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: How you run Fiop
+      options:
+        - The downloaded app on a Mac
+        - The downloaded app on Windows
+        - From the code (run.sh or run.bat)
+        - Docker
+        - Render
+        - Another way
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and browser
+      placeholder: macOS 15, Safari
+  - type: input
+    id: holding
+    attributes:
+      label: For a holding without a price
+      description: Its ISIN and the broker. An ISIN is public and is fine to share.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: This report holds no statements, keys, passwords or real amounts.
+          required: true
