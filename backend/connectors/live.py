@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
@@ -20,6 +21,8 @@ from ..positions import Trade
 # (connect, read) seconds. A slow institution must never hold up the dashboard;
 # connections.py also waits only a few seconds before using the last result.
 TIMEOUT = (5, 20)
+_REDIRECTS = (301, 302, 303, 307, 308)
+_MAX_REDIRECTS = 3
 
 
 class ConnectorError(Exception):
@@ -72,9 +75,24 @@ def request(name: str, url: str, *, headers: dict | None = None, params: dict | 
             timeout=TIMEOUT) -> requests.Response:
     """GET `url`. Network and HTTP problems become a ConnectorError without
     the URL or any credential in it (`from None` drops the original exception,
-    whose text includes the URL)."""
+    whose text includes the URL).
+
+    A redirect is followed only on the same host over https: the key travels
+    in the headers (or, for IBKR, in the address), and `requests` would send
+    most of those headers on to any address a redirect names."""
     try:
-        resp = requests.get(url, headers=headers, params=params, auth=auth, timeout=timeout)
+        for _ in range(_MAX_REDIRECTS + 1):
+            resp = requests.get(url, headers=headers, params=params, auth=auth, timeout=timeout,
+                                allow_redirects=False)
+            if resp.status_code not in _REDIRECTS:
+                break
+            old, new = urlsplit(url), urlsplit(urljoin(url, resp.headers.get("location") or ""))
+            if (new.scheme, new.netloc.lower()) != (old.scheme, old.netloc.lower()):
+                raise ConnectorError(f"{name} sent the app on to another address, which it does not follow. "
+                                     "Try again later.")
+            url, params = new.geturl(), None       # the new address carries its own query
+        else:
+            raise ConnectorError(f"{name} kept sending the app on to another address. Try again later.")
     except requests.Timeout:
         raise ConnectorError(f"{name} did not answer in time. Try again later.") from None
     except requests.RequestException:

@@ -35,7 +35,7 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import appstate
+from . import appstate, net
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_FILE = ROOT / "backend" / "build.json"    # written when the app is built (desktop/build.py)
@@ -43,6 +43,7 @@ DEFAULT_REPO = "GidonPeeper/FIOP"
 DEFAULT_BRANCH = "main"
 CHECK_EVERY = 24 * 3600        # at most one request a day
 TIMEOUT = 10
+MAX_ANSWER = 2_000_000       # bytes read of GitHub's answer (it is a few kB)
 
 _RELEASE = re.compile(r"^v?\d+(\.\d+){1,3}$")
 _GITHUB = re.compile(r"github\.com[:/]+([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$")
@@ -326,7 +327,7 @@ def _fetch_release(repo: str) -> dict:
         f"https://api.github.com/repos/{repo}/releases/latest",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "fiop"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        data = json.loads(r.read())
+        data = json.loads(net.read(r, MAX_ANSWER))
     tag = str(data.get("tag_name") or "").strip()
     if not _RELEASE.match(tag):
         raise ValueError("GitHub sent an unexpected answer")
@@ -344,7 +345,7 @@ def _fetch_latest(repo: str, branch: str) -> dict:
         f"https://api.github.com/repos/{repo}/commits/{branch}",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "stock-overview"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        data = json.loads(r.read())
+        data = json.loads(net.read(r, MAX_ANSWER))
     sha = str(data.get("sha") or "")
     when = (((data.get("commit") or {}).get("committer") or {}).get("date") or "")
     if not _SHA.match(sha):
