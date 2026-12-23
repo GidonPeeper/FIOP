@@ -5,6 +5,10 @@ What changed for users, newest first. Downloads are on the
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.4.0 (23 December 2026)
+
 Safety:
 
 - After five wrong passwords the login waits: one minute, then two, four, up
@@ -22,6 +26,12 @@ Safety:
 - Names and links from statements and news are shown as text and cannot run
   as code in the page.
 - In Docker the app runs as an ordinary user, not as root.
+- A statement file made to stall the app, or to fill its memory, is refused
+  in a moment. A file with `nan` or `inf` as a number is refused, not saved.
+- A key or token is never sent on when a server redirects to another address.
+- After you sign out, the Back button no longer shows your numbers.
+- The sign-in page runs only its own scripts.
+- Names in the CSV export cannot run as a formula in a spreadsheet.
 
 Building and packages:
 
@@ -33,6 +43,12 @@ Building and packages:
 
 Other:
 
+- On Windows, files are saved as UTF-8, so a name with any letter can be
+  saved and a backup opens on a Mac too.
+- The Claude connector is called `fiop`. A connector you added under the old
+  name keeps working.
+- The backup download is called `fiop-backup`.
+- A statement file that cannot be read is named on the dashboard.
 - Pages are compressed once, and saving is faster on a host.
 - The documentation says what leaves your computer, which connectors exist
   and what the known limits are.
