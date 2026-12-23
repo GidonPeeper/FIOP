@@ -151,6 +151,35 @@ class LinkTest(unittest.TestCase):
         self.assertEqual(self.run_js("lkSafeUrl", ["http://news.example/b"]), ["http://news.example/b"])
 
 
+class LoginPageTest(unittest.TestCase):
+    """The login page is the one page a stranger can open. It runs its own four
+    small scripts and nothing else: each is named by its checksum in the
+    page's Content-Security-Policy, so no 'unsafe-inline' applies there."""
+
+    PAGE = (FRONTEND / "login.html").read_text()
+
+    def policy(self) -> str:
+        m = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', self.PAGE)
+        self.assertIsNotNone(m, "login.html has no Content-Security-Policy of its own")
+        return m.group(1)
+
+    def test_the_policy_names_exactly_the_scripts_in_the_page(self):
+        import base64
+        import hashlib
+        scripts = re.findall(r"<script[^>]*>(.*?)</script>", self.PAGE, re.S)
+        want = "script-src " + " ".join(
+            "'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'" for s in scripts)
+        self.assertEqual(self.policy(), want, "a script changed: put this line in the page's policy")
+
+    def test_nothing_else_can_run(self):
+        self.assertNotIn("unsafe", self.policy())
+        self.assertNotIn("'self'", self.policy())
+        self.assertLess(self.PAGE.index("Content-Security-Policy"), self.PAGE.index("<script"))
+        self.assertEqual(re.findall(r"<script[^>]*\bsrc=", self.PAGE), [], "a script file would be refused")
+        self.assertEqual(re.findall(r"\bon[a-z]+\s*=", self.PAGE), [], "an on…= handler would be refused")
+        self.assertNotIn("javascript:", self.PAGE)
+
+
 @unittest.skipIf(NODE is None, "node is not installed")
 class EscapeTest(unittest.TestCase):
     def esc(self, page: str, text: str) -> str:

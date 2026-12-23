@@ -2,9 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <!-- Only the four scripts written in this page run here, each named by its checksum: nothing a
+       visitor can put in the address, and no other script, can run before you sign in.
+       Change a script and tests/test_frontend_safety.py prints the new line. -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'sha256-YbxtgQ09hFGHD2OU+FocVuqrR9XAok34e51Vxxp7poI=' 'sha256-Fqt72jkEmB8RYG/VLIdBYnmdcLROiDYYFzRhCPElFC0=' 'sha256-aM0bqyOxXbzEyianqBJtSUyaANCP/RtLyqD8fc3Qu6o=' 'sha256-yon94dJxflW00zTGIDAF8jNwahVTFTDFI1Aa+o02E1A='" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sign in · Fiop</title>
   <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0a0d10" />
