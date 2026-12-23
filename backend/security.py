@@ -247,7 +247,7 @@ HEADERS = (
     (b"cross-origin-opener-policy", b"same-origin"),
     (b"cross-origin-resource-policy", b"same-origin"),
     (b"permissions-policy", b"accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), "
-                            b"microphone=(), payment=(), usb=(), browsing-topics=()"),
+                            b"microphone=(), payment=(), usb=()"),
     (b"content-security-policy", CONTENT_SECURITY_POLICY.encode()),
 )
 HSTS = (b"strict-transport-security", b"max-age=31536000")

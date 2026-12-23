@@ -1521,5 +1521,16 @@ def index(request: Request):
     return _page("index.html", request)
 
 
+class _Static(StaticFiles):
+    """The app's own files (scripts, icons, the chart library). The browser
+    may keep a copy but asks each time whether it changed, as for the pages
+    (_page): without this it could go on using an old script after an update."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
+
 # Static assets (icons, manifest, etc.). Mounted last so routes take precedence.
-app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+app.mount("/", _Static(directory=FRONTEND_DIR, html=True), name="frontend")
