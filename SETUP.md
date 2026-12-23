@@ -1,29 +1,17 @@
 # Set up Fiop
 
-Fiop runs on your own computer. Your data stays in one folder on
-that computer and is sent nowhere. The app only reads your accounts: it can
-never trade or move money.
+Fiop runs on your own computer, and your data stays in one folder there. The
+app has no code to trade or move money. It does fetch prices and news: the
+README lists [what leaves your computer](README.md#what-leaves-your-computer).
 
 ## 1. Start it
 
 ### The app (easiest)
 
-Download it for your computer:
-[Mac with Apple silicon](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac.dmg) ·
-[Mac with Intel](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac-Intel.dmg) ·
-[Windows](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Windows-Setup.exe).
-On a Mac, Apple menu → About This Mac shows "Chip: Apple M…" for Apple silicon.
-The app needs macOS 13 or newer (Intel Macs: macOS 15), or Windows 10 or 11.
-On an older Mac, use [From the code](#from-the-code).
-
-**Mac:** open the download, drag Fiop to Applications and open it from there.
-The first time, the Mac says it can't check Fiop, because the app isn't signed
-by Apple yet. Click **Done**, open **System Settings → Privacy & Security**,
-scroll down and click **Open Anyway**. You only do this once.
-
-**Windows:** open the download to install Fiop. If your browser warns about
-the file, choose **Keep**. When "Windows protected your PC" appears, click
-**More info → Run anyway**. Fiop is then in the Start menu.
+Download the app for Mac or Windows and open it: the links, and what to
+click when your computer asks if you trust it, are in the README under
+[Start](README.md#start). On an older Mac or on Linux, use
+[From the code](#from-the-code).
 
 Fiop opens in your browser. While it runs you see its icon: in the Dock on a
 Mac, by the clock on Windows. Click the icon to open Fiop again; quit it from
@@ -33,9 +21,8 @@ the icon's menu. Your data is kept in your own folder, separate from the app:
 - Windows: `%APPDATA%\Fiop`
 
 **Updates:** Fiop checks once a day whether a new version is out and shows a
-download button in Settings → Version and updates. Install the new version
-over the old one; your data stays. (To switch the check off, use the same
-setting.)
+download button in Settings → Version and updates, where you can also switch
+the check off. Install the new version over the old one; your data stays.
 
 ### From the code
 
@@ -64,7 +51,7 @@ open the address it shows. To use another port (Mac and Linux):
 
 Prefer Docker? Copy `.env.sample` to `.env`, set `DASHBOARD_USER`,
 `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` in it, run `docker compose up -d`
-and open the same address. In Docker the app always asks for a login.
+and open the same address. In Docker the app asks for a login.
 
 ## 2. Add your accounts
 
@@ -74,10 +61,10 @@ own. Open **Settings**:
 | You use | What to do |
 |---|---|
 | Trading 212 | Add an account → Trading 212 → paste a read-only API key |
-| Trade Republic | Add an account → Trade Republic → upload the **Transaction export** or the account statement. (A sign-in exists but is switched off, because it cannot be read-only: README, "Trade Republic sign-in") |
+| Trade Republic | Add an account → Trade Republic → upload the **Transaction export** or the account statement. (A sign-in exists but is switched off, because it cannot be read-only: see [Trade Republic sign-in](README.md#trade-republic-sign-in)) |
 | DEGIRO | **Statements → DeGiro**: upload the **Account statement** as PDF or CSV (all dates). Read in English, Dutch, German, French, Spanish, Italian, Portuguese, Czech and Polish |
 | Interactive Brokers, eToro, Bitvavo, Starling, Wise | Add an account, then follow the steps shown |
-| Any other broker | Add an account → **Another broker or app** → upload its positions CSV, then check which column is which |
+| Another broker | Add an account → **Another broker or app** → upload its positions CSV, then check which column is which. This gives positions, not your history |
 | Bank, savings and pension accounts | **Your finances**: type in the balance, and the interest rate if you know it |
 | Loans, income, monthly payments, things you own | **Your finances**. Balances, loans and things you own make up your net worth (Net worth tab); income and payments your monthly cash flow (Income & tax tab) |
 
@@ -115,7 +102,7 @@ share either: they hold your statements and keys.
 
 | To | Do this |
 |---|---|
-| Back up | **Settings → App and data → Back up and restore → Download a backup**. One file with everything; keep it private. (Copying the `data` folder works too) |
+| Back up | **Settings → App and data → Back up and restore → Download a backup**. One file with your data and keys, not encrypted: keep it private. (Copying the `data` folder works too) |
 | Restore | The same card: choose the backup file, check what it holds, confirm. Your current files are kept in a dated folder first |
 | Update | Stop the app, run `./run.sh update` (Windows: `run.bat update`), start it again. Your data is not touched |
 | Move to another computer | Download a backup here. Do step 1 on the new computer, then restore the backup there. Copy `.env` too if you set a login |
@@ -126,17 +113,12 @@ share either: they hold your statements and keys.
 
 - **Something wrong?** **Settings → App and data → Check-up** says what needs
   attention and what to do. More help: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-- **Prices** come from Yahoo Finance. A share Yahoo does not know shows no
-  gain or loss (valued at what you paid). Without internet the app still
-  opens and shows everything at what you paid.
-- **Tax figures** are rules of thumb, not tax advice.
+- **Prices** come from Yahoo Finance. A holding without a price is counted
+  at what you paid.
+- **Tax figures** are estimates, not tax advice.
+- **What the app cannot do yet:** see [Known limits](README.md#known-limits).
 
 ## On your phone (optional)
 
-Two ways, both free, with step-by-step instructions in the README under
-[On your phone](README.md#on-your-phone):
-
-- **On your computer:** your phone opens Fiop on your computer over your
-  Wi-Fi. Your data stays on your computer, which must be on and awake.
-- **On Render:** your own copy of Fiop runs online, so your phone works
-  anywhere, even when your computer is off.
+Your phone can open Fiop on your computer over your Wi-Fi, or a copy of your
+own on Render. Steps for both: [On your phone](README.md#on-your-phone).

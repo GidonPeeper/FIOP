@@ -23,7 +23,7 @@ is old until someone updates it.
 | UK tax figures | `rules.UK_TAX_YEAR`, `rules.UK_RULES_CHECKED` | a later UK tax year has started (6 April) |
 | Country pages | `backend/countries/<CC>.json`: `tax_year`, `checked_on` | the page's tax year ended, or it was checked over ~13 months ago |
 | Broker steps | `backend/broker_catalog.json`: `researched_on` | checked over 18 months ago |
-| The app itself | git | a newer commit is on `main` (only if the user switched on the check) |
+| The app itself | git, or `backend/build.json` in the downloaded app | a newer release (the downloaded app) or a newer commit on `main` (from the code, only if the user switched on the check) |
 
 ## Every year: the UK tax year (6 April)
 
@@ -78,7 +78,7 @@ Each file in `backend/countries/` describes one tax year. The format is in
 ## Every year or so: the broker steps
 
 `backend/broker_catalog.json` has the steps to make a key or export a statement
-at about 50 brokers and banks. Brokers move their menus.
+at 49 brokers and banks. Brokers move their menus.
 
 1. For each institution, follow its `docs_url` (the broker's own help page)
    and compare the `steps`, `report_name` and `notes`.
@@ -167,27 +167,47 @@ they do not notice.
 
 ## How a change reaches users
 
-There are no releases: every commit on `main` is the new version.
+Every commit on `main` is the new version for people who run the code. The
+downloaded app gets a new version only with a release.
 
 | User runs it | They update with | They hear about it |
 |---|---|---|
-| on their own computer | `./run.sh update` (`git pull --ff-only`, then reinstall if `requirements.txt` changed) | the check-up, if they switched on the daily check |
+| the downloaded app | the download button in Settings → Version and updates | the check-up (the daily check is on unless they switched it off) |
+| from the code | `./run.sh update` (`git pull --ff-only`, then reinstall if `requirements.txt` changed) | the check-up, if they switched on the daily check |
 | on Render, from a fork | **Sync fork** on GitHub; Render then deploys | the check-up, likewise |
 | with Docker | `git pull`, `docker compose up -d --build` | the check-up, likewise |
 
 So:
 
-- **Keep `main` working.** Run the tests before you push. A broken `main`
-  reaches everyone who updates.
+- **Keep `main` working.** The tests run on every push and pull request
+  (`.github/workflows/ci.yml`). Run them before you push too.
 - **Write commit subjects in plain words.** `./run.sh update` shows them to
   users as "What changed".
 - **Never break old data.** Users keep their `data` folder for years: new code
   must read files written by old code. If the backup format must change, raise
   `backup.FORMAT` and keep reading the old one.
 - **New data files** go in `vault.FILES` (`backend/vault.py`), so they are in
-  the cloud copy, the backup and the cache checks automatically.
+  the cloud copy and the backup.
 - **Say it in the app.** A change users must act on (a new setting, a renewed
   key) belongs in the check-up as a finding, not only in the notes.
+
+## Making a release
+
+Releases so far: 0.1.0, 0.2.0, 0.3.0 and 0.3.1 (see [CHANGELOG.md](CHANGELOG.md)).
+
+1. Move the "Unreleased" lines in `CHANGELOG.md` under the new version and
+   date.
+2. On GitHub, publish a release with a tag such as `v0.4.0`.
+   `.github/workflows/desktop.yml` then builds the app for Mac (Apple silicon
+   and Intel) and Windows, checks that each one starts, and attaches the three
+   downloads and `SHA256SUMS.txt` to the release.
+3. Keep the file names: `backend/version.py` (`ASSETS`) and the README link to
+   `Fiop-Mac.dmg`, `Fiop-Mac-Intel.dmg` and `Fiop-Windows-Setup.exe`.
+4. Download one and open it. The installers are not code-signed, so the Mac
+   and Windows warnings in the README still apply.
+
+To try a build without publishing: **Run workflow** on the Desktop app
+workflow, or `python desktop/build.py 0.0.1` on your own computer.
 
 ## Adding a check to the check-up
 

@@ -1,0 +1,42 @@
+name: Broker or bank request
+description: Ask for a broker or bank the app cannot read yet, or report steps that are wrong.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Do not paste or attach a real statement, export, key or token. To show a file format, give the column names and one or two made-up rows.
+
+        The app is read-only: a way to connect that needs trading permissions is not added.
+  - type: input
+    id: name
+    attributes:
+      label: Broker or bank, and country
+      placeholder: Example Broker, Germany
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What you ask for
+      options:
+        - A broker or bank that is not in the list
+        - Read its statement or export file
+        - Connect with a read-only key
+        - The steps shown in the app are wrong
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: What the broker offers
+      description: A link to its own help page on exports or API keys. For a file, its name in the broker's menu, its format (CSV or PDF), its column names and one or two made-up rows.
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: This request holds no real statement, key or account number.
+          required: true

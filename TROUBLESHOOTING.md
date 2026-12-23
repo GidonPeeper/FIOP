@@ -37,11 +37,12 @@ If the page says *"This dashboard has no password and was opened as …"*, you
 used another address. Open http://127.0.0.1:8000 instead, or add that name to
 `.env` as `ALLOWED_HOSTS=thatname`.
 
-If the page says *"Set a password first"* on your own computer, the app is
-running in Docker or behind a proxy or tunnel (nginx, Caddy, ngrok,
+If the page says *"Set a password first"*, the app runs in Docker, on a host
+such as Render, or behind a proxy or tunnel (nginx, Caddy, ngrok,
 cloudflared). There it cannot tell you from anyone else, so it asks for a
-login: set `DASHBOARD_USER`, `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` in
-`.env` and start it again.
+login. Set `DASHBOARD_USER`, `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` (a
+long random text; keep a copy) in `.env`, or on Render on the service's
+**Environment** page, and start it again.
 
 ### Port already in use
 
@@ -133,7 +134,7 @@ The message says what is wrong. The usual ones:
 | *"No trades or positions found"* | Check it is the right report: Trading 212 *Activity statement* (Invest account), Trade Republic *Account statement* or *Transaction export* |
 | *"could not be read just now"* on a statement you uploaded before | The file is damaged: upload it again, or restore a backup |
 
-On a free host a very long PDF can take a minute or two. Keep the page open.
+On a small host a long PDF can take a while. Keep the page open.
 
 ### Your statement is old
 
@@ -155,7 +156,8 @@ If nothing happened in the account since, there is nothing to do.
    also has a key.
 5. **Tax figures** are estimates. The UK tax card uses today's exchange rate;
    HMRC uses the rate on each trade date. When a new tax year starts before the
-   app is updated, the tax cards say so.
+   app is updated, the tax cards say so. More:
+   [Known limits](README.md#known-limits).
 
 Still wrong? [Report it](#reporting-a-bug).
 
@@ -205,13 +207,6 @@ restart, log in, restore the backup.
 
 ## A copy on Render
 
-### It shows "Set a password first"
-
-- **Why:** a copy on the internet shows nothing until it has a password.
-- **Do:** in Render → your service → **Environment**, add `DASHBOARD_USER`,
-  `DASHBOARD_PASSWORD` and `DASHBOARD_SECRET` (a long random text, 40+
-  characters; keep a copy). Save and wait for the restart. See [SETUP.md](SETUP.md).
-
 ### The hosted copy lost data after a restart
 
 - **Why:** Render wipes its disk on every restart. The app saves your data,
@@ -252,22 +247,15 @@ restart, log in, restore the backup.
 
 ### It is slow, or takes a minute to open
 
-The free plan sleeps after 15 minutes without visits and needs about a minute to
-wake; the first ~10 minutes after a start are slow. The app keeps itself awake
-while it runs. See [DEPLOY_RENDER.md](DEPLOY_RENDER.md).
+Render's free plan sleeps after 15 minutes without visits and needs about a
+minute to wake. The app keeps itself awake while it runs. It is also slow just
+after a start, while it loads prices and rebuilds your history. See
+[DEPLOY_RENDER.md](DEPLOY_RENDER.md#sleep-and-keep-alive).
 
 ## Your data
 
-### Moving to a new computer
-
-1. On the old computer: Settings → **Download a backup**.
-2. On the new one: install the app ([SETUP.md](SETUP.md), step 1).
-3. If you had a `.env` file (password, keys set there), copy it into the new
-   app folder.
-4. Open Settings → **Restore from a backup**, choose the file, check what it
-   holds, press **Restore this backup**.
-
-The same works from your computer to a copy on Render, and back.
+To move to another computer, remove one account or start over with the
+examples, see [SETUP.md](SETUP.md#5-back-up-update-move-or-start-over).
 
 ### Restoring a backup
 
@@ -279,20 +267,10 @@ from that folder back into `data`, and start it again.
 
 A backup holds your keys and statements, not encrypted. Keep it private.
 
-### Back to the example data, or starting over
-
-1. Download a backup first, in case.
-2. Stop the app.
-3. Move everything in the `data` folder **except** the files with `.sample.` in
-   their name to another folder (or delete them).
-4. Start the app. You see the example data; add your accounts again.
-
-To remove one account only, use Settings → Connected accounts → ✕.
-
 ## Updating
 
 - **Your own computer:** stop the app, run `./run.sh update` (Windows:
-  `run.bat update`), start it again. Your data and `.env` are never touched.
+  `run.bat update`), start it again. Your data and `.env` are not touched.
 - **A fork on Render:** on GitHub, open your fork and press **Sync fork**.
   Render installs it within a few minutes.
 - **Docker:** `git pull`, then `docker compose up -d --build`.
@@ -314,12 +292,9 @@ When `./run.sh update` cannot update, it says why:
 
 ## Reporting a bug
 
-Open an issue at https://github.com/GidonPeeper/FIOP/issues. Include:
-
-- what you did, and the exact message you saw;
-- your version (Settings → Version and updates) and your system (Mac, Windows,
-  Render; which browser);
-- for a holding without a price: its ISIN and the broker.
+Open an issue at https://github.com/GidonPeeper/FIOP/issues and pick **Bug
+report**: the form asks for what it needs. A security problem goes to
+[SECURITY.md](SECURITY.md) instead, not in a public issue.
 
 **Never include** your statements, the `data` folder, a backup file, `.env`,
 keys, tokens or passwords. Cover amounts and account numbers in screenshots.
