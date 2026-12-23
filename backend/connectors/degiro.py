@@ -25,20 +25,17 @@ from .base import Holding
 from .. import degiro_lang as lang
 from ..degiro_lang import Numbers
 from ..fx import to_eur
-from ..instruments import TICKERS, prefetch, price_currency, ticker_for
+from ..instruments import prefetch, price_currency, ticker_for
 from ..positions import Trade, compute_positions
 
 from ..datafiles import resolve as _resolve_data
 
-from ..datafiles import DATA_DIR, UnusableNumber
+from ..datafiles import UnusableNumber
 
 
 def _csv_file() -> Path:
     """Real statement wherever it's mounted (data/, root, /etc/secrets), else sample."""
     return _resolve_data("degiro_account.csv")[0]
-
-# ISIN -> yfinance ticker (shared table in backend/instruments.py). "" => no live price.
-TICKER = TICKERS
 
 # Row wording (buys/sells, corporate actions) and number formats live in
 # backend/degiro_lang.py, for every statement language the app reads.

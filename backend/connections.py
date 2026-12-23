@@ -847,6 +847,3 @@ def t212_accounts() -> list:
     """Trading 212 accounts added in-app, for connectors/trading212.accounts()."""
     return [t212_account(c) for c in load_all() if c.get("connector") == "trading212"]
 
-
-def any_real() -> bool:
-    return bool(load_all())

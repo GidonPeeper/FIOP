@@ -439,10 +439,6 @@ def _read_statement(path: str, mtime: float) -> dict:
     return json.loads(Path(path).read_text())
 
 
-def has_statement() -> bool:
-    return _statement() is not None
-
-
 def _statement_label(accts: list[Account]) -> str:
     """The statement's account name; renamed if a live account already uses it."""
     if any(a.label == STATEMENT_LABEL for a in accts):

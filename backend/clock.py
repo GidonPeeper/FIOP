@@ -7,7 +7,6 @@ one chosen in Settings, else DASHBOARD_TZ (default Europe/London).
 
 from __future__ import annotations
 
-import os
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 

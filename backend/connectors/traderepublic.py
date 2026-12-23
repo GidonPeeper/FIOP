@@ -38,7 +38,6 @@ from ..datafiles import resolve as _resolve_data
 from ..instruments import prefetch, price_currency, ticker_for
 from ..positions import Trade, compute_positions
 
-from ..datafiles import DATA_DIR
 LABEL = "Trade Republic"
 UPLOAD_LABEL = "Trade Republic (upload)"
 CONNECTOR = "traderepublic"

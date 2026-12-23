@@ -24,7 +24,7 @@ import re
 import sys
 
 from ..datafiles import usable_number
-from ..instruments import TICKERS, is_valid_isin, price_currency, ticker_for
+from ..instruments import is_valid_isin, price_currency, ticker_for
 
 FIELDS = ("symbol", "isin", "name", "quantity", "cost", "value", "price", "currency")
 

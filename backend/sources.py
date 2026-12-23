@@ -64,10 +64,6 @@ def in_eur(trades: list[Trade]) -> list[Trade]:
     ]
 
 
-def all_trades_eur() -> list[Trade]:
-    return in_eur(all_trades())
-
-
 # ---------------------------------------------------------- one source fails
 # Each source is read on its own: one that fails (a broker API down, a damaged
 # statement file) never takes the others down. It keeps its last good holdings

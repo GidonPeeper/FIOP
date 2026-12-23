@@ -219,7 +219,3 @@ def quotes_status(tickers: list[str]) -> dict:
     oldest = min((_CACHE[t][2] for t in held), default=None)
     return {"as_of": round(oldest) if oldest else None, "refreshing": busy}
 
-
-def fetch_prices(tickers: list[str]) -> dict[str, float]:
-    """Back-compat helper: just the current prices."""
-    return {t: q["price"] for t, q in fetch_quotes(tickers).items()}

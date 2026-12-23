@@ -23,7 +23,6 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 TICKERS: dict[str, str] = {
     # --- equities ---
