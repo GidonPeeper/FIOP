@@ -1286,6 +1286,8 @@
     // as text or as a data-… attribute. It never goes into the script of an onclick: there a quote
     // in a name would run as code. Handlers read it back with this.dataset.
     const esc=t=>String(t??"").replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+    // a link from data: an http(s) address, a page of this app or a place on this page; anything else goes nowhere
+    const safeHref=u=>/^(https?:\/\/|\/(?!\/)|#)/i.test(u||"")?esc(u):"#";
     /* ---- money: the API sends EUR; shown in the currency picked in the top bar or in Settings (EUR, GBP or USD).
        Rule: exact portfolio figures get 2 decimals; estimates and plans are rounded. ---- */
     const SYM={EUR:"€",GBP:"£",USD:"$"};
@@ -1541,7 +1543,7 @@
       fetchJSON("/api/brief?ccy="+CUR).then(b=>{
         $("brief-date").textContent=b.date;
         const el=$("brief-body"); el.className="";
-        el.innerHTML=b.summary.map(p=>`<p style="margin:0 0 9px">${p}</p>`).join("");
+        el.innerHTML=b.summary.map(p=>`<p style="margin:0 0 9px">${esc(p)}</p>`).join("");
       }).catch(e=>failed("brief-body","The summary",e));
       loadHealth();
       loadStressCorr();
@@ -1558,7 +1560,7 @@
         if(!items.length){ empty("ana-stats","Needs about a month of price history for your holdings. It fills in on its own."); return; }
         $("ana-stats").className="stats";
         $("ana-stats").innerHTML=items.map(([k,v,f,d])=>
-          `<div class="stat"><div class="k">${k}</div><div class="v num">${f(v)}</div><div class="d">${d}</div></div>`).join("");
+          `<div class="stat"><div class="k">${k}</div><div class="v num">${esc(f(v))}</div><div class="d">${d}</div></div>`).join("");
         ANA=a; renderCcyExposure();
       }).catch(e=>failed("ana-stats","The risk numbers",e));
     }
@@ -1567,9 +1569,9 @@
       const ccy=(ANA&&ANA.currency_exposure)||[], pal=palette(), col=i=>pal[i%pal.length];
       $("ana-ccy").innerHTML = ccy.length ?
         `<div class="sub-h">Currency exposure</div>
-         <div class="bar">${ccy.map((c,i)=>`<div title="${c.currency} ${c.pct}%" style="width:${c.pct}%;background:${col(i)}"></div>`).join("")}</div>
+         <div class="bar">${ccy.map((c,i)=>`<div title="${esc(c.currency)} ${esc(c.pct)}%" style="width:${esc(c.pct)}%;background:${col(i)}"></div>`).join("")}</div>
          <div class="legend-row">${
-           ccy.map((c,i)=>`<span><span class="sw" style="background:${col(i)}" aria-hidden="true"></span>${c.currency} <b class="num">${c.pct}%</b></span>`).join("")}</div>` : "";
+           ccy.map((c,i)=>`<span><span class="sw" style="background:${col(i)}" aria-hidden="true"></span>${esc(c.currency)} <b class="num">${esc(c.pct)}%</b></span>`).join("")}</div>` : "";
     }
 
     /* ---- holdings tab extras ---- */
@@ -1579,7 +1581,7 @@
         const nameOf=t=>{ const h=PORT&&PORT.holdings.find(x=>x.ticker===t); return h?h.name:""; };
         const el=$("earnings"); el.className="";
         el.innerHTML=rows.map(r=>`<div class="row"><span>${esc(nameOf(r.ticker)||r.ticker)} <span class="tag">${esc(r.ticker)}</span></span>
-           <span class="r-end num">${dateGB(r.date)}<span class="r-sub">in ${r.days_away} day${r.days_away===1?"":"s"}</span></span></div>`).join("");
+           <span class="r-end num">${dateGB(r.date)}<span class="r-sub">in ${esc(r.days_away)} day${r.days_away===1?"":"s"}</span></span></div>`).join("");
       }).catch(e=>failed("earnings","The earnings calendar",e));
     }
 
@@ -1591,8 +1593,8 @@
         const el=$("rising-stars"); el.className="";
         el.innerHTML=rs.picks.map(p=>
           `<div class="row"><span><b>${esc(p.symbol)}</b> <span class="muted">${esc(p.name)}</span>
-             <span class="r-sub">${esc(p.from_screener)} · ${p.market_cap?("market cap $"+(p.market_cap/1e9).toFixed(1)+"bn"):"market cap unknown"}${p.pe?(" · P/E "+p.pe):""}</span></span>
-           <span class="r-end"><span class="num ${cls(p.change_pct)}">${pct(p.change_pct)}</span><span class="r-sub">score ${p.score}</span></span></div>`).join("");
+             <span class="r-sub">${esc(p.from_screener)} · ${p.market_cap?("market cap $"+(p.market_cap/1e9).toFixed(1)+"bn"):"market cap unknown"}${p.pe?(" · P/E "+esc(p.pe)):""}</span></span>
+           <span class="r-end"><span class="num ${cls(p.change_pct)}">${pct(p.change_pct)}</span><span class="r-sub">score ${esc(p.score)}</span></span></div>`).join("");
       }).catch(e=>{ loaded.delete("stars"); failed("rising-stars","The screener",e); });
     });
     $("more-news").addEventListener("toggle",e=>{ if(!e.target.open||loaded.has("news")) return; loaded.add("news"); loadHeadlines(); });
@@ -1640,7 +1642,7 @@
               <span class="num r-end w6">${money0(r.value)}</span></div>`).join("");
         }).join("")+
         (loans.length?`<div class="grp-h"><span><span class="sw" style="background:var(--red)" aria-hidden="true"></span>Loans</span><span class="neg num">−${money0(debt)}</span></div>`+
-          loans.map(l=>`<div class="row"><span>${esc(l.name)}<span class="r-sub">${l.rate?l.rate+"% interest · ":""}${l.monthly_payment?money0(l.monthly_payment_eur??l.monthly_payment)+" a month":""}${l.payoff?` · repaid by ${fmtYM(l.payoff)}`:""}</span></span>
+          loans.map(l=>`<div class="row"><span>${esc(l.name)}<span class="r-sub">${l.rate?esc(l.rate)+"% interest · ":""}${l.monthly_payment?money0(l.monthly_payment_eur??l.monthly_payment)+" a month":""}${l.payoff?` · repaid by ${fmtYM(l.payoff)}`:""}</span></span>
             <span class="num neg r-end w6">−${money0(l.balance_eur)}</span></div>`).join(""):"")+hint;
     }
     function loadCash(){
@@ -1694,8 +1696,8 @@
         accs.forEach(a=>{
           if(best&&a.rate<best.rate-0.01){
             const g=a.balance_eur*(best.rate-a.rate)/100; totalGain+=g;
-            plans+=`<div class="row"><span>Move <b>${money0(a.balance_eur)}</b> from ${esc(a.name)} (${a.rate}%)
-                <span class="r-sub">to ${esc(best.name)} at ${best.rate}% · ${esc(best.prot.label)}</span></span>
+            plans+=`<div class="row"><span>Move <b>${money0(a.balance_eur)}</b> from ${esc(a.name)} (${esc(a.rate)}%)
+                <span class="r-sub">to ${esc(best.name)} at ${esc(best.rate)}% · ${esc(best.prot.label)}</span></span>
               <span class="num pos r-end w6">+${money0(g)} a year</span></div>`;
           }
           if(bestIns&&a.rate<bestIns.rate-0.01) totalGainSafe+=a.balance_eur*(bestIns.rate-a.rate)/100;
@@ -1704,7 +1706,7 @@
       el.innerHTML=`
         <div class="tiles">
           <div class="stat"><div class="k">Interest earned</div>
-            <div class="v num">${money0(CASH.interest_eur_yr||0)} a year</div><div class="d">${CASH.blended_rate_pct||0}% average rate</div></div>
+            <div class="v num">${money0(CASH.interest_eur_yr||0)} a year</div><div class="d">${esc(CASH.blended_rate_pct||0)}% average rate</div></div>
           <div class="stat"><div class="k">Potential increase</div>
             <div class="v num ${totalGain>1?'pos':''}">${totalGain>1?"+"+money0(totalGain)+" a year":(missing?"Not known yet":"None")}</div><div class="d">${totalGain>1?`+${money0(totalGainSafe)} with protected deposits only`:(missing?"some rates are missing":"your cash already earns your best rates")}</div></div>
         </div>
@@ -1712,7 +1714,7 @@
     }
     const RATE_WAIT={timer:null,tries:0};
     // "about 4.0%" for a rate worked out from the interest paid, the exact figure otherwise
-    function rateText(a){ return a.rate_source==="paid"&&a.rate>0?`about ${a.rate.toFixed(1)}%`:`${a.rate}%`; }
+    function rateText(a){ return a.rate_source==="paid"&&a.rate>0?`about ${a.rate.toFixed(1)}%`:`${esc(a.rate)}%`; }
     function rateSteps(steps){
       return steps&&steps.length?`<details class="small" style="margin-top:4px"><summary class="linkbtn">How</summary>
         <ol style="margin:6px 0 0;padding-left:20px;color:var(--muted)">${steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:"";
@@ -1742,8 +1744,8 @@
           <div class="stat"><div class="k">Outgoings</div><div class="v num">${money0(f.outgoings_total)}</div><div class="d">a month</div></div>
           <div class="stat"><div class="k">${net>=0?"Surplus":"Shortfall"}</div><div class="v num ${cls(net)}">${fmt(cv(Math.abs(net)),0)}</div><div class="d">a month</div></div>
         </div>
-        <div class="small muted">${f.committed_pct}% of regular income is committed to fixed costs. ${net>=0?`<b class="pos">${money0(net)} a month</b> is left over.`:`<b class="neg">You are short by ${money0(-net)} a month.</b>`}</div>
-        <div class="meter" role="img" aria-label="${f.committed_pct}% of regular income is committed"><div style="width:${Math.min(f.committed_pct,100)}%;background:var(--accent-fill)"></div></div>
+        <div class="small muted">${esc(f.committed_pct)}% of regular income is committed to fixed costs. ${net>=0?`<b class="pos">${money0(net)} a month</b> is left over.`:`<b class="neg">You are short by ${money0(-net)} a month.</b>`}</div>
+        <div class="meter" role="img" aria-label="${esc(f.committed_pct)}% of regular income is committed"><div style="width:${Math.min(f.committed_pct,100)}%;background:var(--accent-fill)"></div></div>
         <div class="note">Regular items only: variable spending such as groceries is left out (mark items "variable" in Settings).${f.income.some(x=>x.taxed)?" Pay entered before tax is shown after UK income tax, National Insurance and pension.":""}</div>`+
         (f.income.some(x=>x.taxed)&&FIN.tax&&FIN.tax.outdated?`<div class="rules-old" role="note" style="margin:10px 0 0">${esc(FIN.tax.outdated.text)}</div>`:"")+`</div>
         <div class="cf-list">
@@ -1761,13 +1763,13 @@
         const tone=p=>p>=70?"var(--green)":p>=40?"var(--amber)":"var(--red)";
         const gc = h.grade<="B" ? "green" : (h.grade>="D" ? "red" : "amber");
         const el=$("health"); el.className="";
-        el.innerHTML=`<div class="score"><span class="n num">${h.score}</span><span class="of">out of 100</span>
-            <span class="pill ${gc}" title="A is the strongest grade, E the weakest">Grade ${h.grade}</span></div>
-          <div class="meter score-bar" role="img" aria-label="Score ${h.score} out of 100"><div style="width:${Math.max(0,Math.min(100,h.score))}%;background:${tone(h.score)}"></div></div>
+        el.innerHTML=`<div class="score"><span class="n num">${esc(h.score)}</span><span class="of">out of 100</span>
+            <span class="pill ${gc}" title="A is the strongest grade, E the weakest">Grade ${esc(h.grade)}</span></div>
+          <div class="meter score-bar" role="img" aria-label="Score ${esc(h.score)} out of 100"><div style="width:${Math.max(0,Math.min(100,h.score))}%;background:${tone(h.score)}"></div></div>
           <div class="hs">` +
           h.components.map(c=>{
             const p=Math.round(c.points/c.max*100);
-            return `<div class="r"><div class="top"><span>${c.name}</span><span>${c.detail}</span></div>
+            return `<div class="r"><div class="top"><span>${esc(c.name)}</span><span>${esc(c.detail)}</span></div>
               <div class="meter"><div style="width:${p}%;background:${tone(p)}"></div></div></div>`;
           }).join("")+`</div>`;
       }).catch(e=>failed("health","The health score",e));
@@ -1790,8 +1792,8 @@
           :"Needs at least two holdings with a ticker symbol. Add another account or holding to see how they move together.");
         const el=$("corr"); el.className=""; el.style.overflowX="auto";
         if(c.best_diversifier) $("corr-summary").innerHTML=
-          `Lowest correlation: <b>${c.best_diversifier.pair.join(" and ")}</b> (${c.best_diversifier.corr}). `+
-          `Highest: <b>${c.most_correlated.pair.join(" and ")}</b> (${c.most_correlated.corr}).`;
+          `Lowest correlation: <b>${esc(c.best_diversifier.pair.join(" and "))}</b> (${esc(c.best_diversifier.corr)}). `+
+          `Highest: <b>${esc(c.most_correlated.pair.join(" and "))}</b> (${esc(c.most_correlated.corr)}).`;
         // one colour for moving together, the other for moving apart; stronger = closer to 1 or −1
         const n=c.tickers.length, hi=css("--accent-fill"), lo=css("--accent2-fill"), cell=v=>{
           if(v===null) return ["self",""];
@@ -1802,7 +1804,7 @@
         for(let i=0;i<n;i++){
           html+=`<tr><th scope="row">${esc(c.tickers[i])}</th>`+
             c.matrix[i].map((v,j)=>{ const self=i===j, [k,s]=self?["self",""]:cell(v);
-              return `<td class="${k}" title="${esc(c.tickers[i])} and ${esc(c.tickers[j])}: ${v}"${s?` style="${s}"`:""}>${self||v===null?"":Number(v).toFixed(2)}</td>`; }).join("")+"</tr>";
+              return `<td class="${k}" title="${esc(c.tickers[i])} and ${esc(c.tickers[j])}: ${esc(v)}"${s?` style="${s}"`:""}>${self||v===null?"":Number(v).toFixed(2)}</td>`; }).join("")+"</tr>";
         }
         el.innerHTML=html+`</tbody></table><div class="corr-key"><span>−1 move apart</span><span class="ramp" style="background:linear-gradient(90deg, ${lo}, var(--panel2), ${hi})"></span><span>+1 move together</span></div>
           <div class="note">Lower values mean the two holdings move more independently, which spreads risk.</div>`;
@@ -1823,7 +1825,7 @@
           <span style="display:flex;align-items:center;gap:10px;min-width:0">${sparkSVG(t.spark)}
             <span style="min-width:0">${esc(t.name)}<span class="r-sub">${esc(t.ticker)}</span></span></span>
           <span style="display:flex;align-items:center;gap:4px">
-            <span class="r-end"><span class="num w6">${t.price??"—"}</span>
+            <span class="r-end"><span class="num w6">${esc(t.price??"—")}</span>
               <span class="r-sub num ${t.daily_pct==null?'':cls(t.daily_pct)}">${t.daily_pct==null?"":pct(t.daily_pct)}</span></span>
             <button class="rm" data-t="${esc(t.ticker)}" onclick="event.stopPropagation();unwatch(this.dataset.t)" title="Remove" aria-label="Remove ${esc(t.name)}">${ICON_X}</button>
           </span></div>`).join("");
@@ -1866,7 +1868,7 @@
       if(!ticker){ $("d-news").innerHTML='<div class="empty">No ticker symbol, so no news.</div>'; return; }
       fetchJSON("/api/news/"+encodeURIComponent(ticker)).then(items=>{
         $("d-news").innerHTML=items.length
-          ?items.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}<div class="src">${esc(n.publisher)}</div></a>`).join("")
+          ?items.map(n=>`<a href="${esc(lkSafeUrl(n.url))}" target="_blank" rel="noopener">${esc(n.title)}<div class="src">${esc(n.publisher)}</div></a>`).join("")
           :'<div class="empty">No recent news.</div>';
       }).catch(()=>{ $("d-news").innerHTML='<div class="empty">News could not load right now.</div>'; });
     }
@@ -1942,7 +1944,7 @@
       $("goal-input").value=Math.round(cv(goal));
       const etas=Object.entries(PROJ.scenarios).map(([n,s])=>{
         const hit=s.points.find(p=>p.value>=goal);
-        return `${(SCEN_NAME[n]||n).toLowerCase()} ${hit?fmtYM(hit.ym):"after 10 years"}`;
+        return `${esc((SCEN_NAME[n]||n).toLowerCase())} ${hit?fmtYM(hit.ym):"after 10 years"}`;
       });
       el.innerHTML=`<span style="font-weight:600">${money0(goal)}</span> <span class="muted">reached: ${etas.join(" · ")}</span>`;
     }
@@ -2012,8 +2014,8 @@
       const txt=t=>esc(t).replace(/\{\{(-?[\d.]+)\}\}/g,(_,v)=>money0(+v));
       const helpOpen=document.querySelector('[data-help=".sv-how"]').getAttribute("aria-expanded")==="true";
       const how=`class="sv-how help" style="margin:8px 0 0" ${helpOpen?"":"hidden"}`;
-      const badge=t=>!t.deadline_label?"":`<span class="tag ${t.urgency==="high"?"red":t.urgency==="medium"?"amber":""}">${esc(t.deadline_label)} · ${t.days_left} days left</span>`;
-      const more=t=>!t.link?"":` <a href="${esc(t.link)}"${t.link.startsWith("http")?' target="_blank" rel="noopener"':""}>More</a>`;
+      const badge=t=>!t.deadline_label?"":`<span class="tag ${t.urgency==="high"?"red":t.urgency==="medium"?"amber":""}">${esc(t.deadline_label)} · ${esc(t.days_left)} days left</span>`;
+      const more=t=>!t.link?"":` <a href="${safeHref(t.link)}"${t.link.startsWith("http")?' target="_blank" rel="noopener"':""}>More</a>`;
       let html=s.outdated?`<div class="rules-old" role="note">${esc(s.outdated.text)}</div>`:"";
       if(s.tips.length) html+=`<div class="tiles">
           <div class="stat"><div class="k">Annual saving</div><div class="v num pos">${money0(s.total_per_year_eur)}</div></div>
@@ -2027,7 +2029,7 @@
           <p><b>What to do:</b> ${txt(t.action)}${more(t)}</p>
           <div ${how}>${txt(t.how)}<br>Uses: ${t.data_used.map(esc).join(", ")}.</div></div>`).join("");
       if(!s.tips.length) html+='<div class="empty">Nothing found right now.</div>';
-      html+=s.prompts.map(p=>`<div style="font-size:var(--fs-sm);margin-top:8px">${p.link?`<a href="${esc(p.link)}">${esc(p.text)}</a>`:esc(p.text)}</div>`).join("");
+      html+=s.prompts.map(p=>`<div style="font-size:var(--fs-sm);margin-top:8px">${p.link?`<a href="${safeHref(p.link)}">${esc(p.text)}</a>`:esc(p.text)}</div>`).join("");
       if(s.all_clear.length) html+=`<div ${how}><b>Also checked:</b><br>${s.all_clear.map(txt).join("<br>")}</div>`;
       html+=`<div ${how}>${esc(s.assumptions)} UK rates for ${esc(s.rules_year||s.tax_year)}, checked ${esc(s.rates_checked)}.</div>`;
       if(s.note) html+=`<div class="small muted" style="margin-top:8px">${esc(s.note)}</div>`;
@@ -2048,7 +2050,7 @@
             <div class="stat"><div class="k">Next 12 months</div><div class="v num pos">${money0(ip.projected_annual_eur)}</div></div>
             <div class="stat"><div class="k">Monthly average</div><div class="v num">${money0(ip.projected_monthly_eur||0)}</div></div></div>`+
           ip.holdings.slice(0,8).map(r=>`<div class="row"><span>${esc(r.name)} <span class="tag">${esc(r.ticker)}</span>
-             <span class="r-sub">dividend yield ${r.yield_pct}%</span></span>
+             <span class="r-sub">dividend yield ${esc(r.yield_pct)}%</span></span>
            <span class="num r-end w6">${money(r.annual_eur)} a year</span></div>`).join("")+cashInt;
       }).catch(e=>failed("income-proj","Projected income",e));
       fetchJSON("/api/annual_report").then(ar=>{
@@ -2058,7 +2060,7 @@
         const el=$("annual"); el.className="";
         el.innerHTML=`<div class="yr h"><span>Year</span><span>Realised gain</span><span>Dividends and interest</span><span>Total</span></div>`+
           INC_YEARS.map(y=>`<div class="yr">
-            <span>${y.year}</span><span class="num ${cls(y.realized_eur)}">${signed(y.realized_eur)}</span>
+            <span>${esc(y.year)}</span><span class="num ${cls(y.realized_eur)}">${signed(y.realized_eur)}</span>
             <span class="num">${money(y.dividends_eur)}</span>
             <span class="num w6 ${cls(y.total_eur)}" style="font-weight:600">${signed(y.total_eur)}</span></div>`).join("");
       }).catch(e=>{ failed("annual","The annual summary",e); $("inc-years-empty").hidden=false; $("inc-years-empty").textContent="The yearly chart could not load right now."; });
@@ -2106,7 +2108,7 @@
         <div class="v num ${c||""}">${v}</div><div class="d">${sub}</div></div>`;
       const net=t.net_gain_gbp, isa=t.isa;
       let html=old+`<div class="tiles">`+
-        stat("Net gains outside ISA", (net>0?"+":"")+gbp0(net), `${gbp0(t.gains_gbp)} gains · ${gbp0(t.losses_gbp)} losses · ${t.disposals} disposals`, net?cls(net):"")+
+        stat("Net gains outside ISA", (net>0?"+":"")+gbp0(net), `${gbp0(t.gains_gbp)} gains · ${gbp0(t.losses_gbp)} losses · ${esc(t.disposals)} disposals`, net?cls(net):"")+
         stat("CGT allowance remaining", gbp0(t.exempt_left_gbp), `of ${gbp0(t.annual_exempt_gbp)} this tax year`)+
         stat("Dividends outside ISA", gbp0(t.dividends_gbp), `allowance ${gbp0(t.dividend_allowance_gbp)}`, t.dividends_gbp>t.dividend_allowance_gbp?"neg":"")+
         (isa.tracked?stat("ISA allowance remaining", gbp0(isa.left_gbp), `${gbp0(isa.paid_in_gbp)} subscribed of ${gbp0(isa.allowance_gbp)}`):"")+
@@ -2136,21 +2138,21 @@
     function renderHarvest(){
       const h=HARVEST, el=$("harvest"); if(!h) return; el.className="";
       if(h.residence==="OTHER"){ el.closest(".card").hidden=true; return; }   // no tax rules for this country
-      const sym={GBP:"£",USD:"$",EUR:"€"}[h.currency]||(h.currency?h.currency+" ":"");   // always says which currency
+      const sym={GBP:"£",USD:"$",EUR:"€"}[h.currency]||(h.currency?esc(h.currency)+" ":"");   // always says which currency
       const t0=n=>sym+Math.abs(Number(n)).toLocaleString("en-GB",{maximumFractionDigits:0});
-      $("harvest-how").innerHTML=(h.how_it_works||[]).map(p=>`<p>${p}</p>`).join("");
-      const foot=`<div class="note">${h.disclaimer||""}</div>`, old=h.outdated?`<div class="rules-old" role="note">${esc(h.outdated.text)}</div>`:"";
-      if(!h.applies||!h.candidates.length){ el.innerHTML=old+`<div class="empty">${h.message||"Nothing found right now."}</div>`+(h.skipped||[]).map(s=>`<div class="tiny" style="margin-top:4px">${esc(s.name)}: ${esc(s.reason)}</div>`).join("")+foot; return; }
-      el.innerHTML=old+`<div style="font-size:var(--fs-md);margin-bottom:6px">${h.headline}</div>`+
-        (h.tip?`<div class="small muted" style="margin-bottom:6px">${h.tip}</div>`:"")+
-        (h.notes||[]).map(n=>`<div class="small muted">${n}</div>`).join("")+
+      $("harvest-how").innerHTML=(h.how_it_works||[]).map(p=>`<p>${esc(p)}</p>`).join("");
+      const foot=`<div class="note">${esc(h.disclaimer||"")}</div>`, old=h.outdated?`<div class="rules-old" role="note">${esc(h.outdated.text)}</div>`:"";
+      if(!h.applies||!h.candidates.length){ el.innerHTML=old+`<div class="empty">${esc(h.message||"Nothing found right now.")}</div>`+(h.skipped||[]).map(s=>`<div class="tiny" style="margin-top:4px">${esc(s.name)}: ${esc(s.reason)}</div>`).join("")+foot; return; }
+      el.innerHTML=old+`<div style="font-size:var(--fs-md);margin-bottom:6px">${esc(h.headline)}</div>`+
+        (h.tip?`<div class="small muted" style="margin-bottom:6px">${esc(h.tip)}</div>`:"")+
+        (h.notes||[]).map(n=>`<div class="small muted">${esc(n)}</div>`).join("")+
         h.candidates.map(c=>`<div class="row" style="display:block">
           <div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(c.name)} <span class="tag">${esc(c.account)}</span></span>
-            <span class="num neg" style="white-space:nowrap;font-weight:600">−${t0(c.loss)} <span class="small" style="font-weight:400">−${c.loss_pct}%</span></span></div>
-          <div class="small" style="margin-top:2px"><span class="pos">${c.effect}</span>
+            <span class="num neg" style="white-space:nowrap;font-weight:600">−${t0(c.loss)} <span class="small" style="font-weight:400">−${esc(c.loss_pct)}%</span></span></div>
+          <div class="small" style="margin-top:2px"><span class="pos">${esc(c.effect)}</span>
             <span class="muted">${h.residence==="US"?"Buying the same shares back":"Buying the same shares back outside an ISA"} before <b>${dateGB(c.rebuy_from)}</b> would cancel the loss.</span></div>
           ${c.pooled_with.length?`<div class="tiny">Cost averaged with ${c.pooled_with.map(esc).join(", ")} (HMRC pools them).</div>`:""}
-          ${c.warning?`<div class="neg small">${c.warning}</div>`:""}
+          ${c.warning?`<div class="neg small">${esc(c.warning)}</div>`:""}
         </div>`).join("")+foot;
     }
 
@@ -2247,7 +2249,7 @@
       el.innerHTML=rows.map(n=>{
         const lang=n.language&&n.language!=="en"?` lang="${esc(n.language)}"`:"";
         const meta=[n.source,ago(n.published_at)].filter(Boolean).map(esc).join(" · ");
-        return `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><span${lang}>${esc(n.title)}</span><div class="src">${meta}</div></a>`;
+        return `<a href="${esc(lkSafeUrl(n.url))}" target="_blank" rel="noopener noreferrer"><span${lang}>${esc(n.title)}</span><div class="src">${meta}</div></a>`;
       }).join("");
     }
     async function setNewsFrom(code){
@@ -2441,7 +2443,7 @@
       const el=$("ticker");
       if(!idx.length){ el.style.minHeight="0"; el.innerHTML='<div class="empty">Market prices could not load right now.</div>'; return; }
       el.innerHTML=idx.map(i=>`<div class="tk">
-        <div class="tn">${esc(i.name)}</div><div class="tp num">${i.price.toLocaleString("en-US")}</div>
+        <div class="tn">${esc(i.name)}</div><div class="tp num">${esc(i.price.toLocaleString("en-US"))}</div>
         <div class="tc num ${cls(i.change_pct)}">${arrow(i.change_pct)}${pct(i.change_pct)}</div></div>`).join("");
     }
 
@@ -2459,7 +2461,7 @@
       $("open-rows").className="";
       $("open-rows").innerHTML=sortHoldings().map(r=>{
         const today=r.daily_eur===null?'<span class="amt flat">—</span>':`<span class="amt ${cls(r.daily_eur)}">${signed(r.daily_eur)}</span><span class="pc ${cls(r.daily_pct)}">${pct(r.daily_pct)}</span>`;
-        const price=r.priced_live?`${r.price} ${r.currency}`:"no live price";
+        const price=r.priced_live?`${esc(r.price)} ${esc(r.currency)}`:"no live price";
                 return `<div class="hrow" role="button" tabindex="0" data-id="${esc(r.isin||r.ticker)}" onclick="openDetail(this.dataset.id)" onkeydown="if(event.key==='Enter'){event.preventDefault();openDetail(this.dataset.id)}">
           <div class="c-name">${esc(r.name)}</div>
           <div class="c-tags">${r.brokers.map(b=>`<span class="tag">${esc(b)}</span>`).join("")}${harvestTag(r)}</div>
@@ -2468,7 +2470,7 @@
           <div class="c-value num">${money(r.value_eur)}</div>
           <div class="c-today num">${today}<span class="lbl">today</span></div>
           <div class="c-gain num"><span class="amt ${cls(r.profit_eur)}">${signed(r.profit_eur)}</span><span class="pc ${cls(r.profit_pct)}">${pct(r.profit_pct)}</span><span class="lbl">gain</span></div>
-          <div class="c-price num">${r.priced_live?`${r.price} <span class="tiny">${r.currency}</span>`:'<span class="flat">—</span>'}</div>
+          <div class="c-price num">${r.priced_live?`${esc(r.price)} <span class="tiny">${esc(r.currency)}</span>`:'<span class="flat">—</span>'}</div>
           <div class="c-qty num">${qty(r.quantity)}</div>
         </div>`;}).join("")+holdingsTotal();
     }
@@ -2539,7 +2541,7 @@
       $("d-grid").innerHTML=[
         ["Unrealised gain",`<span class="${cls(r.profit_eur)}">${signed(r.profit_eur)} · ${pct(r.profit_pct)}</span>`],
         ["Cost basis",money(paid)],
-        ["Price",r.priced_live?r.price+" "+r.currency:"no live price"],
+        ["Price",r.priced_live?esc(r.price+" "+r.currency):"no live price"],
         ["Quantity",qty(r.quantity)],
         ["Portfolio weight",share.toFixed(1)+"%"],
         ["Ticker",esc(r.ticker||r.isin||"—")],
@@ -2747,7 +2749,7 @@
     function renderNotice(){
       const el=$("notice"); if(!el||!PORT) return;
       const q=PORT.quotes||{}, items=(PORT.problems||[]).map(p=>`<b>${esc(p.source)}:</b> ${esc(p.message)}`);
-      if(q.unpriced) items.push(`${q.unpriced} holding${q.unpriced===1?" has":"s have"} no live price and ${q.unpriced===1?"is":"are"} valued at cost.`);
+      if(q.unpriced) items.push(`${esc(q.unpriced)} holding${q.unpriced===1?" has":"s have"} no live price and ${q.unpriced===1?"is":"are"} valued at cost.`);
       if(q.fx_live===false&&PORT.holdings.some(h=>h.currency&&h.currency!=="EUR")) items.push("Live exchange rates could not be loaded: amounts in other currencies use built-in rates for now.");
       // dismissed: hidden until what it says changes (saved with your data, so on every device)
       const key="notice:"+hashText(items.join("|"));
@@ -2836,7 +2838,7 @@
         $("setbtn").setAttribute("aria-label",n?`Settings: ${say}`:"Settings"); $("setbtn").title=n?`Settings: ${say}`:"Settings: accounts and data";
         if(n) $("m-settings").setAttribute("aria-label",`Settings: ${say}`); else $("m-settings").removeAttribute("aria-label");
         $("hdr-more").setAttribute("aria-label","More: currency, theme, settings, refresh"+(n?`. ${say}`:""));
-        if(c.help) document.querySelectorAll(".help-link").forEach(a=>{ a.href=c.help; });
+        if(/^https:\/\//i.test(c.help||"")) document.querySelectorAll(".help-link").forEach(a=>{ a.href=c.help; });
         const v=c.version; if(v&&v.short) $("app-ver").textContent=`Fiop · version ${v.short}${v.date?" of "+dateGB(v.date):""}`;
       }).catch(()=>{});
     }
@@ -3047,13 +3049,13 @@
       if(!q||!q.currency||!LK_MONEY.has(q.kind)) return lkNum(v,d);
       try{ return new Intl.NumberFormat("en-GB",{style:"currency",currency:q.currency,currencyDisplay:lkNarrow(q.currency),
         minimumFractionDigits:Math.min(2,d),maximumFractionDigits:d}).format(v); }
-      catch(e){ return lkNum(v,d)+" "+q.currency; }
+      catch(e){ return lkNum(v,d)+" "+esc(q.currency); }
     }
     const lkNarrow=c=>c in SYM?"narrowSymbol":"symbol";   // $, €, £ as elsewhere on the page; CA$, CHF… for the rest
     function lkSigned(v,q){ const s=lkFmt(Math.abs(v),q), nz=/[1-9]/.test(s); return (v>0&&nz?"+":v<0&&nz?"−":"")+s; }
     function lkCompact(v,q){
       try{ return new Intl.NumberFormat("en-GB",{style:"currency",currency:q.currency,currencyDisplay:lkNarrow(q.currency),notation:"compact",maximumFractionDigits:1}).format(v); }
-      catch(e){ return compact.format(v)+" "+(q.currency||""); }
+      catch(e){ return compact.format(v)+" "+esc(q.currency||""); }
     }
     const lkCanConvert=q=>q&&q.price_eur!=null&&LK_MONEY.has(q.kind)&&CUR&&FX.per_eur[CUR]!=null&&CUR!==q.currency;
     const lkDisp=eur=>{ const v=cv(eur); return fmt(v,Math.abs(v)<1?4:2); };
@@ -3302,7 +3304,7 @@
       }
       const pending=q.facts_pending&&!kn;
       el.hidden=!items.length&&!pending;
-      el.innerHTML=items.map(([k,v,h])=>`<div class="b"><div class="k kn-k"><span>${k}</span>${knQ(h,k)}</div><div class="v num">${v}</div></div>`).join("")+
+      el.innerHTML=items.map(([k,v,h])=>`<div class="b"><div class="k kn-k"><span>${k}</span>${knQ(h,k)}</div><div class="v num">${esc(v)}</div></div>`).join("")+
         (pending?'<div class="b"><div class="k">More facts</div><div class="v small muted">Loading…</div></div>':"");
     }
     function lkFollowFacts(seq,n){   // company facts were still on their way: ask again shortly

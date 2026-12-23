@@ -7,8 +7,8 @@
  */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
-    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const esc = s => String(s ?? "").replace(/[&<>"'`]/g, c =>
+    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;"}[c]));
   const https = u => (/^https:\/\//i.test(u || "") ? u : "");
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -460,6 +460,10 @@
       const r = await fetch("/api/enablebanking/start", {method: "POST", body: fd});
       if (!r.ok) { const t = await detail(r); if (msg) bad(msg, t); else alert(t); return; }
       const out = await r.json();
+      if (!https(out.url)) {    // only ever an https address: never a script, never another kind of link
+        const t = "The address of the bank's page was not an https address, so it was not opened. Try again.";
+        if (msg) bad(msg, t); else alert(t); return;
+      }
       markLinking();
       location.href = out.url;
     } catch (e) { if (msg) bad(msg, "Could not reach the server. Check that the app is still running, then try again."); else alert("Could not reach the server. Check that the app is still running, then try again."); }

@@ -780,7 +780,7 @@
       });
       const accts=s._t212_accounts||[];
       document.getElementById("t212-accounts").innerHTML=accts.map(a=>`<div class="row"><span>${esc(a.label)}
-          <span class="r-sub">${a.ok?`${esc(a.currency)} account · ${a.positions} positions`:esc(a.error||"could not be read: see the check-up")}${a.isa?" · ISA (tax-free)":""}</span></span>
+          <span class="r-sub">${a.ok?`${esc(a.currency)} account · ${esc(a.positions)} positions`:esc(a.error||"could not be read: see the check-up")}${a.isa?" · ISA (tax-free)":""}</span></span>
           <span class="pill ${a.ok?'live':'bad'}">${a.ok?'Live · key':'Error'}</span></div>`).join("");
       const seen=s._files_seen||{};
       document.getElementById("files").innerHTML=Object.keys(seen).length
@@ -866,8 +866,8 @@
     // (backend/interest.py): your own rate, the one found, or why there is none.
     function autoRate(a,i){
       const f=a.rate_auto||{}, ok=f.status==="ok";
-      const found=ok?`${f.source==="paid"&&f.pct>0?"about "+f.pct.toFixed(1):f.pct}% a year, ${esc(f.note||"")}`:"";
-      if(a.rate_source==="typed") return `<span class="r-sub">Your rate: <b>${a.rate}%</b> a year${ok?` · found automatically: ${found}`:""} ·
+      const found=ok?`${f.source==="paid"&&f.pct>0?"about "+f.pct.toFixed(1):esc(f.pct)}% a year, ${esc(f.note||"")}`:"";
+      if(a.rate_source==="typed") return `<span class="r-sub">Your rate: <b>${esc(a.rate)}%</b> a year${ok?` · found automatically: ${found}`:""} ·
         <button class="linkbtn" type="button" onclick="saveAuto(${i},true)">${ok?"Use the rate found":"Clear your rate"}</button></span>`;
       if(ok) return `<span class="r-sub">Interest: <b>${found}</b>. Type a rate to use your own instead.</span>`;
       if(f.status==="checking") return `<span class="r-sub">Checking the interest paid into this account…</span>`;
@@ -1404,7 +1404,7 @@
             <div class="cu-do"><b>What to do:</b> ${esc(f.action)}${link(f)}</div>
             <button type="button" class="linkbtn cu-x" data-dismiss="${esc(f.id)}" data-on="${f.dismissed ? "0" : "1"}">${f.dismissed ? "Show again" : "Dismiss"}<span class="sr">: ${esc(f.title)}</span></button></div></div>`;
       window.renderCheckup = c => {
-        if (c.help) $("cu-help").href = c.help;
+        if (/^https:\/\//i.test(c.help || "")) $("cu-help").href = c.help;
         const shown = c.findings.filter(f => !f.dismissed), gone = c.findings.filter(f => f.dismissed);
         const act = shown.filter(f => f.level !== "info"), info = shown.filter(f => f.level === "info");
         let html = act.length ? `<p class="sr">${act.length} ${act.length === 1 ? "thing needs" : "things need"} attention.</p>` + act.map(item).join("")
@@ -1518,7 +1518,7 @@
         $("ver-line").innerHTML = `<span class="d" style="background:${dot}"></span><span><b>${esc(name)}.</b>${esc(unknown)} ${state}${at}</span>`;
         $("ver-check").checked = !!v.check_on;
         $("ver-how").innerHTML = `<b>How to update:</b> ${esc(v.how_to_update)}`
-          + (v.download_url && v.newer ? ` <a class="btn" style="margin-top:6px;display:inline-block" href="${esc(v.download_url)}">Download Fiop ${esc(v.latest_release || "")}</a>` : "");
+          + (/^https:\/\//i.test(v.download_url || "") && v.newer ? ` <a class="btn" style="margin-top:6px;display:inline-block" href="${esc(v.download_url)}">Download Fiop ${esc(v.latest_release || "")}</a>` : "");
         if (v.repo) document.querySelectorAll(".help-doc").forEach(a => { a.href = `https://github.com/${v.repo}/blob/${v.default_branch || "main"}/${a.dataset.doc}`; });
       }
       window.loadVersion = () => getJSON("/api/version").then(render).catch(e => loadFailed(["ver-line"], "The version", e, "loadVersion()"));
