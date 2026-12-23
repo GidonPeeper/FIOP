@@ -193,7 +193,7 @@ So:
 
 ## Making a release
 
-Releases so far: 0.1.0, 0.2.0, 0.3.0 and 0.3.1 (see [CHANGELOG.md](CHANGELOG.md)).
+Releases so far: 0.1.0, 0.2.0, 0.3.0, 0.3.1 and 0.4.0 (see [CHANGELOG.md](CHANGELOG.md)).
 
 1. Move the "Unreleased" lines in `CHANGELOG.md` under the new version and
    date.

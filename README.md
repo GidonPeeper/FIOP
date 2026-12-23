@@ -166,8 +166,8 @@ packages from PyPI, and `./run.sh update` fetches the code from GitHub.
   service.
 - **Windows and Docker** are covered by the automated tests but have had
   little everyday use.
-- **The installers are not code-signed.** Releases up to 0.3.1 have no
-  checksum file; later ones come with `SHA256SUMS.txt`.
+- **The installers are not code-signed.** From 0.4.0 each release
+  comes with `SHA256SUMS.txt`; older ones have no checksum file.
 - **On your own computer the `data` folder and a downloaded backup are not
   encrypted.** Only the cloud copy is.
 - **One user per copy.** There is one login, not accounts for several people.

@@ -80,7 +80,7 @@ Fixes go into the newest version only.
   you. On your own computer the data folder is not encrypted: your keys and
   statements are plain files. So is a downloaded backup.
 - **A tampered download.** The installers are not signed by Apple or
-  Microsoft. From the release after 0.3.1 you can compare a download with
+  Microsoft. From release 0.4.0 you can compare a download with
   `SHA256SUMS.txt` on the release page. That shows the file is the one on
   the page, not who built it.
 - **A weak password or a short secret.** The waits slow guessing down; they
