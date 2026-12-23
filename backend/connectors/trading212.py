@@ -11,7 +11,8 @@ Configure one or more accounts in the environment (or .env):
 
 e.g. T212_ISA_API_KEY + T212_INVEST_API_KEY give "T212 ISA" and "T212 Invest".
 Any account whose name contains "ISA" is treated as tax-free (UK ISA).
-Optional T212_<NAME>_NAME overrides the label.
+Optional T212_<NAME>_NAME overrides the label. A key removed in Settings is
+skipped from then on (connections.hide_server_key); a new key set here is used.
 
 Money fields come back in each account's own currency (GBP for a UK account,
 EUR for an EU one); they are converted to EUR here, like every other source.
@@ -110,10 +111,14 @@ def accounts() -> list[Account]:
             continue
         label = (os.getenv(prefix + "NAME") or "").strip() or _label(m.group(1))
         out.append(Account(label, key, secret))
-    # Accounts added in Settings ("Add an account") use the same code path.
     try:
-        from ..connections import t212_accounts
+        from ..connections import hidden_server_keys, key_print, t212_accounts
 
+        # A key set here but removed in Settings is skipped (see connections.py).
+        hidden = hidden_server_keys()
+        if hidden:
+            out = [a for a in out if key_print(a.key) not in hidden]
+        # Accounts added in Settings ("Add an account") use the same code path.
         keys = {a.key for a in out}
         out += [a for a in t212_accounts() if a.key and a.secret and a.key not in keys]
     except Exception:

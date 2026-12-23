@@ -48,6 +48,8 @@ Integration
                                   -> income.py, uktax.py
     t212_accounts()               -> connectors/trading212.py (same code path
                                      as the T212_* env keys)
+    hidden_server_keys()          -> connectors/trading212.py (T212_* env keys
+                                     removed in Settings, skipped from then on)
     snapshot()                    -> connectors/traderepublic.py (it counts a
                                      Trade Republic sign-in and an uploaded
                                      export of the same account once)
@@ -256,14 +258,50 @@ def load_all() -> list[dict]:
     return out
 
 
-def _save_all(conns: list[dict], apps: dict | None = None) -> None:
+def _save_all(conns: list[dict], apps: dict | None = None, hidden: list | None = None) -> None:
     conns = [_for_disk(c) for c in conns]
     doc = {"version": 1, "connections": conns}
-    apps = _read(FILE, {}).get("apps") if apps is None else apps
+    old = _read(FILE, {}) if apps is None or hidden is None else {}
+    apps = old.get("apps") if apps is None else apps
     if apps:
         doc["apps"] = apps
+    hidden = old.get(HIDDEN_KEY) if hidden is None else hidden
+    if hidden:
+        doc[HIDDEN_KEY] = hidden
     doc["updated"] = time.strftime("%Y-%m-%d %H:%M")
     _write(FILE, doc)
+
+
+# ------------------------------------------ Trading 212 keys set on the server
+# A key set in the environment (T212_API_KEY in .env, or the host's settings)
+# cannot be deleted from the app. Removing it in Settings stores a fingerprint
+# of it here instead (never the key), and trading212.accounts() skips it. A
+# different key set there later is used again.
+HIDDEN_KEY = "hidden_server_keys"
+
+
+def key_print(key: str) -> str:
+    return hashlib.sha256(key.strip().encode("utf-8")).hexdigest()
+
+
+def _hidden_rows() -> list[dict]:
+    rows = _read(FILE, {}).get(HIDDEN_KEY)
+    return [r for r in rows if isinstance(r, dict) and isinstance(r.get("key"), str)] \
+        if isinstance(rows, list) else []
+
+
+def hidden_server_keys() -> set[str]:
+    """Fingerprints (key_print) of the server keys removed in Settings."""
+    return {r["key"] for r in _hidden_rows()}
+
+
+def hide_server_key(key: str, label: str) -> None:
+    with _lock:
+        rows = _hidden_rows()
+        fp = key_print(key)
+        if not any(r["key"] == fp for r in rows):
+            rows.append({"key": fp, "label": label, "removed": _now()})
+        _save_all(load_all(), hidden=rows)
 
 
 # ------------------------------------------------- bank-link app credentials

@@ -116,7 +116,8 @@ long random text; keep a copy) in `.env`, or on Render on the service's
 - **Do:** make a new read-only key at the broker (the steps in Settings → Add an
   account say which boxes to tick). Then in Settings → Connected accounts remove
   the old account and add it again with the new key. A key you set in `.env`
-  (the `T212_…` lines) is changed there instead; restart afterwards.
+  (the `T212_…` lines) is changed there instead; restart afterwards. To stop
+  using such a key, remove it in Connected accounts.
 
 A bank link (Enable Banking) ends after the time the bank allows, often 90 or
 180 days. The check-up warns two weeks before. Press **Renew** in Connected

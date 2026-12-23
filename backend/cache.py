@@ -247,6 +247,12 @@ def get(key: str, fn: Callable[[], Any], ttl: float, stale: float = 0.0,
         return _out(value, copy)
 
 
+def forget(key: str) -> None:
+    """Drop the value kept under `key`: the next get() computes it afresh."""
+    with _lock:
+        _entries.pop(key, None)
+
+
 def last_error(key: str) -> BaseException | None:
     """The error of the latest attempt to compute `key` when it failed (the
     value served is then an older one), else None."""

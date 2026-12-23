@@ -814,7 +814,8 @@
       rows.push(`<div class="crow"><div><b>${esc(s.label)}</b> ${s.wrapper ? `<span class="pill tag grey">${esc(s.wrapper)}</span>` : ""}
           <span class="pill ${cls}">${word}</span>
           <div class="cmeta">${esc(s.institution_name)} · key set on the server (.env)${s.summary ? " · " + esc(s.summary) : ""}</div>
-          ${s.error ? `<div class="cerr">${esc(s.error)}</div>` : ""}</div></div>`);
+          ${s.error ? `<div class="cerr">${esc(s.error)}</div>` : ""}</div>
+        <div class="cact"><button class="del" type="button" title="Remove" aria-label="Remove ${esc(s.label)}" data-act="remove-server" data-label="${esc(s.label)}"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>`);
     }
     for (const f of d.files || []) {
       rows.push(`<div class="crow"><div><b>${esc(f.label)}</b> <span class="pill live">File</span>
@@ -839,6 +840,12 @@
         : "Its key is deleted from this app. You can also delete the key at the bank or broker.";
       if (!confirm(`Remove “${b.dataset.label}”? ${what}`)) return;
       const r = await fetch("/api/connections/" + encodeURIComponent(id), {method: "DELETE"});
+      if (!r.ok) alert(await detail(r));
+      afterChange();
+    } else if (b.dataset.act === "remove-server") {
+      if (!confirm(`Remove “${b.dataset.label}”? The app stops using this key. It stays in your server's settings `
+          + "(.env or your host's settings), where you can delete it too. A new key you put there is used again.")) return;
+      const r = await fetch("/api/connections/server/" + encodeURIComponent(b.dataset.label), {method: "DELETE"});
       if (!r.ok) alert(await detail(r));
       afterChange();
     } else if (b.dataset.act === "renew") {

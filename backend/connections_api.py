@@ -9,6 +9,7 @@
   POST   /api/connections/{id}/csv       replace a CSV connection's file
   POST   /api/connections/{id}/refresh   fetch again now
   DELETE /api/connections/{id}           remove (and forget its key)
+  DELETE /api/connections/server/{label} stop using a T212 key set on the server
 
 Bank links (Enable Banking) are added through a trip to the bank instead of
 a key form: see banklink_api.py. A Trade Republic sign-in (phone, PIN,
@@ -311,6 +312,27 @@ def delete(conn_id: str) -> dict:
         _end_bank_link(gone)
     _changed(gone)
     return {"removed": conn_id}
+
+
+@router.delete("/api/connections/server/{label:path}")
+def delete_server_key(label: str) -> dict:
+    """Stop using a Trading 212 key set on the server (.env or the host's
+    settings). The app cannot delete it there, so it remembers to skip it."""
+    from . import cache, sources
+    from .connectors import trading212
+
+    inapp = {connections.t212_account(c).key for c in connections.load_all()
+             if c.get("connector") == "trading212"}
+    acct = next((a for a in trading212.accounts() if a.label == label and a.key not in inapp), None)
+    if acct is None:
+        raise HTTPException(404, "That key is no longer in use (it may have been removed in another window). Reload the page.")
+    connections.hide_server_key(acct.key, acct.label)
+    conn = {"connector": "trading212", "label": acct.label}
+    connections._clear_t212(conn)
+    cache.forget("sources.t212_status")      # its "key wrong" note goes at once
+    sources._clear(f"trades:{acct.label}")
+    _changed(conn)
+    return {"removed": acct.label}
 
 
 def _end_bank_link(conn: dict) -> None:

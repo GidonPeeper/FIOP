@@ -156,7 +156,8 @@ def _check_trading212_keys(ctx: Context) -> list[dict]:
                  if label in in_env else "in Settings → Connected accounts")
         if "401" in err:
             what = (f"Trading 212 refused the key for {label}: it is wrong, expired or was deleted. "
-                    f"In Trading 212 make a new read-only API key (Settings → API), then replace the old one {where}.")
+                    f"In Trading 212 make a new read-only API key (Settings → API), then replace the old one {where}."
+                    + (" If you no longer need it, remove it in Settings → Connected accounts." if label in in_env else ""))
         elif "403" in err:
             what = (f"The key for {label} is missing a permission. In Trading 212 make a new API key with "
                     f"the read permissions ticked (account data, portfolio, history), then replace the old one {where}.")

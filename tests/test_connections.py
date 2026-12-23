@@ -617,6 +617,63 @@ class IntegrationTest(TempStore):
         self.assertEqual(connections.cash_entries(), [])
 
 
+class ServerKeyTest(TempStore):
+    """A Trading 212 key set on the server (.env) can be removed in Settings:
+    the app remembers a fingerprint of it and skips it from then on."""
+
+    def setUp(self):
+        super().setUp()
+        env = mock.patch.dict(os.environ, {"T212_API_KEY": "k-old", "T212_API_SECRET": "s-old",
+                                           "T212_ISA_API_KEY": "k-isa", "T212_ISA_API_SECRET": "s-isa"}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        st = mock.patch.object(trading212, "status", lambda: [
+            {"label": "Trading212", "ok": False, "error": "HTTP 401 — key/secret wrong"},
+            {"label": "T212 ISA", "ok": True, "currency": "GBP", "positions": 3}])
+        st.start()
+        self.addCleanup(st.stop)
+
+    def server_rows(self):
+        return {r["label"]: r for r in connections_api.list_connections()["server"]}
+
+    def test_removed_key_is_no_longer_used_or_listed(self):
+        self.assertEqual(set(self.server_rows()), {"Trading212", "T212 ISA"})
+        self.assertEqual(connections_api.delete_server_key("Trading212"), {"removed": "Trading212"})
+        self.assertEqual([a.label for a in trading212.accounts()], ["T212 ISA"])
+        self.assertEqual(set(self.server_rows()), {"T212 ISA"})
+
+    def test_only_a_fingerprint_is_stored(self):
+        connections_api.delete_server_key("Trading212")
+        text = (__import__("pathlib").Path(self.dir) / connections.FILE).read_text()
+        self.assertNotIn("k-old", text)
+        self.assertNotIn("s-old", text)
+        self.assertIn(connections.key_print("k-old"), text)
+
+    def test_a_new_key_in_the_same_place_is_used_again(self):
+        connections_api.delete_server_key("Trading212")
+        with mock.patch.dict(os.environ, {"T212_API_KEY": "k-new", "T212_API_SECRET": "s-new"}):
+            self.assertIn("Trading212", [a.label for a in trading212.accounts()])
+
+    def test_the_removal_survives_other_edits(self):
+        connections_api.delete_server_key("Trading212")
+        conn = connections.add(connections.new({"id": "wise", "name": "Wise"}, "api", "wise", "Wise", "",
+                                               {"token": "t" * 20}))
+        connections.remove(conn["id"])
+        connections.save_app_credentials("enablebanking", {"app_id": "a"})
+        self.assertEqual(connections.hidden_server_keys(), {connections.key_print("k-old")})
+        self.assertNotIn("Trading212", [a.label for a in trading212.accounts()])
+
+    def test_unknown_or_in_app_label_is_refused(self):
+        with self.assertRaises(HTTPException) as e:
+            connections_api.delete_server_key("Nope")
+        self.assertEqual(e.exception.status_code, 404)
+        connections.add(connections.new({"id": "trading212", "name": "Trading 212"}, "api", "trading212",
+                                        "T212 Stocks", "", {"api_key": "k-inapp", "api_secret": "s-inapp"}))
+        with self.assertRaises(HTTPException):
+            connections_api.delete_server_key("T212 Stocks")   # removed with its own ✕ instead
+        self.assertEqual(connections.hidden_server_keys(), set())
+
+
 # ---------------------------------------------------------------- catalog
 class CatalogTest(unittest.TestCase):
     def test_every_institution_has_a_usable_default(self):
