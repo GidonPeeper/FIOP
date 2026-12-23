@@ -28,6 +28,7 @@ the condition that triggers it.
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import sys
@@ -369,7 +370,20 @@ def _check_cash_rates(ctx: Context) -> list[dict]:
 
 def _statement_dates(name: str, real_path: Path) -> tuple[date | None, date | None]:
     """(newest entry, when uploaded) of an uploaded statement."""
+    st = real_path.stat()
+    newest, uploaded = _dates_in(name, str(real_path), st.st_mtime_ns, st.st_size)
+    if uploaded is None and version.where() == "computer":
+        uploaded = datetime.fromtimestamp(st.st_mtime).date()   # the disk is kept: the upload time
+    return newest, uploaded
+
+
+@functools.lru_cache(maxsize=8)
+def _dates_in(name: str, path: str, mtime_ns: int, size: int) -> tuple[date | None, date | None]:
+    """(newest entry, the day the file says it was made) of a statement file.
+    Read once per version of the file: before, every check-up read and
+    parsed all three statements again."""
     import json
+    real_path = Path(path)
     newest = uploaded = None
     if name == "degiro_account.csv":
         from .connectors import degiro
@@ -392,8 +406,6 @@ def _statement_dates(name: str, real_path: Path) -> tuple[date | None, date | No
         dates = [d for d in dates if d]
         newest = max(dates) if dates else None
         uploaded = rules.parse_day(data.get("_generated"))
-    if uploaded is None and version.where() == "computer":
-        uploaded = datetime.fromtimestamp(real_path.stat().st_mtime).date()   # the disk is kept: the upload time
     return newest, uploaded
 
 

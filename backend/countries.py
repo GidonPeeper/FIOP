@@ -389,9 +389,12 @@ def name(code: str) -> str:
 _THE = {"AE", "BQ", "BS", "CD", "CF", "CG", "DO", "GB", "GM", "KM", "MV", "NL", "PH", "SC", "US"}
 
 
-def in_name(code: str) -> str:
-    n = name(code)
+def _in(code: str, n: str) -> str:
     return f"the {n}" if (code or "").upper() in _THE or n.endswith(" Islands") else n
+
+
+def in_name(code: str) -> str:
+    return _in(code, name(code))
 
 
 def _sort_key(text: str) -> str:
@@ -404,10 +407,12 @@ def all() -> list[dict]:  # noqa: A001 (the module's own name for "every country
     rows = []
     for code in sorted(set(NAMES) | set(files)):
         data = files.get(code)
+        own = data["name"] if data else NAMES[code]
         rows.append({
             "code": code,
-            "name": data["name"] if data else NAMES[code],
-            "in_name": in_name(code),
+            "name": own,
+            # (not in_name(code): that looked through the folder of country files again for each of ~250 countries)
+            "in_name": _in(code, own),
             "aka": ALIASES.get(code, ""),
             "has_overview": bool(data),
             "has_news": bool(data and data.get("news")),
