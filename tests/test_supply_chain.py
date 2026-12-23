@@ -139,6 +139,37 @@ class ContainerTest(unittest.TestCase):
         self.assertEqual((run.returncode, run.stdout.strip()), (0, "started"))
 
 
+class LocalOnlyTest(unittest.TestCase):
+    """Started the plain way, the app answers this computer only. Reaching it
+    from other devices is something the user switches on (HOST=0.0.0.0, or
+    the port line in docker-compose.yml), never the starting point."""
+
+    def test_the_start_scripts_listen_on_this_computer_only(self):
+        sh, bat = read("run.sh"), read("run.bat")
+        self.assertIn('HOST="${HOST:-127.0.0.1}"', sh)
+        self.assertIn('--host "$HOST" --port "$PORT"', sh)
+        self.assertIn("--host 127.0.0.1 --port 8000", bat)
+        self.assertNotIn("0.0.0.0", bat)
+
+    def test_a_port_that_is_not_a_number_is_refused_before_anything_starts(self):
+        sh = read("run.sh")
+        check = sh.index("*[!0-9]*) echo \"PORT must be a number")
+        self.assertLess(sh.index('PORT="${PORT:-8000}"'), check)
+        for later in (".venv", "$((PORT", "git "):
+            self.assertLess(check, sh.index(later), later)
+
+    def test_docker_publishes_the_port_on_this_computer_only(self):
+        ports = [ln.split("#")[0].strip() for ln in read("docker-compose.yml").splitlines()
+                 if re.match(r"\s*-\s*\"?[\d.:]+:\d+\"?", ln)]
+        self.assertEqual(ports, ['- "127.0.0.1:8000:8000"'])
+
+    def test_the_app_download_listens_on_this_computer_only(self):
+        app = read("desktop/fiop_app.py")
+        self.assertIn('HOST = "127.0.0.1"', app)
+        self.assertIn("uvicorn.Config(\n                app, host=HOST, port=self.port", app)
+        self.assertNotIn("0.0.0.0", app)
+
+
 class NoticesTest(unittest.TestCase):
     """Other projects' licences travel with their files. Before, the Inter
     font was shipped without the licence text its licence asks for."""

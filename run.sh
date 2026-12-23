@@ -10,6 +10,9 @@ set -e
 cd "$(dirname "$0")"
 HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
+case "$PORT" in
+  ''|*[!0-9]*) echo "PORT must be a number, for example PORT=9000 ./run.sh (it is \"$PORT\")."; exit 1 ;;
+esac
 REPO_PAGE="https://github.com/GidonPeeper/FIOP"
 
 if [ "$1" = "update" ]; then

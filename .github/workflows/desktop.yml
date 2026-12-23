@@ -36,6 +36,7 @@ jobs:
           - os: windows-2025
             file: Fiop-Windows-Setup.exe
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60       # a build takes about 10; a stuck one stops here, not after 6 hours
     env:
       RELEASE: ${{ github.event.release.tag_name || inputs.release || '0.0.1' }}
     steps:
@@ -142,6 +143,7 @@ jobs:
     # also when one of the three builds failed: the others are still attached
     if: ${{ !cancelled() && github.event_name == 'release' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:

@@ -24,7 +24,6 @@
       --accent2:#f0761d; --accent2-bg:rgba(240,118,29,0.15); --accent2-fill:#c2570c; --on-accent2:#ffffff;
       /* chart colours after the two above, in this order (checked for colour-blind readers on --panel) */
       --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c-other:#66727f;
-      --shadow:none;
       --tabbar-h:60px;
       /* one scale for type, radii, shadows and motion (same on every page) */
       --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-base:15px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:28px;
@@ -142,7 +141,7 @@
     .form-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px 12px; align-items:end; margin:16px 0 4px;
       padding:12px 16px 16px; border-radius:var(--r-md); border:1px solid var(--border); }
     .form-grid .fld{ margin:6px 0; grid-column:span 2; min-width:0; }
-    .form-grid .c1{ grid-column:span 1; } .form-grid .c3{ grid-column:span 3; } .form-grid .c4{ grid-column:span 4; } .form-grid .c6{ grid-column:1/-1; }
+    .form-grid .c1{ grid-column:span 1; } .form-grid .c3{ grid-column:span 3; } .form-grid .c4{ grid-column:span 4; }
     .form-grid .form-h{ grid-column:1/-1; font-size:var(--fs-sm); font-weight:600; color:var(--text); margin:0 0 2px; }
     .form-acts{ grid-column:1/-1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
     .form-grid details.more{ grid-column:1/-1; }
@@ -725,6 +724,14 @@
   </div>
 
   <script>
+    // Back after signing out: the browser can bring this page back just as it was, numbers and all,
+    // without asking the server. If you signed out since it was loaded (the login page notes when),
+    // or the server says you are no longer signed in, it is loaded again and the server asks for the password.
+    const BORN=Date.now();
+    addEventListener("pageshow",e=>{ if(!e.persisted) return;
+      let out=0; try{ out=+localStorage.getItem("so.out")||0; }catch(x){}
+      if(out>BORN){ document.documentElement.hidden=true; location.reload(); return; }
+      fetch("/api/session",{cache:"no-store"}).then(r=>{ if(r.status===401){ document.documentElement.hidden=true; location.reload(); } }).catch(()=>{}); });
     const SYM={EUR:"€",GBP:"£",USD:"$"};
     let CUR=(()=>{ try{ return localStorage.getItem("ccy"); }catch(e){ return null; } })(), PER_EUR={EUR:1};
     const money0=n=>{ const v=Number(n||0)*(PER_EUR[CUR]??1); return (v<0&&Math.round(Math.abs(v))>0?"−":"")+(SYM[CUR]||"€")+Math.abs(v).toLocaleString("en-GB",{maximumFractionDigits:0}); };
@@ -780,7 +787,7 @@
       });
       const accts=s._t212_accounts||[];
       document.getElementById("t212-accounts").innerHTML=accts.map(a=>`<div class="row"><span>${esc(a.label)}
-          <span class="r-sub">${a.ok?`${esc(a.currency)} account · ${a.positions} positions`:esc(a.error||"could not be read: see the check-up")}${a.isa?" · ISA (tax-free)":""}</span></span>
+          <span class="r-sub">${a.ok?`${esc(a.currency)} account · ${esc(a.positions)} positions`:esc(a.error||"could not be read: see the check-up")}${a.isa?" · ISA (tax-free)":""}</span></span>
           <span class="pill ${a.ok?'live':'bad'}">${a.ok?'Live · key':'Error'}</span></div>`).join("");
       const seen=s._files_seen||{};
       document.getElementById("files").innerHTML=Object.keys(seen).length
@@ -866,8 +873,8 @@
     // (backend/interest.py): your own rate, the one found, or why there is none.
     function autoRate(a,i){
       const f=a.rate_auto||{}, ok=f.status==="ok";
-      const found=ok?`${f.source==="paid"&&f.pct>0?"about "+f.pct.toFixed(1):f.pct}% a year, ${esc(f.note||"")}`:"";
-      if(a.rate_source==="typed") return `<span class="r-sub">Your rate: <b>${a.rate}%</b> a year${ok?` · found automatically: ${found}`:""} ·
+      const found=ok?`${f.source==="paid"&&f.pct>0?"about "+f.pct.toFixed(1):esc(f.pct)}% a year, ${esc(f.note||"")}`:"";
+      if(a.rate_source==="typed") return `<span class="r-sub">Your rate: <b>${esc(a.rate)}%</b> a year${ok?` · found automatically: ${found}`:""} ·
         <button class="linkbtn" type="button" onclick="saveAuto(${i},true)">${ok?"Use the rate found":"Clear your rate"}</button></span>`;
       if(ok) return `<span class="r-sub">Interest: <b>${found}</b>. Type a rate to use your own instead.</span>`;
       if(f.status==="checking") return `<span class="r-sub">Checking the interest paid into this account…</span>`;
@@ -1404,7 +1411,7 @@
             <div class="cu-do"><b>What to do:</b> ${esc(f.action)}${link(f)}</div>
             <button type="button" class="linkbtn cu-x" data-dismiss="${esc(f.id)}" data-on="${f.dismissed ? "0" : "1"}">${f.dismissed ? "Show again" : "Dismiss"}<span class="sr">: ${esc(f.title)}</span></button></div></div>`;
       window.renderCheckup = c => {
-        if (c.help) $("cu-help").href = c.help;
+        if (/^https:\/\//i.test(c.help || "")) $("cu-help").href = c.help;
         const shown = c.findings.filter(f => !f.dismissed), gone = c.findings.filter(f => f.dismissed);
         const act = shown.filter(f => f.level !== "info"), info = shown.filter(f => f.level === "info");
         let html = act.length ? `<p class="sr">${act.length} ${act.length === 1 ? "thing needs" : "things need"} attention.</p>` + act.map(item).join("")
@@ -1518,7 +1525,7 @@
         $("ver-line").innerHTML = `<span class="d" style="background:${dot}"></span><span><b>${esc(name)}.</b>${esc(unknown)} ${state}${at}</span>`;
         $("ver-check").checked = !!v.check_on;
         $("ver-how").innerHTML = `<b>How to update:</b> ${esc(v.how_to_update)}`
-          + (v.download_url && v.newer ? ` <a class="btn" style="margin-top:6px;display:inline-block" href="${esc(v.download_url)}">Download Fiop ${esc(v.latest_release || "")}</a>` : "");
+          + (/^https:\/\//i.test(v.download_url || "") && v.newer ? ` <a class="btn" style="margin-top:6px;display:inline-block" href="${esc(v.download_url)}">Download Fiop ${esc(v.latest_release || "")}</a>` : "");
         if (v.repo) document.querySelectorAll(".help-doc").forEach(a => { a.href = `https://github.com/${v.repo}/blob/${v.default_branch || "main"}/${a.dataset.doc}`; });
       }
       window.loadVersion = () => getJSON("/api/version").then(render).catch(e => loadFailed(["ver-line"], "The version", e, "loadVersion()"));
