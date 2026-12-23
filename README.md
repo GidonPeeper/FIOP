@@ -18,13 +18,13 @@ dashboard. Open source, and it runs on your own computer.
 
 One person built Fiop, with heavy use of an AI coding assistant; more than 800
 tests run on every push (Python 3.10 to 3.13, on Linux, Mac and Windows) and
-every package is pinned to one version with a checksum.
+every Python package is pinned to one version with a checksum.
 
 ![The Overview tab: portfolio value, total return and a performance chart](docs/screenshots/overview.png)
 
 | Holdings | Analysis |
 |---|---|
-| ![Every position across brokers, with the day's change and unrealised gain](docs/screenshots/holdings.png) | ![A written summary, a health score, a correlation table and a stress test](docs/screenshots/analysis.png) |
+| ![Positions across brokers, with the day's change and unrealised gain](docs/screenshots/holdings.png) | ![A written summary, a health score, a correlation table and a stress test](docs/screenshots/analysis.png) |
 | **Net worth** | **On a phone, in dark mode** |
 | ![Net worth: assets and liabilities, and cash interest](docs/screenshots/money.png) | <img src="docs/screenshots/phone.png" width="300" alt="The Overview tab on a phone in dark mode"> |
 
@@ -34,7 +34,7 @@ The screenshots show the example data the app starts with.
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart you can compare with the S&P 500. A portfolio map: one block per holding, sized by its share and coloured by today's change. Top movers, allocation, market indices and news |
+| **Overview** | Portfolio value, today's change, and total return split into unrealised gain, realised gain, dividends, interest and fees. A performance chart you can compare with the S&P 500, a portfolio map, top movers, allocation, market indices and news |
 | **Holdings** | Your positions, merged across brokers by ISIN, with a total. Closed positions, a watchlist and an earnings calendar |
 | **Analysis** | A written summary, a health score, risk figures, a stress test, a correlation table, a 10-year projection, trading costs at three brokers and a small-cap screener |
 | **Income & tax** | Monthly cash flow. Dividends and interest received and expected, and realised gains by year. UK tax-year figures, tax-loss checks for the UK, US and NL, and how tax on investments works in your country |
@@ -57,9 +57,6 @@ Download the app and open it:
 - [**Mac** with Apple silicon (M1 or newer, macOS 13+)](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac.dmg)
 - [**Mac** with an Intel processor, macOS 15+](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Mac-Intel.dmg)
 - [**Windows** 10 or 11](https://github.com/GidonPeeper/FIOP/releases/latest/download/Fiop-Windows-Setup.exe)
-
-Apple menu → About This Mac shows "Chip: Apple M…" on a Mac with Apple
-silicon.
 
 The app is not signed by Apple or Microsoft, so your computer asks if you
 trust it the first time:
@@ -104,9 +101,10 @@ itself:
 | Trading 212 | Activity statement (PDF) or history export (CSV) | Trades, dividends, interest | not yet |
 | Trade Republic | [Sign-in](#trade-republic-sign-in), off unless you switch it on | Positions, trades, dividends, cash | no |
 
-For the other brokers and banks the list shows how to export a file there.
-You upload a positions CSV and check which column is which, or you type the
-balance. That gives positions or a balance, not your history.
+For the other brokers and banks the app shows the broker's own export steps
+where it knows them. You upload a positions CSV and check which column is
+which, or you type the balance. That gives positions or a balance, not your
+history.
 
 A PDF statement is checked against the statement's own balance or totals. The
 steps for each broker were compared with the broker's help pages on
@@ -183,7 +181,6 @@ The phone opens a copy of Fiop that runs on your computer or on a web host:
 | Your phone works | While the computer is on, with Fiop running | Also when your computer is off |
 | From where | The same Wi-Fi (anywhere with Tailscale) | Anywhere |
 | Your data | Stays on your computer | On Render's server, and saved encrypted in a private GitHub repository of yours |
-| You need | A Mac or Linux computer, and Terminal | GitHub and Render accounts |
 
 Both need a password.
 
@@ -192,8 +189,8 @@ Both need a password.
 The downloaded app and `run.bat` on Windows answer only their own computer.
 This route uses the code version on a Mac or Linux.
 
-1. Install Fiop with the steps under **From the code** above. If the
-   downloaded app is running, quit it.
+1. Install Fiop [from the code](#start). If the downloaded app is running,
+   quit it.
 2. Set a password. In the `FIOP` folder, run `cp .env.sample .env`. Open
    `.env` and fill in:
    - `DASHBOARD_USER`: a username
@@ -216,17 +213,15 @@ Used the downloaded app on a Mac before? To keep its data, start with
   a new address. `./run.sh` shows the current one.
 
 **Away from home.** Install [Tailscale](https://tailscale.com) on your
-computer and your phone, with the same account on both. Start Fiop with
-`HOST=0.0.0.0 ./run.sh`. The Tailscale app on your phone lists your computer
-with an address that starts with `100.`. Open `http://<that address>:8000`.
+computer and your phone, with the same account on both, and start Fiop the
+same way. On your phone, open `http://<your computer's Tailscale address>:8000`.
 Tailscale encrypts the connection.
 
 ### On Render
 
 Render runs your own copy of Fiop at an address like `https://….onrender.com`.
-Render wipes its disk at every restart. So Fiop saves your data in a private
-GitHub repository of yours, encrypted with your `DASHBOARD_SECRET`, and loads
-it back when it starts.
+Render wipes its disk at every restart, so Fiop saves your data, encrypted
+with your `DASHBOARD_SECRET`, in a private GitHub repository of yours.
 
 1. **Copy the code.** Sign in to GitHub, open this repository and click
    **Fork**. Your fork is public, but it only holds code.
@@ -284,18 +279,15 @@ Steps, costs and privacy notes: [MCP.md](MCP.md).
 ## Your data and safety
 
 - What you add is saved in the `data` folder, which git ignores. Back it up
-  with **Settings → Download a backup**, and keep that file private. How to
-  back up, update, move or start over:
+  with **Settings → Download a backup**, and keep that file private. More:
   [SETUP.md](SETUP.md#5-back-up-update-move-or-start-over).
 - **Check-up.** Settings → App and data → Check-up says when something needs
   attention: a refused key, an old statement, no recent backup, tax rules for
   a past year, a newer version.
 - Make your broker keys read-only: the steps say which boxes to tick. The app
-  cannot check this for you. Keys are saved in the `data` folder. The browser
-  gets them back only as dots and, for a long key, its last four characters.
-- Without a password the app answers only a browser on the same computer. To
-  use it from your phone or the internet, set a password first.
-- How the app is protected and what it does not protect against:
+  cannot check this for you.
+- Without a password the app answers only a browser on the same computer.
+- What the app protects against and what it does not:
   [SECURITY.md](SECURITY.md).
 
 ## For developers
@@ -314,7 +306,7 @@ prices from yfinance.
 | `backend/importers/` | Statement files (PDF, CSV) to the app's own format |
 | `backend/positions.py`, `realized.py`, `trend.py` | Cost basis, realised profit, and the daily history rebuilt from trades |
 | `backend/mcp_server.py`, `mcp_tools.py`, `chat.py` | The Claude connector and the chat in the app |
-| `backend/countries/` | One file per country: the tax overview and news feeds (data, see `SCHEMA.md` there) |
+| `backend/countries/` | One file per country: the tax overview and news feeds |
 | `backend/security.py` | Sign-in, sessions and the safety headers |
 | `frontend/` | The dashboard and Settings pages |
 
@@ -326,8 +318,8 @@ and releases: [MAINTAINING.md](MAINTAINING.md). What changed:
 
 Fiop gives information, not advice. Nothing in it is financial, investment or
 tax advice, or a recommendation to buy or sell. The software comes with no
-warranty, and you use it at your own risk. The full text is in
-[DISCLAIMER.md](DISCLAIMER.md); by using Fiop you accept it.
+warranty, and you use it at your own risk. By using Fiop you accept the
+[disclaimer](DISCLAIMER.md).
 
 ## License
 

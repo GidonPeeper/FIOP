@@ -47,12 +47,10 @@ Good to know:
 
 ## Questions you can ask
 
-- How did my portfolio do this month? And this year?
+- How did my portfolio do this month?
 - What are my 10 biggest positions? Which ones are losing money?
 - How much did I get in dividends this year?
-- What is my net worth? How much is left of my budget each month?
 - How concentrated is my portfolio in one stock or currency?
-- What is the price of Nvidia? How did the S&P 500 do today?
 - Give me a portfolio review. (Uses the built-in `portfolio_review` prompt.)
 
 ## Set it up

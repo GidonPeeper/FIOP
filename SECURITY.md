@@ -25,6 +25,8 @@ Fixes go into the newest version only.
 - Without a password the app answers only a browser on the same computer.
   From another device, in Docker, on Render or behind a proxy or tunnel it
   shows nothing until a password is set (`DASHBOARD_PASSWORD`).
+  `ALLOW_NO_PASSWORD=1` switches that off, for a copy that something else
+  guards: see [HOSTING.md](HOSTING.md).
 - After five wrong passwords a browser waits: one minute, then two, four, up
   to an hour. Browsers the app has not seen before share 20 wrong tries in 15
   minutes and 100 a day.
@@ -67,10 +69,9 @@ Fixes go into the newest version only.
 
 **What the app is built from**
 
-- Every Python package is pinned to one version with a checksum, and pip
-  refuses a file that does not match.
-- The build workflows name each action by its commit and the Docker image
-  names its base by its checksum.
+- Every Python package is pinned to one version with a checksum, the build
+  workflows name each action by its commit, and the Docker image names its
+  base by its checksum.
 - In Docker the app runs as an ordinary user.
 
 ## What it does not protect against

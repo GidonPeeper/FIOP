@@ -25,7 +25,7 @@ Safety:
 
 Building and packages:
 
-- Every package is pinned to one version with a checksum.
+- Every Python package is pinned to one version with a checksum.
 - Tests run on every push and pull request.
 - Each new release comes with `SHA256SUMS.txt`, to check a download.
 - The licences of other projects are listed in `THIRD_PARTY_NOTICES.md` and
