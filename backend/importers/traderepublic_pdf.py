@@ -40,6 +40,9 @@ _SAVINGS = re.compile(rf"(Savings plan|Sparplan|Spaarplan|Saveback|Round ?up).*?
                       rf"(?:quantity|Anzahl|aantal|quantité|Stück)\s*:?\s*([\d.,]+)", re.I)
 _DIVIDEND = re.compile(rf"(Dividend|Dividende|Distribution|Ausschüttung).*?({_ISIN})", re.I)
 _MONEY = re.compile(r"^-?[\d.]+,\d{2}$")
+# A booking's text is a line or two. Only this much is searched: on a made-up
+# row of 30,000 characters the patterns above took more than 8 s.
+_MAX_TEXT = 600
 _FOOTER_WORDS = ("Aangemaakt", "Erstellt", "Created", "Pagina", "Seite", "Page")
 
 
@@ -141,7 +144,7 @@ def convert(source) -> tuple[dict, dict, dict]:
                                 f"does not fit amount {amount:.2f}")
                 signed = amount if signed >= 0 else -amount
         balance = new_balance
-        text = r["text"]
+        text = r["text"][:_MAX_TEXT]
         m = _TRADE.search(text) or _SAVINGS.search(text)
         if m:
             word, isin, name, qty_tok = m.groups()

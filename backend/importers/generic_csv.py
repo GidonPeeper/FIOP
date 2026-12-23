@@ -125,8 +125,16 @@ def decode(content: bytes) -> str:
     return content.decode("latin-1")
 
 
+_SNIFF_CHARS = 8000     # Python's sniffer slows down steeply on long text: 60,000 odd characters took 7 s
+
+
 def _delimiter(text: str) -> str:
-    sample = "\n".join(text.splitlines()[:30])
+    lines: list[str] = []
+    for line in text[:_SNIFF_CHARS * 4].splitlines()[:30]:      # whole lines, up to about 8,000 characters
+        if lines and sum(map(len, lines)) + len(line) > _SNIFF_CHARS:
+            break
+        lines.append(line[:_SNIFF_CHARS])
+    sample = "\n".join(lines)
     try:
         return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
     except csv.Error:

@@ -173,7 +173,11 @@ for _code, _lang in LANGUAGES.items():
     _SIDE.setdefault(_lang["buy"], ("BUY", _code))
     _SIDE.setdefault(_lang["sell"], ("SELL", _code))
 
-_PRICE = r"\d(?:[\d.,'’\u00a0\u202f]|\s(?=\d))*"
+# Each character can be read in one way only (a no-break space by the first
+# part, any other space by the second), and the name before "@" starts and
+# ends on a non-space. Written loosely, a row of a few dozen characters could
+# keep the server busy for hours.
+_PRICE = r"\d(?:[\d.,'’\u00a0\u202f]|[^\S\u00a0\u202f](?=\d))*"
 _QTY = r"\d[\d.,'’\u00a0\u202f]*"    # no plain space: a name may start with digits ("Buy 5 3M CO@...")
 _QTY_SPACED = rf"\d{{1,3}}(?:[ \u00a0\u202f]\d{{3}})+(?:,\d+)?|{_QTY}"
 
@@ -182,7 +186,7 @@ def _fill_re(words: list[str], qty: str) -> re.Pattern:
     alt = "|".join(sorted(map(re.escape, words), key=len, reverse=True))
     # side, quantity, then (optional) "<name>@<price> <CCY>" or German "zu je <price> <CCY>"
     return re.compile(rf"(?<!\w)(?P<side>{alt})\s+(?P<qty>{qty})"
-                      rf"(?:\s+(?:(?P<name>.*?)\s*@|zu\s+je)\s*(?P<price>{_PRICE})\s+(?P<ccy>[A-Z]{{3}})\b)?")
+                      rf"(?:\s+(?:(?:\S(?:.*?\S)?\s*)?@|zu\s+je)\s*(?P<price>{_PRICE})\s+(?P<ccy>[A-Z]{{3}})\b)?")
 
 
 _SPACED = [w for w, (_, code) in _SIDE.items() if code in _SPACE_THOUSANDS]
@@ -207,14 +211,21 @@ def _fill(m: re.Match | None) -> Fill | None:
     return Fill(side, m["qty"], m["price"], m["ccy"], lang)
 
 
+# A row's text is a line or two. Only this much of it is read, so that a
+# made-up row of any length is read in a moment.
+MAX_TEXT = 500
+
+
 def fill(desc: str) -> Fill | None:
     """The buy/sell a row's text starts with, in any known language, else None."""
+    desc = desc[:MAX_TEXT]
     return next((f for f in (_fill(r.match(desc)) for r in _FILL_RES) if f), None)
 
 
 def find_fill(desc: str) -> Fill | None:
     """A complete buy/sell anywhere in the text, e.g. after a corporate-action
     prefix ("PRODUCTWIJZIGING : Koop 500 @ 0,039 EUR")."""
+    desc = desc[:MAX_TEXT]
     for r in _FILL_RES:
         f = _fill(r.search(desc))
         if f and f.ccy:
@@ -224,12 +235,12 @@ def find_fill(desc: str) -> Fill | None:
 
 def looks_like_fill(desc: str) -> bool:
     """A buy/sell-shaped row ("<word> 10 ACME@5,5 EUR") whatever its language."""
-    return bool(_FILL_SHAPE.match(desc))
+    return bool(_FILL_SHAPE.match(desc[:MAX_TEXT]))
 
 
 def split_qty(desc: str) -> str | None:
     """Share count of a split row without a buy/sell word ("SPLIT AANPASSING: 30 X @ 2 EUR")."""
-    m = _SPLIT_RE.search(desc) if _SPLIT_RE else None
+    m = _SPLIT_RE.search(desc[:MAX_TEXT]) if _SPLIT_RE else None
     return m.group(1) if m else None
 
 
