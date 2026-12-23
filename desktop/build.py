@@ -85,7 +85,7 @@ def main() -> None:
     if sys.platform not in ("darwin", "win32"):
         sys.exit("The app is built on a Mac or on Windows. On Linux, run ./run.sh.")
     BUILD_JSON.write_text(json.dumps({"release": release, "commit": commit(),
-                                      "date": date.today().isoformat()}) + "\n")
+                                      "date": date.today().isoformat()}) + "\n", encoding="utf-8")
     try:
         run(sys.executable, str(DESKTOP / "notices.py"), "--full", str(NOTICES))
         pyinstaller()

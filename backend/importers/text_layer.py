@@ -28,7 +28,7 @@ _PUA_BASE = 0xF0000  # supplementary private-use plane: room for 256 fonts x 256
 def _load_table() -> tuple[dict[str, str], dict[str, str]]:
     if not _TABLE_PATH.exists():
         return {}, {}
-    t = json.loads(_TABLE_PATH.read_text())
+    t = json.loads(_TABLE_PATH.read_text(encoding="utf-8"))
     return t.get("by_hash", {}), t.get("by_name", {})
 
 

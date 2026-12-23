@@ -254,7 +254,7 @@ class StatementTest(unittest.TestCase):
     def _t212(self, end):
         (self.dir / "trading212_statement.json").write_text(json.dumps({
             "overview": {"period": ["2025-01-01", end]}, "trades": [{"date": "2025-02-01 10:00"}],
-            "positions": [{"symbol": "AAA"}], "_generated": "2026-07-01 10:00"}))
+            "positions": [{"symbol": "AAA"}], "_generated": "2026-07-01 10:00"}), encoding="utf-8")
 
     def test_old_statement_of_an_open_account(self):
         self._t212("2026-06-30")
@@ -270,8 +270,8 @@ class StatementTest(unittest.TestCase):
         self.assertEqual(checkup._check_statements(ctx(rows=[row(broker="Broker A")])), [])   # holds nothing there
 
     def test_degiro_csv_dates(self):
-        sample = (Path(__file__).resolve().parents[1] / "data" / "degiro_account.sample.csv").read_text()
-        (self.dir / "degiro_account.csv").write_text(sample)
+        sample = (Path(__file__).resolve().parents[1] / "data" / "degiro_account.sample.csv").read_text(encoding="utf-8")
+        (self.dir / "degiro_account.csv").write_text(sample, encoding="utf-8")
         got = checkup._check_statements(ctx(rows=[row(broker="DeGiro")]))
         self.assertEqual(ids(got), {"statement_old:degiro_account.csv"})   # the sample ends in 2024
 

@@ -73,7 +73,7 @@ class PrefsTest(unittest.TestCase):
         self.assertFalse((self.dir / prefs.FILE).exists())
 
     def test_a_damaged_file_falls_back_and_the_next_save_repairs_it(self):
-        (self.dir / prefs.FILE).write_text("{not json")
+        (self.dir / prefs.FILE).write_text("{not json", encoding="utf-8")
         self.assertEqual(prefs.value("currency"), "GBP")
         prefs.update({"currency": "EUR"})
         self.assertEqual(prefs.value("currency"), "EUR")

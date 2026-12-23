@@ -133,7 +133,7 @@ class SyncTest(unittest.TestCase):
             self.spawned.pop(0)()
 
     def write(self, name, text):
-        (self.data / name).write_text(text)
+        (self.data / name).write_text(text, encoding="utf-8")
 
     def stored_files(self) -> dict:
         """Decrypt what GitHub holds, as {name: text}."""
@@ -156,7 +156,7 @@ class SyncTest(unittest.TestCase):
         self.assertTrue(github_sync.last_result["ok"])
         state = self.reboot()
         self.assertTrue(state["cloud"])
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), '{"accounts": [1]}')
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), '{"accounts": [1]}')
 
     def test_edits_during_a_save_are_saved_too(self):
         github_sync.restore()
@@ -185,7 +185,7 @@ class SyncTest(unittest.TestCase):
         github_sync.push_vault_async()
         self.run_spawned()
         self.reboot()
-        self.assertEqual((self.data / "finances.json").read_text(), big)
+        self.assertEqual((self.data / "finances.json").read_text(encoding="utf-8"), big)
 
     def test_unreadable_cloud_copy_pauses_saving(self):
         # an earlier save is in the cloud
@@ -205,7 +205,7 @@ class SyncTest(unittest.TestCase):
         self.gh.down = True
         github_sync._pulled = None
         github_sync.restore()
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), "old")
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), "old")
         self.assertTrue(github_sync.last_result["paused"])
         # an edit now must not overwrite the newer cloud copy
         time.sleep(0.01)
@@ -218,8 +218,8 @@ class SyncTest(unittest.TestCase):
         self.gh.down = False
         retry()
         self.run_spawned()
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), "cloud")
-        self.assertEqual((self.data / "watchlist.json").read_text(), "edited")
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), "cloud")
+        self.assertEqual((self.data / "watchlist.json").read_text(encoding="utf-8"), "edited")
         self.assertEqual(self.stored_files(),
                          {"cash_accounts.json": "cloud", "watchlist.json": "edited"})
 
@@ -348,7 +348,7 @@ class PublicRepoTest(SyncTest):
         github_sync._private_until.clear()
         state = self.reboot()
         self.assertTrue(state["cloud"])             # still read: it may be the only copy
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), "a")
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), "a")
         self.assertTrue(github_sync.last_result["public"])
 
 
@@ -382,7 +382,7 @@ class MoveTest(SyncTest):
         self.store_in_old_repo({"cash_accounts.json": "mine"})
         state = github_sync.restore()
         self.assertTrue(state["cloud"])
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), "mine")
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), "mine")
         self.run_spawned()
         self.assertEqual(self.stored_files(), {"cash_accounts.json": "mine"})
         self.assertIsNone(self.old.branch)       # gone from the old repo
@@ -390,7 +390,7 @@ class MoveTest(SyncTest):
         # next boot reads the new repo only
         self.old.calls.clear()
         self.reboot()
-        self.assertEqual((self.data / "cash_accounts.json").read_text(), "mine")
+        self.assertEqual((self.data / "cash_accounts.json").read_text(encoding="utf-8"), "mine")
         self.assertEqual(self.old.calls, [])
 
     def test_data_moves_out_of_a_public_repo(self):

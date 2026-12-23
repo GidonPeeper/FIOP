@@ -31,7 +31,7 @@ class TempData(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def write(self, name, data):
-        (self.dir / name).write_text(json.dumps(data))
+        (self.dir / name).write_text(json.dumps(data), encoding="utf-8")
 
 
 class CashInterestTest(TempData):

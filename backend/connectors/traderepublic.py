@@ -38,6 +38,7 @@ from ..datafiles import resolve as _resolve_data
 from ..instruments import prefetch, price_currency, ticker_for
 from ..positions import Trade, compute_positions
 
+from .. import datafiles
 from ..datafiles import DATA_DIR
 LABEL = "Trade Republic"
 UPLOAD_LABEL = "Trade Republic (upload)"
@@ -55,7 +56,7 @@ def _income_file() -> Path:
 
 @functools.lru_cache(maxsize=4)
 def _read_json(path: str, mtime: float) -> dict:
-    data = json.loads(Path(path).read_text())
+    data = json.loads(datafiles.read_text(Path(path)))
     return data if isinstance(data, dict) else {}
 
 

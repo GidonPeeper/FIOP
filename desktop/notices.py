@@ -77,7 +77,7 @@ def installed() -> dict[str, dict]:
 def pinned() -> list[tuple[str, str, str]]:
     """(name, version, marker) of every package desktop/requirements.txt pins."""
     out = []
-    for line in LOCK.read_text().splitlines():
+    for line in LOCK.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^([A-Za-z0-9_.-]+)==([^ ;\\]+)(?: ; ([^\\]+?))?\s*\\?$", line)
         if m:
             out.append((m.group(1), m.group(2), (m.group(3) or "").strip()))

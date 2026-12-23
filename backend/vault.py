@@ -101,7 +101,7 @@ def unlock(replace_older_than: float | None = None) -> dict:
     if not VAULT.exists():
         return result
     try:
-        blob = json.loads(VAULT.read_text())
+        blob = json.loads(VAULT.read_text(encoding="utf-8"))
         f = _fernet(base64.b64decode(blob["salt"]))
         if f is None:
             result["error"] = "no key material (DATA_KEY / DASHBOARD_SECRET unset)"

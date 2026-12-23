@@ -84,14 +84,14 @@ class SafeFilesTest(unittest.TestCase):
 
     def test_atomic_write_never_leaves_half_a_file(self):
         p = self.dir / "finances.json"
-        p.write_text('{"loans": []}')
+        p.write_text('{"loans": []}', encoding="utf-8")
         with mock.patch("os.replace", side_effect=OSError(28, "No space left on device")):
             with self.assertRaises(OSError):
                 datafiles.write_atomic(p, b'{"loans": [{"name": "new"}]}')
-        self.assertEqual(p.read_text(), '{"loans": []}')            # the old file, whole
+        self.assertEqual(p.read_text(encoding="utf-8"), '{"loans": []}')            # the old file, whole
         self.assertEqual([x.name for x in self.dir.iterdir()], ["finances.json"])   # no temp left
         datafiles.write_atomic(p, '{"loans": [1]}')
-        self.assertEqual(p.read_text(), '{"loans": [1]}')
+        self.assertEqual(p.read_text(encoding="utf-8"), '{"loans": [1]}')
 
     def test_save_file_is_atomic(self):
         with mock.patch.object(datafiles, "DATA_DIR", self.dir), \
@@ -184,8 +184,8 @@ class DamagedFilesTest(unittest.TestCase):
 
     def test_lookup_caches_of_the_wrong_shape_are_ignored(self):
         from backend import instruments, sectors
-        (self.dir / "sectors.json").write_text('["Technology"]')
-        (self.dir / "tickers_found.json").write_text('{"US0000000001": "AAPL", "X": [1]}')
+        (self.dir / "sectors.json").write_text('["Technology"]', encoding="utf-8")
+        (self.dir / "tickers_found.json").write_text('{"US0000000001": "AAPL", "X": [1]}', encoding="utf-8")
         with mock.patch.object(sectors, "CACHE_FILE", self.dir / "sectors.json"), \
                 mock.patch.object(sectors, "_memory", None), \
                 mock.patch.object(instruments, "_FOUND_FILE", self.dir / "tickers_found.json"), \
@@ -209,18 +209,18 @@ class DamagedConnectionsFileTest(unittest.TestCase):
         self.addCleanup(connections.damaged.clear)
 
     def test_wrong_shape_runs_without_it_and_keeps_it_aside_before_saving(self):
-        (self.dir / "connections.json").write_text('[{"id": "c_1"}]')
+        (self.dir / "connections.json").write_text('[{"id": "c_1"}]', encoding="utf-8")
         self.assertEqual(self.c.load_all(), [])       # before: AttributeError on every page
         self.assertIn("connections.json", self.c.damaged)
         self.c.add(self.c.new({"id": "csv"}, "upload", "generic_csv", "My CSV", "", {}))
         kept = [p for p in self.dir.iterdir() if ".damaged-" in p.name]
         self.assertEqual(len(kept), 1)
-        self.assertEqual(kept[0].read_text(), '[{"id": "c_1"}]')
+        self.assertEqual(kept[0].read_text(encoding="utf-8"), '[{"id": "c_1"}]')
         self.assertEqual([c["label"] for c in self.c.load_all()], ["My CSV"])
 
     def test_entries_without_a_label_get_one(self):
         (self.dir / "connections.json").write_text(json.dumps(
-            {"connections": [{"id": "c_1", "institution_name": "Bank"}, {"id": 5}, None, "x"]}))
+            {"connections": [{"id": "c_1", "institution_name": "Bank"}, {"id": 5}, None, "x"]}), encoding="utf-8")
         self.assertEqual([(c["id"], c["label"]) for c in self.c.load_all()], [("c_1", "Bank")])
 
 
@@ -621,7 +621,7 @@ class ConcurrentSavesTest(unittest.TestCase):
                   mock.patch.object(self.cash, "DATA_DIR", self.dir)):
             p.start()
             self.addCleanup(p.stop)
-        (self.dir / "cash_accounts.json").write_text('{"accounts": []}')
+        (self.dir / "cash_accounts.json").write_text('{"accounts": []}', encoding="utf-8")
         datafiles.refresh()
         self.addCleanup(datafiles.refresh)
 
@@ -646,7 +646,7 @@ class ConcurrentSavesTest(unittest.TestCase):
             for th in threads:
                 th.join()
         self.assertEqual(codes, [200, 200])
-        names = {a["name"] for a in json.loads((self.dir / "cash_accounts.json").read_text())["accounts"]}
+        names = {a["name"] for a in json.loads((self.dir / "cash_accounts.json").read_text(encoding="utf-8"))["accounts"]}
         self.assertEqual(names, {"Alpha", "Beta"})        # before: one of them was lost
 
     @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
@@ -659,7 +659,7 @@ class ConcurrentSavesTest(unittest.TestCase):
                         headers={"Origin": "http://localhost:8000"})
         self.assertEqual(r.status_code, 500)
         self.assertIn("can be written to", r.json()["detail"])
-        self.assertEqual((self.dir / "cash_accounts.json").read_text(), '{"accounts": []}')
+        self.assertEqual((self.dir / "cash_accounts.json").read_text(encoding="utf-8"), '{"accounts": []}')
 
     def test_full_disk_during_an_upload_keeps_the_old_statement(self):
         old = (ROOT / "data" / "degiro_account.sample.csv").read_bytes()
@@ -680,7 +680,7 @@ class ConcurrentSavesTest(unittest.TestCase):
         self.assertEqual((self.dir / "degiro_account.csv").read_bytes(), old)
 
     def test_statement_in_another_encoding_is_saved_readable(self):
-        sample = (ROOT / "data" / "degiro_account.sample.csv").read_text().replace("FERRARI NV", "FERRARI NV é")
+        sample = (ROOT / "data" / "degiro_account.sample.csv").read_text(encoding="utf-8").replace("FERRARI NV", "FERRARI NV é")
         raw = sample.encode("cp1252")
         with mock.patch.object(datafiles, "DATA_DIR", self.dir), \
                 mock.patch.object(self.main.github_sync, "push_vault_async", lambda: None):
@@ -700,9 +700,10 @@ def __getattr__(name):
 
 
 class StartStopTest(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "Windows cannot send Ctrl-C to another program this way")
     def test_ctrl_c_stops_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "yfinance.py").write_text(FAKE_YF)
+            (Path(tmp) / "yfinance.py").write_text(FAKE_YF, encoding="utf-8")
             port = free_port()
             env = {k: v for k, v in os.environ.items()
                    if not k.startswith(("T212_", "GITHUB_", "RENDER", "DASHBOARD_", "MCP_", "ENABLEBANKING"))}
@@ -738,10 +739,10 @@ class StartStopTest(unittest.TestCase):
             venv = Path(tmp) / ".venv"
             (venv / "bin").mkdir(parents=True)
             os.symlink(sys.executable, venv / "bin" / "python")
-            with open(ROOT / "requirements.txt") as fh:
-                want = subprocess.run(["cksum"], stdin=fh, capture_output=True, text=True).stdout.strip()
-            (venv / ".requirements").write_text(want + "\n")      # no pip install
-            r = subprocess.run(["sh", "run.sh"], cwd=tmp, capture_output=True, text=True, timeout=20,
+            with open(ROOT / "requirements.txt", "rb") as fh:
+                want = subprocess.run(["cksum"], stdin=fh, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+            (venv / ".requirements").write_text(want + "\n", encoding="utf-8")      # no pip install
+            r = subprocess.run(["sh", "run.sh"], cwd=tmp, capture_output=True, text=True, encoding="utf-8", timeout=20,
                                env={**os.environ, "PORT": str(port), "NO_BROWSER": "1"})
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn(f"Port {port} is already in use", r.stdout)

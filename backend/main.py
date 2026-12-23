@@ -1037,7 +1037,7 @@ def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
                 st, report = trading212_csv.convert(text)
             # joined to the statement already uploaded, never silently replacing it
             path, real = datafiles.resolve("trading212_statement.json")
-            st, report = trading212_csv.combine(_json.loads(path.read_text()) if real else None, st, report)
+            st, report = trading212_csv.combine(_json.loads(datafiles.read_text(path)) if real else None, st, report)
             datafiles.save_upload("t212_statement",
                                   _json.dumps(st, indent=1, ensure_ascii=False).encode())
         elif kind == "t212_statement":

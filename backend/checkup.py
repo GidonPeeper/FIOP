@@ -380,7 +380,7 @@ def _statement_dates(name: str, real_path: Path) -> tuple[date | None, date | No
                 continue
             newest = max(newest, d) if newest else d
     else:
-        data = json.loads(real_path.read_text())
+        data = json.loads(real_path.read_text(encoding="utf-8"))
         dates = []
         period = ((data.get("overview") or {}).get("period") or [None, None])
         if len(period) == 2 and period[1]:

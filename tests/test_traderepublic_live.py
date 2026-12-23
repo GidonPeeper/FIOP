@@ -325,7 +325,7 @@ class SessionStaysInMemoryTest(TRCase):
     """A sign-in is not a read-only key, so it is never written down."""
 
     def file(self) -> str:
-        return (self.dir / "connections.json").read_text()
+        return (self.dir / "connections.json").read_text(encoding="utf-8")
 
     def secrets_of(self, conn_id) -> list[str]:
         cookies = connections.get(conn_id)["credentials"]["cookies"]
@@ -365,7 +365,7 @@ class SessionStaysInMemoryTest(TRCase):
                 mock.patch.object(vault, "_ITERATIONS", 1000), \
                 mock.patch.dict(os.environ, {"DATA_KEY": "k"}):
             vault.encrypt()
-            sealed = json.loads((self.dir / "vault.enc").read_text())
+            sealed = json.loads((self.dir / "vault.enc").read_text(encoding="utf-8"))
             f = vault._fernet(base64.b64decode(sealed["salt"]))
             cloud = f.decrypt(base64.b64decode(sealed["files"]["connections.json"])).decode()
         for secret in secrets_:
@@ -401,7 +401,7 @@ class SessionStaysInMemoryTest(TRCase):
             "id": "c_old", "institution": "traderepublic", "connector": "traderepublic", "label": "TR",
             "status": "ok", "error": "",
             "credentials": {"cookies": [{"name": "tr_session", "value": "OLD-SECRET"}], "sec_acc_no": "0123"}}]}
-        (self.dir / "connections.json").write_text(json.dumps(doc))
+        (self.dir / "connections.json").write_text(json.dumps(doc), encoding="utf-8")
         self.restart()
         self.assertTrue(connections.end_stored_sessions())
         self.assertNotIn("OLD-SECRET", self.file())
@@ -493,7 +493,7 @@ class LoginTest(TRCase):
         done = traderepublic_api.confirm(start["login"], code="")
         sent_pin = [c for c in self.tr.calls if c[2] and PIN in json.dumps(c[2])]
         self.assertEqual(len(sent_pin), 1)                                 # only the first request
-        on_disk = "".join(p.read_text() for p in self.dir.iterdir() if p.is_file())
+        on_disk = "".join(p.read_text(encoding="utf-8") for p in self.dir.iterdir() if p.is_file())
         self.assertNotIn(PIN, on_disk)
         self.assertNotIn(PIN, json.dumps(start) + json.dumps(done))
         # cookies are stored, but never returned to the browser
@@ -722,7 +722,7 @@ class DataTest(TRCase):
         with self.assertRaises(ValueError):
             asyncio.run(try_order())
         self.assertFalse([m for m in self.tr.ws_sent if "simpleCreateOrder" in m])
-        source = Path(trl.__file__).read_text()
+        source = Path(trl.__file__).read_text(encoding="utf-8")
         for word in ("simpleCreateOrder", "cancelOrder", "createSavingsPlan", "changeSavingsPlan",
                      "/payout", "createPriceAlarm", "addToWatchlist", "priceForOrder"):
             self.assertNotIn(word, source)
@@ -734,8 +734,8 @@ class DataTest(TRCase):
 # ------------------------------------------------------- counted once
 class UploadTest(TRCase):
     def write_upload(self, trades, income_rows=()):
-        (self.dir / "trades_trade_republic.json").write_text(json.dumps({"trades": trades}))
-        (self.dir / "income_trade_republic.json").write_text(json.dumps({"income": list(income_rows)}))
+        (self.dir / "trades_trade_republic.json").write_text(json.dumps({"trades": trades}), encoding="utf-8")
+        (self.dir / "income_trade_republic.json").write_text(json.dumps({"income": list(income_rows)}), encoding="utf-8")
 
     SAME = [{"date": "2025-01-10 20:29", "isin": AAPL, "name": "Apple", "ticker": "AAPL", "side": "BUY",
              "quantity": 2, "amount_eur": 301.0},

@@ -437,6 +437,6 @@ if __name__ == "__main__":
     from pathlib import Path
     st, report = convert(sys.argv[1])
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[2] / "data" / "trading212_statement.json"
-    out.write_text(json.dumps(st, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps(st, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {out}")
     print(json.dumps(report, indent=1, ensure_ascii=False))

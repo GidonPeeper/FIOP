@@ -57,7 +57,7 @@ OTHER = [
 
 @functools.lru_cache(maxsize=2)
 def _load(path: str, mtime: float) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def raw() -> dict:

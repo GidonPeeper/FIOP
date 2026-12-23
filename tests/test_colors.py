@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from tests import NODE_ENV
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
@@ -46,7 +47,7 @@ class ColorsTest(unittest.TestCase):
     def js(self, code: str):
         src = (ROOT / "frontend" / "colors.js").as_posix()
         out = subprocess.run([NODE, "-e", f"require({json.dumps(src)}); const C=globalThis.SOColors; {code}"],
-                             capture_output=True, text=True, timeout=30, env={"PATH": ""})
+                             capture_output=True, text=True, encoding="utf-8", timeout=30, env=NODE_ENV)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
@@ -146,7 +147,7 @@ class ColorsTest(unittest.TestCase):
         want = dict(re.findall(r"--([\w-]+):([^;]+);", css.split("}:root")[0]))
         want_light = dict(re.findall(r"--([\w-]+):([^;]+);", css.split('[data-theme="light"]{')[1]))
         for page in ("index.html", "settings.html", "login.html"):
-            html = (ROOT / "frontend" / page).read_text()
+            html = (ROOT / "frontend" / page).read_text(encoding="utf-8")
             dark = re.search(r":root\{([^}]*)\}", html).group(1)
             light = re.search(r':root\[data-theme="light"\]\{([^}]*)\}', html).group(1)
             for block, expect in ((dark, want), (light, want_light)):

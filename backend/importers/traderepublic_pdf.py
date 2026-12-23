@@ -202,6 +202,6 @@ if __name__ == "__main__":
     t, i, rep = convert(Path(sys.argv[1]).read_bytes())
     if len(sys.argv) > 2:
         out_dir = Path(sys.argv[2])
-        (out_dir / "trades_trade_republic.json").write_text(json.dumps(t, indent=1, ensure_ascii=False))
-        (out_dir / "income_trade_republic.json").write_text(json.dumps(i, indent=1, ensure_ascii=False))
+        (out_dir / "trades_trade_republic.json").write_text(json.dumps(t, indent=1, ensure_ascii=False), encoding="utf-8")
+        (out_dir / "income_trade_republic.json").write_text(json.dumps(i, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(rep, indent=1, ensure_ascii=False))

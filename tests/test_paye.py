@@ -103,7 +103,7 @@ class FinancesTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def write(self, data):
-        (self.dir / "finances.json").write_text(json.dumps(data))
+        (self.dir / "finances.json").write_text(json.dumps(data), encoding="utf-8")
 
     def test_old_salary_row_is_taxed(self):
         self.write({"income": [{"name": "Salary", "amount": 5000, "currency": "GBP", "fixed": True}],

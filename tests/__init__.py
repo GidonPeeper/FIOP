@@ -18,3 +18,7 @@ prefs.DATA_DIR = Path(tempfile.mkdtemp(prefix="so-test-prefs-"))
 # The app logs a warning whenever a source fails (the signal on a real server).
 # Tests make sources fail on purpose; keep their output readable.
 logging.getLogger("stock_overview").setLevel(logging.ERROR)
+
+# What a test gives Node to run a page's script: nothing of the user's own.
+# Windows needs SystemRoot or Node does not start.
+NODE_ENV = {"PATH": "", **{k: os.environ[k] for k in ("SYSTEMROOT",) if k in os.environ}}

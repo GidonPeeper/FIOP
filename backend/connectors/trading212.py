@@ -38,6 +38,7 @@ from pathlib import Path
 import requests
 
 from .base import Holding
+from .. import datafiles
 from ..datafiles import DATA_DIR as _DATA_DIR, resolve as _resolve_data
 from ..fx import to_eur, unit
 from ..instruments import TICKERS, price_currency, ticker_for
@@ -319,7 +320,7 @@ _META_TTL = 7 * 24 * 3600  # 1 week
 def _instrument_meta(acct: Account) -> dict[str, dict]:
     if _META_CACHE.exists() and (time.time() - _META_CACHE.stat().st_mtime) < _META_TTL:
         try:
-            return {row["ticker"]: row for row in json.loads(_META_CACHE.read_text())}
+            return {row["ticker"]: row for row in json.loads(_META_CACHE.read_text(encoding="utf-8"))}
         except (ValueError, KeyError):
             pass
     try:
@@ -327,7 +328,7 @@ def _instrument_meta(acct: Account) -> dict[str, dict]:
     except requests.RequestException:
         return {}
     try:
-        _META_CACHE.write_text(json.dumps(data))
+        _META_CACHE.write_text(json.dumps(data), encoding="utf-8")
     except OSError:
         pass
     return {row["ticker"]: row for row in data}
@@ -430,7 +431,7 @@ def _statement() -> dict | None:
 
 @functools.lru_cache(maxsize=2)
 def _read_statement(path: str, mtime: float) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(datafiles.read_text(Path(path)))
 
 
 def has_statement() -> bool:

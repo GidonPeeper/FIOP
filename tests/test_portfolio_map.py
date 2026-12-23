@@ -5,17 +5,18 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from tests import NODE_ENV
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE = shutil.which("node")
 
 
 def run_js(body: str):
-    html = (ROOT / "frontend" / "index.html").read_text()
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     start = html.index("/* portfolio-map:start")
     end = html.index("/* portfolio-map:end */")
     js = "const pct=n=>String(n);\n" + html[start:end] + "\nconsole.log(JSON.stringify((()=>{" + body + "})()));"
-    out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30, env={"PATH": ""})
+    out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30, env=NODE_ENV)
     if out.returncode:
         raise AssertionError(out.stderr)
     return json.loads(out.stdout)

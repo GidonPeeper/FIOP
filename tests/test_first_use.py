@@ -92,10 +92,10 @@ class PlainMessagesTest(unittest.TestCase):
         # the cloud backup. Before: "kept on your own server (encrypted in the
         # backup vault)", also on a laptop with no backup at all.
         for f in ("frontend/accounts.js", "backend/broker_catalog.json"):
-            self.assertNotIn("backup vault", (ROOT / f).read_text(), f)
+            self.assertNotIn("backup vault", (ROOT / f).read_text(encoding="utf-8"), f)
 
     def test_removing_a_positions_file_does_not_talk_about_a_key(self):
-        js = (ROOT / "frontend" / "accounts.js").read_text()
+        js = (ROOT / "frontend" / "accounts.js").read_text(encoding="utf-8")
         self.assertIn("data-csv", js)
         self.assertIn("Its positions are removed from this app", js)
 
@@ -117,7 +117,7 @@ class OfflineCardsTest(unittest.TestCase):
             h = reports.hindsight()
         self.assertEqual((h["regrets"], h["good_exits"]), ([], []))
         self.assertEqual((h["sold"], h["unpriced"]), (1, 1))
-        page = (ROOT / "frontend" / "index.html").read_text()
+        page = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
         self.assertIn("h.unpriced", page)
 
     def test_correlation_says_how_many_holdings_it_was_asked_about(self):
@@ -125,7 +125,7 @@ class OfflineCardsTest(unittest.TestCase):
         with mock.patch.object(reports, "_cached", return_value=None):   # Yahoo did not answer
             c = reports.correlation(["AAPL", "ASML.AS", "MSFT"])
         self.assertEqual((c["tickers"], c["requested"]), ([], 3))
-        self.assertIn("c.requested", (ROOT / "frontend" / "index.html").read_text())
+        self.assertIn("c.requested", (ROOT / "frontend" / "index.html").read_text(encoding="utf-8"))
 
 
 class ProjectionContributionTest(unittest.TestCase):
@@ -165,7 +165,7 @@ class DataFolderIsIgnoredTest(unittest.TestCase):
 
     def ignored(self, path: str) -> bool:
         out = False
-        for line in (ROOT / ".gitignore").read_text().splitlines():
+        for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
@@ -201,7 +201,7 @@ class RemoveStatementTest(unittest.TestCase):
             data = Path(d)
             for name in ("trades_trade_republic.json", "income_trade_republic.json", "degiro_account.csv",
                          "connections.json", "trades_trade_republic.sample.json"):
-                (data / name).write_text("{}")
+                (data / name).write_text("{}", encoding="utf-8")
             with mock.patch.object(datafiles, "DATA_DIR", data):
                 self.assertEqual(sorted(datafiles.remove_upload("trade_republic")),
                                  ["income_trade_republic.json", "trades_trade_republic.json"])

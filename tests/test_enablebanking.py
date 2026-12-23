@@ -217,7 +217,7 @@ class AppSetupTest(Base):
     def test_env_file_and_saved_app(self):
         self.assertEqual(eb.current(), (None, ""))
         key_file = Path(self.dir) / "eb.pem"
-        key_file.write_text(PEM)
+        key_file.write_text(PEM, encoding="utf-8")
         with mock.patch.dict(os.environ, {"ENABLEBANKING_APP_ID": APP_ID, "ENABLEBANKING_KEY_FILE": str(key_file)}):
             app, problem = eb.current()
             self.assertEqual((app.app_id, app.source, problem), (APP_ID, "env", ""))
@@ -317,7 +317,7 @@ class LinkFlowTest(Base):
         self.assertLessEqual(until, before + 180 * DAY)
         self.assertGreater(until, before + 179 * DAY)
         self.assertGreaterEqual(len(state), 30)
-        stored = (Path(self.dir) / connections.STATES_FILE).read_text()
+        stored = (Path(self.dir) / connections.STATES_FILE).read_text(encoding="utf-8")
         self.assertNotIn(state, stored)                                    # only a hash is kept
 
     def test_callback_saves_the_link_and_balances_flow_into_cash(self):
@@ -403,7 +403,7 @@ class LinkFlowTest(Base):
         with self.assertRaises(HTTPException) as cm:
             self.start(self.fake)
         self.assertIn("https://my-app.onrender.com/enablebanking/callback", cm.exception.detail)
-        self.assertEqual(json.loads((Path(self.dir) / connections.STATES_FILE).read_text()), {})
+        self.assertEqual(json.loads((Path(self.dir) / connections.STATES_FILE).read_text(encoding="utf-8")), {})
 
     def test_key_form_refuses_a_bank_link(self):
         with self.assertRaises(HTTPException) as cm:
@@ -421,7 +421,7 @@ class LinkFlowTest(Base):
         self.assertIn("/sessions/sess-1", self.fake.paths("DELETE"))
 
     def test_callback_is_public(self):
-        src = (Path(__file__).resolve().parents[1] / "backend" / "main.py").read_text()
+        src = (Path(__file__).resolve().parents[1] / "backend" / "main.py").read_text(encoding="utf-8")
         node = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Assign)
                     and any(getattr(t, "id", "") == "_PUBLIC" for t in n.targets))
         self.assertIn(eb.CALLBACK_PATH, ast.literal_eval(node.value))

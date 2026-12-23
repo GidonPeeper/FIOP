@@ -411,7 +411,7 @@ class DegiroSplitTest(unittest.TestCase):
             '02-01-2024,10:00,02-01-2024,EXAMPLE OLD,US00000000O1,Koop 300 @ 2 USD,,EUR,"-500,00",EUR,"0,00",ord1\n')
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "degiro_account.csv"
-            path.write_text(csv)
+            path.write_text(csv, encoding="utf-8")
             with mock.patch.object(degiro, "_csv_file", return_value=path), \
                     mock.patch.object(fx, "_live_rates", return_value=dict(RATES)):
                 pos = compute_positions(degiro.get_trades())
@@ -432,7 +432,7 @@ class DegiroSplitTest(unittest.TestCase):
             '02-01-2024,10:00,02-01-2024,EXAMPLE INC,US00000000S3,Koop 10 @ 90 EUR,,EUR,"-900,00",EUR,"0,00",ord1\n')
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "degiro_account.csv"
-            path.write_text(csv)
+            path.write_text(csv, encoding="utf-8")
             with mock.patch.object(degiro, "_csv_file", return_value=path), \
                     mock.patch.object(fx, "_live_rates", return_value=dict(RATES)):
                 trades = sorted(degiro.get_trades(), key=lambda t: t.when)
@@ -455,7 +455,7 @@ class DegiroIncomeCurrencyTest(unittest.TestCase):
                '15-05-2024,07:00,14-05-2024,EXAMPLE AB,SE0000000001,Dividend,,SEK,"110,00",SEK,"110,00",\n')
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "degiro_account.csv"
-            path.write_text(csv)
+            path.write_text(csv, encoding="utf-8")
             with mock.patch.object(income, "_resolve_data", return_value=(path, True)), \
                     mock.patch.object(fx, "_live_rates", return_value={**RATES, "SEK": 1 / 11}):
                 rows = income._degiro_rows()

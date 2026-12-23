@@ -63,7 +63,7 @@ class CacheTest(unittest.TestCase):
     def test_stale_while_revalidate(self):
         fn = Counter(delay=0.2)
         self.assertEqual(cache.get("k", fn, ttl=0.05, stale=10), 1)
-        time.sleep(0.06)
+        time.sleep(0.12)   # well past 0.05: a Windows clock moves in steps of about 0.016
         t = time.perf_counter()
         self.assertEqual(cache.get("k", fn, ttl=0.05, stale=10), 1)  # old value at once…
         self.assertLess(time.perf_counter() - t, 0.1)
@@ -136,7 +136,7 @@ class CacheTest(unittest.TestCase):
     def test_changed_data_file_changes_version(self):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "degiro_account.csv"
-            f.write_text("a")
+            f.write_text("a", encoding="utf-8")
             with mock.patch.object(cache, "_data_files", return_value=["degiro_account.csv"]), \
                  mock.patch.object(datafiles, "resolve", return_value=(f, True)), \
                  mock.patch.object(cache, "_FP_EVERY", 0):

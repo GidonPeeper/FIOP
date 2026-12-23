@@ -411,12 +411,13 @@ class StdioTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "fake"
             fake.mkdir()
-            (fake / "yfinance.py").write_text(NOISY_YFINANCE)
+            (fake / "yfinance.py").write_text(NOISY_YFINANCE, encoding="utf-8")
             env = {k: v for k, v in os.environ.items()
                    if not k.startswith(("T212_", "GITHUB_", "RENDER", "DASHBOARD_", "MCP_", "ENABLEBANKING"))}
             env.update({"PYTHONPATH": os.pathsep.join([str(fake), str(ROOT)]), "WARMUP": "0",
                         "TICKER_LOOKUP": "0"})
-            proc = subprocess.Popen([sys.executable, "-P", "-m", "backend.mcp_server"], cwd=tmp, env=env,
+            safe = ["-P"] if sys.version_info >= (3, 11) else []     # Python 3.10 has no -P
+            proc = subprocess.Popen([sys.executable, *safe, "-m", "backend.mcp_server"], cwd=tmp, env=env,
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             watchdog = threading.Timer(90, proc.kill)
             watchdog.start()

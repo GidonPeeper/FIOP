@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from tests import NODE_ENV
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 NODE = shutil.which("node")
@@ -32,7 +33,7 @@ class HandlerTest(unittest.TestCase):
     def test_no_outside_text_in_a_handlers_script(self):
         bad = []
         for name in PAGES:
-            for line, script in handlers((FRONTEND / name).read_text()):
+            for line, script in handlers((FRONTEND / name).read_text(encoding="utf-8")):
                 for expr in INTERPOLATION.findall(script):
                     if expr.strip() not in OWN_VALUES:
                         bad.append(f"{name}:{line}: ${{{expr}}} in {script[:80]}")
@@ -47,10 +48,10 @@ class HandlerTest(unittest.TestCase):
 @unittest.skipIf(NODE is None, "node is not installed")
 class EscapeTest(unittest.TestCase):
     def esc(self, page: str, text: str) -> str:
-        html = (FRONTEND / page).read_text()
+        html = (FRONTEND / page).read_text(encoding="utf-8")
         line = next(l for l in html.splitlines() if l.strip().startswith("const esc="))
         js = line + f"\nconsole.log(JSON.stringify(esc({json.dumps(text)})));"
-        out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30, env={"PATH": ""})
+        out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30, env=NODE_ENV)
         if out.returncode:
             raise AssertionError(out.stderr)
         return json.loads(out.stdout)

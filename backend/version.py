@@ -58,7 +58,7 @@ def _git_dir(root: Path) -> Path | None:
     if g.is_dir():
         return g
     try:
-        text = g.read_text().strip()          # a worktree: "gitdir: <path>"
+        text = g.read_text(encoding="utf-8", errors="replace").strip()          # a worktree: "gitdir: <path>"
     except OSError:
         return None
     if text.startswith("gitdir:"):
@@ -70,7 +70,7 @@ def _git_dir(root: Path) -> Path | None:
 
 def _common_dir(git_dir: Path) -> Path:
     try:
-        p = Path((git_dir / "commondir").read_text().strip())
+        p = Path((git_dir / "commondir").read_text(encoding="utf-8", errors="replace").strip())
         return (p if p.is_absolute() else git_dir / p).resolve()
     except OSError:
         return git_dir
@@ -79,13 +79,13 @@ def _common_dir(git_dir: Path) -> Path:
 def _ref(git_dir: Path, common: Path, ref: str) -> str | None:
     for base in (git_dir, common):
         try:
-            sha = (base / ref).read_text().strip()
+            sha = (base / ref).read_text(encoding="utf-8", errors="replace").strip()
             if _SHA.match(sha):
                 return sha
         except OSError:
             continue
     try:
-        for line in (common / "packed-refs").read_text().splitlines():
+        for line in (common / "packed-refs").read_text(encoding="utf-8", errors="replace").splitlines():
             parts = line.strip().split(" ")
             if len(parts) == 2 and parts[1] == ref and _SHA.match(parts[0]):
                 return parts[0]
@@ -167,7 +167,7 @@ def _commit_time(common: Path, sha: str) -> int | None:
 
 def _repo_from_config(common: Path) -> str | None:
     try:
-        text = (common / "config").read_text()
+        text = (common / "config").read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
     section = None
@@ -184,7 +184,7 @@ def _repo_from_config(common: Path) -> str | None:
 
 def _default_branch(common: Path) -> str | None:
     try:
-        text = (common / "refs" / "remotes" / "origin" / "HEAD").read_text().strip()
+        text = (common / "refs" / "remotes" / "origin" / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
     except OSError:
         return None
     return text.rsplit("/", 1)[-1] if text.startswith("ref: refs/remotes/origin/") else None
@@ -193,7 +193,7 @@ def _default_branch(common: Path) -> str | None:
 def _build(path: Path) -> dict | None:
     """{release, commit, date} from the app's build.json, or None."""
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, ValueError):
         return None
     rel = str(data.get("release") or "").strip()
@@ -217,7 +217,7 @@ def read(root: Path = ROOT, build_file: Path | None = None) -> dict:
     if gd is not None:
         common = _common_dir(gd)
         try:
-            head = (gd / "HEAD").read_text().strip()
+            head = (gd / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
         except OSError:
             head = ""
         if head.startswith("ref: "):

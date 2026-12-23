@@ -17,7 +17,7 @@ from backend import cash, datafiles, finances, github_sync, main, market
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
-SETTINGS = (ROOT / "frontend" / "settings.html").read_text()
+SETTINGS = (ROOT / "frontend" / "settings.html").read_text(encoding="utf-8")
 
 HOSTILE = ["O'Brien", 'say "hi"', "back\\slash", "');window.pwned=1;//", "&#39;);pwned();//", "&quot;+pwned()+&quot;",
            '"><img src=x onerror=pwned()>', "</script><script>pwned()</script>", "a\u2028b", "${pwned()}", "\\');pwned();//"]
@@ -76,8 +76,8 @@ class SettingsButtonsTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "check.js"
-            path.write_text(script)
-            run = subprocess.run([NODE, str(path), json.dumps(HOSTILE)], capture_output=True, text=True, timeout=30)
+            path.write_text(script, encoding="utf-8")
+            run = subprocess.run([NODE, str(path), json.dumps(HOSTILE)], capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr)
         for name, r in zip(HOSTILE, json.loads(run.stdout)):
             self.assertEqual(r["pwned"], 0, name)

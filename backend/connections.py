@@ -72,6 +72,7 @@ from pathlib import Path
 from .connectors import registry
 from .connectors.base import Holding
 from .connectors.live import ConnectorError, Snapshot, consent
+from . import datafiles
 from .datafiles import DATA_DIR, resolve
 from .fx import to_eur
 
@@ -133,7 +134,7 @@ def _read(name: str, default):
         if hit and hit[0] == mtime:
             return _copy(hit[1])
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(datafiles.read_text(path))
             if not isinstance(data, type(default)):
                 raise ValueError(f"expected {type(default).__name__}, found {type(data).__name__}")
         except (ValueError, OSError) as e:
@@ -159,7 +160,7 @@ def _write(name: str, data) -> None:
             log.warning("%s was damaged; kept as %s before saving a new one", name, keep.name)
             damaged.pop(name, None)
         tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
-        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp, path)
         _read_cache.pop(name, None)
 

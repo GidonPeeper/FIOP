@@ -44,7 +44,7 @@ class PrivateFilesTest(unittest.TestCase):
         """Before: a save kept the old file's permissions, so rw-r--r-- stayed for ever."""
         self.data.mkdir()
         old = self.data / "connections.json"
-        old.write_text("{}")
+        old.write_text("{}", encoding="utf-8")
         old.chmod(0o644)
         datafiles.write_atomic(old, '{"connections": []}')
         self.assertEqual(mode(old), 0o600)
@@ -77,7 +77,7 @@ class PrivateFilesTest(unittest.TestCase):
         names = ("connections.json", "degiro_account.csv", "vault.enc", "before-restore-2026-01-01/finances.json",
                  "cash_accounts.sample.json")
         for name in names:
-            (self.data / name).write_text("x")
+            (self.data / name).write_text("x", encoding="utf-8")
             (self.data / name).chmod(0o644)
         (self.data / "before-restore-2026-01-01").chmod(0o755)
         self.assertEqual(datafiles.make_private(), 6)
@@ -92,7 +92,7 @@ class PrivateFilesTest(unittest.TestCase):
     def test_a_link_out_of_the_folder_is_not_followed(self):
         self.data.mkdir()
         outside = self.data.parent / "outside.txt"
-        outside.write_text("x")
+        outside.write_text("x", encoding="utf-8")
         outside.chmod(0o644)
         (self.data / "link.json").symlink_to(outside)
         datafiles.make_private()

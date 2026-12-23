@@ -334,10 +334,10 @@ if __name__ == "__main__":
     out_path = args[args.index("-o") + 1] if "-o" in args else None
     st, report = convert(args[0])
     if "--base" in args:
-        with open(args[args.index("--base") + 1]) as f:
+        with open(args[args.index("--base") + 1], encoding="utf-8") as f:
             st, report = merge(json.load(f), st)
     print(json.dumps(report, indent=1))
     if out_path:
-        with open(out_path, "w") as f:
+        with open(out_path, "w", encoding="utf-8") as f:
             json.dump(st, f, indent=1, ensure_ascii=False)
         print("written", out_path)

@@ -19,7 +19,7 @@ class SampleDataTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.data = Path(self.tmp.name)
-        (self.data / "degiro_account.sample.csv").write_text("sample")
+        (self.data / "degiro_account.sample.csv").write_text("sample", encoding="utf-8")
         for p in (mock.patch.object(datafiles, "_SEARCH_DIRS", [self.data]),
                   mock.patch.object(datafiles, "DATA_DIR", self.data),
                   mock.patch.dict(os.environ, {k: "" for k in os.environ if k.startswith("T212_")})):
@@ -211,7 +211,7 @@ class WithoutTheConnectorPackageTest(unittest.TestCase):
                 "print('ok', len(main.app.routes))\n")
         env = {**os.environ, "WARMUP": "0", "KEEPALIVE_SELF": "0", "TICKER_LOOKUP": "0"}
         out = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parents[1],
-                             env=env, capture_output=True, text=True, timeout=120)
+                             env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr[-1500:])
         self.assertTrue(out.stdout.strip().startswith("ok"), out.stdout)
 

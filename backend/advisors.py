@@ -203,7 +203,7 @@ def _label(r: dict) -> str:
 @functools.lru_cache(maxsize=1)
 def _fund_table() -> list[dict]:
     try:
-        return json.loads(FUND_FEES_FILE.read_text()).get("groups", [])
+        return json.loads(FUND_FEES_FILE.read_text(encoding="utf-8")).get("groups", [])
     except (OSError, ValueError):
         return []
 
@@ -597,7 +597,7 @@ def check_fund_fees(c: _Ctx) -> None:
 
 def _fees_checked() -> str:
     try:
-        return json.loads(FUND_FEES_FILE.read_text()).get("checked", "")
+        return json.loads(FUND_FEES_FILE.read_text(encoding="utf-8")).get("checked", "")
     except (OSError, ValueError):
         return ""
 

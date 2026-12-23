@@ -162,7 +162,7 @@ class Trading212UploadTest(unittest.TestCase):
             self.addCleanup(p.stop)
         datafiles.refresh()
         self.addCleanup(datafiles.refresh)
-        (self.data / "trading212_statement.json").write_text(json.dumps(BASE))
+        (self.data / "trading212_statement.json").write_text(json.dumps(BASE), encoding="utf-8")
         self.client = TestClient(main.app, base_url="http://localhost:8000")
         self.json = json
 
@@ -171,7 +171,7 @@ class Trading212UploadTest(unittest.TestCase):
                                 files={"file": ("export.csv", csv_text.encode(), "text/csv")})
 
     def saved(self) -> dict:
-        return self.json.loads((self.data / "trading212_statement.json").read_text())
+        return self.json.loads((self.data / "trading212_statement.json").read_text(encoding="utf-8"))
 
     def test_an_older_export_is_joined_not_swapped_in(self):
         # The 2024 export (2024-06-01 .. 2025-03-01) ends before the saved

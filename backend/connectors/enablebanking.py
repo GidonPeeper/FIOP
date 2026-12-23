@@ -193,7 +193,7 @@ def from_env() -> tuple[App | None, str]:
         if found is None:
             return None, "ENABLEBANKING_KEY_FILE is set, but the server cannot find that file."
         try:
-            pem = found.read_text()[:MAX_KEY + 1]
+            pem = found.read_text(encoding="utf-8")[:MAX_KEY + 1]
         except OSError:
             return None, "ENABLEBANKING_KEY_FILE is set, but the server cannot read that file."
     if not app_id or not pem:

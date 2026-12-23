@@ -79,8 +79,8 @@ class BackupTest(_DataFolder):
     # ----------------------------------------------------------- round trip
     def test_backup_wipe_restore_gives_identical_files(self):
         self.write(own_files())
-        (self.dir / "degiro_account.sample.csv").write_text("sample")       # never in a backup
-        (self.dir / "vault.enc").write_text("ciphertext")                   # nor the cloud copy
+        (self.dir / "degiro_account.sample.csv").write_text("sample", encoding="utf-8")       # never in a backup
+        (self.dir / "vault.enc").write_text("ciphertext", encoding="utf-8")                   # nor the cloud copy
         blob, names = backup.make()
         self.assertEqual(set(names), set(own_files()))
         before = {n: (self.dir / n).read_bytes() for n in names}

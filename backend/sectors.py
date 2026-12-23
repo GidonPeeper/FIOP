@@ -33,7 +33,7 @@ def _load_cache() -> dict[str, str]:
         _memory = {}
         if CACHE_FILE.exists():
             try:
-                data = json.loads(CACHE_FILE.read_text())
+                data = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 data = None
             # damaged or not {ticker: sector}: look the sectors up again

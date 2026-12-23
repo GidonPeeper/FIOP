@@ -13,7 +13,7 @@ WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 
 
 def read(name: str) -> str:
-    return (ROOT / name).read_text()
+    return (ROOT / name).read_text(encoding="utf-8")
 
 
 def entries(lock: str) -> dict[str, list[str]]:
@@ -72,7 +72,7 @@ class WorkflowsTest(unittest.TestCase):
     def test_actions_are_named_by_their_commit(self):
         seen = 0
         for wf in WORKFLOWS:
-            for ln in wf.read_text().splitlines():
+            for ln in wf.read_text(encoding="utf-8").splitlines():
                 m = re.match(r"\s*-?\s*uses:\s*(\S+)", ln)
                 if m:
                     seen += 1
@@ -83,7 +83,7 @@ class WorkflowsTest(unittest.TestCase):
     def test_jobs_get_no_more_rights_than_they_need(self):
         import yaml
         for wf in WORKFLOWS:
-            doc = yaml.safe_load(wf.read_text())
+            doc = yaml.safe_load(wf.read_text(encoding="utf-8"))
             top = doc.get("permissions")
             self.assertIsNotNone(top, f"{wf.name}: no permissions set")
             self.assertIn(top, ({}, {"contents": "read"}), wf.name)
@@ -135,7 +135,7 @@ class ContainerTest(unittest.TestCase):
         import subprocess
         if os.name != "posix" or not shutil.which("sh") or os.getuid() == 0:
             self.skipTest("needs sh and an ordinary user")
-        run = subprocess.run(["sh", str(ROOT / "docker-entrypoint.sh"), "echo", "started"], capture_output=True, text=True)
+        run = subprocess.run(["sh", str(ROOT / "docker-entrypoint.sh"), "echo", "started"], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual((run.returncode, run.stdout.strip()), (0, "started"))
 
 
@@ -145,15 +145,15 @@ class NoticesTest(unittest.TestCase):
 
     def test_the_vendored_files_come_with_their_licence_texts(self):
         vendor = ROOT / "frontend" / "vendor"
-        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", (vendor / "LICENSE-inter.txt").read_text())
-        self.assertIn("The Inter Project Authors", (vendor / "LICENSE-inter.txt").read_text())
-        chart = (vendor / "LICENSE-chartjs.txt").read_text()
+        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", (vendor / "LICENSE-inter.txt").read_text(encoding="utf-8"))
+        self.assertIn("The Inter Project Authors", (vendor / "LICENSE-inter.txt").read_text(encoding="utf-8"))
+        chart = (vendor / "LICENSE-chartjs.txt").read_text(encoding="utf-8")
         self.assertIn("The MIT License", chart)
         self.assertIn("Chart.js Contributors", chart)
-        notes = (vendor / "LICENSES.md").read_text()
+        notes = (vendor / "LICENSES.md").read_text(encoding="utf-8")
         self.assertIn("LICENSE-inter.txt", notes)
         self.assertIn("LICENSE-chartjs.txt", notes)
-        version = re.search(r"Chart\.js v([\d.]+)", (vendor / "chart.umd.min.js").read_text()[:200]).group(1)
+        version = re.search(r"Chart\.js v([\d.]+)", (vendor / "chart.umd.min.js").read_text(encoding="utf-8")[:200]).group(1)
         self.assertIn(f"Chart.js](https://www.chartjs.org) {version}", notes)
         self.assertIn(f'("Chart.js", "{version}"', read("desktop/notices.py"))
 

@@ -88,7 +88,7 @@ def _found_map() -> dict[str, dict]:
     global _found
     if _found is None:
         try:
-            data = json.loads(_FOUND_FILE.read_text())
+            data = json.loads(_FOUND_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
         # damaged or not {isin: {"ticker", "currency"}}: those are looked up again

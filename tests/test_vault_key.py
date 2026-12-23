@@ -24,7 +24,7 @@ class VaultKeyTest(unittest.TestCase):
                   mock.patch.dict(os.environ, {"DASHBOARD_SECRET": "a-made-up-secret-for-this-test-only", "DATA_KEY": ""})):
             p.start()
             self.addCleanup(p.stop)
-        (self.data / "finances.json").write_text('{"loans": []}')
+        (self.data / "finances.json").write_text('{"loans": []}', encoding="utf-8")
 
     def derivations(self):
         """Counts how often a key is worked out (the slow part)."""
@@ -51,15 +51,15 @@ class VaultKeyTest(unittest.TestCase):
         """Before: every save ran all 600,000 rounds, seconds of a small host's processor."""
         calls = self.derivations()
         for i in range(5):
-            (self.data / "finances.json").write_text(json.dumps({"loans": [], "n": i}))
+            (self.data / "finances.json").write_text(json.dumps({"loans": [], "n": i}), encoding="utf-8")
             vault.encrypt()
         self.assertEqual(len(calls), 1)
         self.assertEqual(self.open_fresh()["unlocked"], ["finances.json"])
-        self.assertEqual(json.loads((self.data / "finances.json").read_text())["n"], 4)
+        self.assertEqual(json.loads((self.data / "finances.json").read_text(encoding="utf-8"))["n"], 4)
 
     def test_the_key_of_the_vault_opened_at_start_is_used_for_the_next_saves(self):
         vault.encrypt()
-        salt = json.loads(vault.VAULT.read_text())["salt"]
+        salt = json.loads(vault.VAULT.read_text(encoding="utf-8"))["salt"]
         with mock.patch.object(vault, "_last_key", None):
             calls = self.derivations()
             (self.data / "finances.json").unlink()
@@ -67,13 +67,13 @@ class VaultKeyTest(unittest.TestCase):
             vault.encrypt()
             vault.encrypt()
             self.assertEqual(len(calls), 1)
-            self.assertEqual(json.loads(vault.VAULT.read_text())["salt"], salt)
+            self.assertEqual(json.loads(vault.VAULT.read_text(encoding="utf-8"))["salt"], salt)
 
     def test_two_saves_of_the_same_data_still_look_different(self):
         vault.encrypt()
-        first = json.loads(vault.VAULT.read_text())["files"]["finances.json"]
+        first = json.loads(vault.VAULT.read_text(encoding="utf-8"))["files"]["finances.json"]
         vault.encrypt()
-        self.assertNotEqual(json.loads(vault.VAULT.read_text())["files"]["finances.json"], first)
+        self.assertNotEqual(json.loads(vault.VAULT.read_text(encoding="utf-8"))["files"]["finances.json"], first)
 
     def test_a_vault_written_by_an_older_version_still_opens(self):
         """Older versions used a new random salt for every save."""
@@ -86,10 +86,10 @@ class VaultKeyTest(unittest.TestCase):
             os.environ["DASHBOARD_SECRET"].encode())
         old = Fernet(base64.urlsafe_b64encode(key)).encrypt(b'{"loans": [{"name": "old"}]}')
         vault.VAULT.write_text(json.dumps({"salt": base64.b64encode(salt).decode(), "created": "2026-01-01 10:00",
-                                           "files": {"finances.json": base64.b64encode(old).decode()}}))
+                                           "files": {"finances.json": base64.b64encode(old).decode()}}), encoding="utf-8")
         (self.data / "finances.json").unlink()
         self.assertEqual(vault.unlock()["unlocked"], ["finances.json"])
-        self.assertEqual(json.loads((self.data / "finances.json").read_text())["loans"][0]["name"], "old")
+        self.assertEqual(json.loads((self.data / "finances.json").read_text(encoding="utf-8"))["loans"][0]["name"], "old")
 
     def test_another_secret_never_gets_the_kept_key(self):
         vault.encrypt()
@@ -97,7 +97,7 @@ class VaultKeyTest(unittest.TestCase):
             (self.data / "finances.json").unlink()
             out = vault.unlock()
             self.assertEqual((out["unlocked"], out["error"]), ([], "InvalidToken"))
-            (self.data / "finances.json").write_text("{}")
+            (self.data / "finances.json").write_text("{}", encoding="utf-8")
             vault.encrypt()                                          # saved with the new secret
         self.assertEqual(self.open_fresh()["error"], "InvalidToken")     # the old secret cannot open it
 

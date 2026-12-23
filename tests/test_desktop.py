@@ -45,7 +45,7 @@ class DataFolderTest(unittest.TestCase):
         e = {k: v for k, v in os.environ.items() if k != "FIOP_DATA_DIR"}
         e.update(env)
         return subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=e, capture_output=True,
-                              text=True, check=True).stdout.strip()
+                              text=True, encoding="utf-8", check=True).stdout.strip()
 
     def test_own_folder_for_data_and_samples_from_the_app(self):
         d = tempfile.mkdtemp()
@@ -75,16 +75,16 @@ class BuildVersionTest(unittest.TestCase):
 
     def test_release_from_build_json(self):
         (self.dir / "backend" / "build.json").write_text(json.dumps(
-            {"release": "v0.2.0", "commit": "A" * 40, "date": "2026-12-01"}))
+            {"release": "v0.2.0", "commit": "A" * 40, "date": "2026-12-01"}), encoding="utf-8")
         v = version.read(self.dir)
         self.assertEqual((v["source"], v["release"], v["commit"], v["short"], v["date"]),
                          ("release", "0.2.0", "a" * 40, "aaaaaaa", "2026-12-01"))
         self.assertEqual(v["repo"], version.DEFAULT_REPO)
 
     def test_a_bad_build_json_is_ignored(self):
-        (self.dir / "backend" / "build.json").write_text('{"release": "latest"}')
+        (self.dir / "backend" / "build.json").write_text('{"release": "latest"}', encoding="utf-8")
         self.assertEqual(version.read(self.dir)["source"], "unknown")
-        (self.dir / "backend" / "build.json").write_text("not json")
+        (self.dir / "backend" / "build.json").write_text("not json", encoding="utf-8")
         self.assertIsNone(version.read(self.dir)["release"])
 
     def test_this_checkout_has_no_build_json(self):
@@ -148,10 +148,10 @@ class ReleaseCheckTest(unittest.TestCase):
 
 class AssetNamesTest(unittest.TestCase):
     def test_workflow_builds_what_the_app_links_to(self):
-        flow = (ROOT / ".github" / "workflows" / "desktop.yml").read_text()
+        flow = (ROOT / ".github" / "workflows" / "desktop.yml").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"file: (\S+)", flow)), set(version.ASSETS.values()))
-        build = (ROOT / "desktop" / "build.py").read_text()
-        iss = (ROOT / "desktop" / "installer.iss").read_text()
+        build = (ROOT / "desktop" / "build.py").read_text(encoding="utf-8")
+        iss = (ROOT / "desktop" / "installer.iss").read_text(encoding="utf-8")
         for name in version.ASSETS.values():
             self.assertIn(name.replace(".exe", ""), build + iss)
 

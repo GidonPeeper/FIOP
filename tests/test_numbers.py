@@ -23,6 +23,7 @@ import pandas as pd
 from backend import analytics, cache, clock, fx, insights, reports, sources, trend
 from backend.positions import Trade
 from tests.test_trend import DAYS, frame
+from tests import NODE_ENV
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -314,9 +315,11 @@ class McpIncomeByYearTest(unittest.TestCase):
         # tax (fees -1).
         from backend import connections, datafiles, income, mcp_tools
         from backend.connectors import trading212
-        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        tmp = Path(folder.name)
         f = tmp / "income_trade_republic.json"
-        f.write_text(json.dumps({"income": [{"date": "2025-03-05", "type": "dividend", "amount_eur": 4.0}]}))
+        f.write_text(json.dumps({"income": [{"date": "2025-03-05", "type": "dividend", "amount_eur": 4.0}]}), encoding="utf-8")
         tr = {"account": "Trade Republic"}
         patches = [
             mock.patch.object(income, "_degiro_rows", return_value=[
@@ -334,7 +337,8 @@ class McpIncomeByYearTest(unittest.TestCase):
                               return_value=[{**tr, "date": "2025-04-01", "amount_eur": -2.0}]),
         ]
         for p in patches:
-            self.enterContext(p)
+            p.start()
+            self.addCleanup(p.stop)
         self.assertEqual(mcp_tools._income_by_year(),
                          {"2025": {"dividends": 14.0, "interest": 0.0, "fees": -3.0}})
 
@@ -483,7 +487,7 @@ class ChartRangeTest(unittest.TestCase):
     """The Overview chart's range chips (frontend/index.html), run in node."""
 
     def run_js(self, now: str, rng: str, days: list[str]) -> dict:
-        html = (ROOT / "frontend" / "index.html").read_text()
+        html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
         start = html.index("/* chart-range:start")
         end = html.index("/* chart-range:end */")
         js = html[start:end] + f"""
@@ -491,8 +495,8 @@ class ChartRangeTest(unittest.TestCase):
             const w=chartWindow(H, rangeStart({json.dumps(rng)}, new Date({json.dumps(now)})));
             console.log(JSON.stringify({{from: rangeStart({json.dumps(rng)}, new Date({json.dumps(now)})),
                                          first: w.h[0].day, n: w.h.length, all: w.all}}));"""
-        out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, timeout=30,
-                             env={"TZ": "Europe/Amsterdam", "PATH": ""})
+        out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30,
+                             env={**NODE_ENV, "TZ": "Europe/Amsterdam"})
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 

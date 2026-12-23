@@ -30,13 +30,13 @@ def fake_git(root: Path, sha: str = SHA_A, when: int = 1795737600, packed: bool 
     g = root / ".git"
     (g / "refs" / "heads").mkdir(parents=True)
     (g / "refs" / "remotes" / "origin").mkdir(parents=True)
-    (g / "HEAD").write_text("ref: refs/heads/main\n")
+    (g / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
     if packed:
-        (g / "packed-refs").write_text(f"# pack-refs with: peeled\n{sha} refs/heads/main\n")
+        (g / "packed-refs").write_text(f"# pack-refs with: peeled\n{sha} refs/heads/main\n", encoding="utf-8")
     else:
-        (g / "refs" / "heads" / "main").write_text(sha + "\n")
-    (g / "refs" / "remotes" / "origin" / "HEAD").write_text("ref: refs/remotes/origin/main\n")
-    (g / "config").write_text(f'[core]\n\tbare = false\n[remote "origin"]\n\turl = {url}\n')
+        (g / "refs" / "heads" / "main").write_text(sha + "\n", encoding="utf-8")
+    (g / "refs" / "remotes" / "origin" / "HEAD").write_text("ref: refs/remotes/origin/main\n", encoding="utf-8")
+    (g / "config").write_text(f'[core]\n\tbare = false\n[remote "origin"]\n\turl = {url}\n', encoding="utf-8")
     body = (f"tree {'c' * 40}\nauthor A <a@example.com> {when} +0000\n"
             f"committer A <a@example.com> {when} +0000\n\nA commit\n").encode()
     obj = g / "objects" / sha[:2] / sha[2:]
@@ -188,7 +188,7 @@ def git(cwd, *args):
     env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "HOME": str(cwd), "GIT_TERMINAL_PROMPT": "0"}
     return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
                            "-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false", *args],
-                          cwd=cwd, env=env, capture_output=True, text=True, check=True)
+                          cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", check=True)
 
 
 @unittest.skipIf(GIT is None or os.name == "nt", "needs git and a POSIX shell")
@@ -202,10 +202,10 @@ class RunShUpdateTest(unittest.TestCase):
         self.up.mkdir()
         shutil.copy(ROOT / "run.sh", self.up)
         shutil.copy(ROOT / "requirements.txt", self.up)
-        (self.up / "README.md").write_text("first\n")
-        (self.up / ".gitignore").write_text(".venv/\ndata/mine.json\n")
+        (self.up / "README.md").write_text("first\n", encoding="utf-8")
+        (self.up / ".gitignore").write_text(".venv/\ndata/mine.json\n", encoding="utf-8")
         (self.up / "data").mkdir()
-        (self.up / "data" / "example.sample.json").write_text("{}\n")
+        (self.up / "data" / "example.sample.json").write_text("{}\n", encoding="utf-8")
         git(self.up, "init", "-q")
         git(self.up, "add", ".")
         git(self.up, "commit", "-q", "-m", "First version")
@@ -214,15 +214,15 @@ class RunShUpdateTest(unittest.TestCase):
         venv = self.copy / ".venv"                       # no pip install: requirements already "installed"
         (venv / "bin").mkdir(parents=True)
         os.symlink(sys.executable, venv / "bin" / "python")
-        with open(self.copy / "requirements.txt") as fh:
-            want = subprocess.run(["cksum"], stdin=fh, capture_output=True, text=True).stdout.strip()
-        (venv / ".requirements").write_text(want + "\n")
-        (self.copy / "data" / "mine.json").write_text('{"private": true}\n')   # the user's data
+        with open(self.copy / "requirements.txt", "rb") as fh:
+            want = subprocess.run(["cksum"], stdin=fh, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+        (venv / ".requirements").write_text(want + "\n", encoding="utf-8")
+        (self.copy / "data" / "mine.json").write_text('{"private": true}\n', encoding="utf-8")   # the user's data
 
     def update(self):
         env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "HOME": str(self.tmp), "GIT_TERMINAL_PROMPT": "0"}
         return subprocess.run(["sh", "run.sh", "update"], cwd=self.copy, env=env, capture_output=True,
-                              text=True, timeout=60)
+                              text=True, encoding="utf-8", timeout=60)
 
     def test_up_to_date(self):
         r = self.update()
@@ -231,24 +231,24 @@ class RunShUpdateTest(unittest.TestCase):
         self.assertIn("start it again", r.stdout)
 
     def test_newer_version_is_pulled_and_data_is_kept(self):
-        (self.up / "README.md").write_text("second\n")
+        (self.up / "README.md").write_text("second\n", encoding="utf-8")
         git(self.up, "commit", "-q", "-am", "Better prices")
         r = self.update()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("Updated from version", r.stdout)
         self.assertIn("Better prices", r.stdout)
-        self.assertEqual((self.copy / "README.md").read_text(), "second\n")
-        self.assertEqual((self.copy / "data" / "mine.json").read_text(), '{"private": true}\n')
+        self.assertEqual((self.copy / "README.md").read_text(encoding="utf-8"), "second\n")
+        self.assertEqual((self.copy / "data" / "mine.json").read_text(encoding="utf-8"), '{"private": true}\n')
 
     def test_changed_app_files_stop_the_update(self):
-        (self.up / "README.md").write_text("second\n")
+        (self.up / "README.md").write_text("second\n", encoding="utf-8")
         git(self.up, "commit", "-q", "-am", "Second")
-        (self.copy / "README.md").write_text("my edit\n")
+        (self.copy / "README.md").write_text("my edit\n", encoding="utf-8")
         r = self.update()
         self.assertEqual(r.returncode, 1)
         self.assertIn("were changed on this computer", r.stdout)
         self.assertIn("git stash", r.stdout)
-        self.assertEqual((self.copy / "README.md").read_text(), "my edit\n")
+        self.assertEqual((self.copy / "README.md").read_text(encoding="utf-8"), "my edit\n")
 
     def test_no_connection(self):
         git(self.copy, "remote", "set-url", "origin", str(self.tmp / "gone"))
@@ -262,7 +262,7 @@ class RunShUpdateTest(unittest.TestCase):
         plain.mkdir()
         shutil.copy(ROOT / "run.sh", plain)
         env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(self.tmp)}
-        r = subprocess.run(["sh", "run.sh", "update"], cwd=plain, env=env, capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["sh", "run.sh", "update"], cwd=plain, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 1)
         self.assertIn("not downloaded with git", r.stdout)
 

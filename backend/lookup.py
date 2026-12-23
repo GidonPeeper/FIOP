@@ -496,7 +496,7 @@ def _fund_fees() -> dict[str, float]:
     if _fees is None:
         table: dict[str, float] = {}
         try:
-            data = json.loads(Path(__file__).with_name("fund_fees.json").read_text())
+            data = json.loads(Path(__file__).with_name("fund_fees.json").read_text(encoding="utf-8"))
             for group in data.get("groups", []):
                 for f in group.get("funds", []):
                     for tk in f.get("tickers", []):

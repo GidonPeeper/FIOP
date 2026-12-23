@@ -91,7 +91,7 @@ class ChatTest(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def run_chat(self, replies, history=None, key=KEY, model=None):
-        (self.dir / chat.FILE).write_text(json.dumps({"api_key": key, **({"model": model} if model else {})}))
+        (self.dir / chat.FILE).write_text(json.dumps({"api_key": key, **({"model": model} if model else {})}), encoding="utf-8")
         client = FakeClient(replies)
         with mock.patch.object(chat, "_client", return_value=client):
             events = list(chat.ask(history or [{"role": "user", "content": "How are my investments?"}]))
@@ -111,7 +111,8 @@ class ChatTest(unittest.TestCase):
             check.assert_called_once_with(KEY, "claude-sonnet-5-5")
             self.assertEqual((got["source"], got["model"], got["hint"]), ("saved", "claude-sonnet-5-5", "sk-ant-…xxxx"))
             self.assertNotIn(KEY, json.dumps(got))                       # the browser never gets the key back
-            self.assertEqual(stat.S_IMODE((self.dir / chat.FILE).stat().st_mode), 0o600)
+            if os.name == "posix":   # Windows keeps a user's folder private itself
+                self.assertEqual(stat.S_IMODE((self.dir / chat.FILE).stat().st_mode), 0o600)
             got = chat.forget()
             self.assertEqual((got["source"], got["model"]), ("host", "claude-sonnet-5-5"))
 

@@ -130,7 +130,7 @@ def _saved() -> dict:
         return {}
     if _cache[0] != mtime:
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
         _cache[0], _cache[1] = mtime, data if isinstance(data, dict) else {}

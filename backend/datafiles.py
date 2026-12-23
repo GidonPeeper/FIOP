@@ -273,6 +273,21 @@ def write_atomic(path: Path, content: bytes | str) -> None:
         raise
 
 
+def read_text(path: Path) -> str:
+    """The text of one of the user's files. The app writes UTF-8. A file that
+    an older version wrote on Windows is in that computer's own encoding, so
+    that is tried next instead of calling the file damaged."""
+    return _decode(Path(path).read_bytes())
+
+
+def _decode(raw: bytes) -> str:
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        import locale
+        return raw.decode(locale.getpreferredencoding(False), errors="replace")
+
+
 def read_json(path: Path, default, lists: tuple[str, ...] = ()):
     """The JSON in `path`, or a copy of `default` when there is no file.
     Raises DataFileError when the file is there but damaged: not JSON, not
@@ -290,7 +305,7 @@ def read_json(path: Path, default, lists: tuple[str, ...] = ()):
     except OSError as e:
         raise DataFileError(path, f"it cannot be opened: {e.strerror or type(e).__name__}") from None
     try:
-        data = json.loads(raw.decode("utf-8-sig"))
+        data = json.loads(_decode(raw))
     except ValueError:
         raise DataFileError(path, "it is empty or cut off" if len(raw.strip()) < 2 or raw.strip()[-1:] not in b"}]"
                             else "it is not valid JSON") from None
