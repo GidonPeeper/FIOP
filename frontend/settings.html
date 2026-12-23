@@ -24,7 +24,6 @@
       --accent2:#f0761d; --accent2-bg:rgba(240,118,29,0.15); --accent2-fill:#c2570c; --on-accent2:#ffffff;
       /* chart colours after the two above, in this order (checked for colour-blind readers on --panel) */
       --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c-other:#66727f;
-      --shadow:none;
       --tabbar-h:60px;
       /* one scale for type, radii, shadows and motion (same on every page) */
       --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-base:15px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:28px;
@@ -142,7 +141,7 @@
     .form-grid{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px 12px; align-items:end; margin:16px 0 4px;
       padding:12px 16px 16px; border-radius:var(--r-md); border:1px solid var(--border); }
     .form-grid .fld{ margin:6px 0; grid-column:span 2; min-width:0; }
-    .form-grid .c1{ grid-column:span 1; } .form-grid .c3{ grid-column:span 3; } .form-grid .c4{ grid-column:span 4; } .form-grid .c6{ grid-column:1/-1; }
+    .form-grid .c1{ grid-column:span 1; } .form-grid .c3{ grid-column:span 3; } .form-grid .c4{ grid-column:span 4; }
     .form-grid .form-h{ grid-column:1/-1; font-size:var(--fs-sm); font-weight:600; color:var(--text); margin:0 0 2px; }
     .form-acts{ grid-column:1/-1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
     .form-grid details.more{ grid-column:1/-1; }

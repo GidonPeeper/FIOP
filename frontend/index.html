@@ -30,7 +30,6 @@
       --accent2:#f0761d; --accent2-bg:rgba(240,118,29,0.15); --accent2-fill:#c2570c; --on-accent2:#ffffff;
       /* chart colours after the two above, in this order (checked for colour-blind readers on --panel) */
       --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c-other:#66727f;
-      --shadow:none;
       --tabbar-h:60px;
       /* one scale for type, radii, shadows and motion (same on every page) */
       --fs-2xs:11px; --fs-xs:12px; --fs-sm:13px; --fs-md:14px; --fs-base:15px; --fs-lg:16px; --fs-xl:20px; --fs-2xl:24px; --fs-3xl:28px;
@@ -205,11 +204,7 @@
     .grid{ display:grid; grid-template-columns:minmax(0,1fr); column-gap:56px; align-items:start; }
     .col{ min-width:0; }
     @media(min-width:720px){ .g2{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media(min-width:960px){
-      .g12{ grid-template-columns:minmax(0,1fr) minmax(0,1.85fr); }
-      .g21{ grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); }
-      .g3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
-    }
+    @media(min-width:960px){ .g21{ grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); } }
     .sec{ font-size:var(--fs-xl); color:var(--text); font-weight:600; letter-spacing:-.02em; margin:12px 0 4px; }
 
     /* ---------- sections: no boxes; a thin line above each, space between ---------- */
@@ -289,7 +284,6 @@
     .btn.ghost:hover{ background:var(--panel2); }
     .btn.quiet{ background:none; color:var(--accent); padding:0 10px; }
     .btn.quiet:hover{ background:var(--accent-bg); }
-    .btn.danger{ background:var(--panel); color:var(--red); border-color:color-mix(in srgb, var(--red) 40%, transparent); }
     .btn:disabled{ opacity:.55; cursor:default; }
     @media(pointer:coarse){ .btn{ min-height:44px; } }
     input.field{ width:100%; background:var(--panel); border:1px solid var(--border-strong); color:var(--text); border-radius:var(--r-md); padding:0 12px; min-height:40px; font-size:var(--fs-md); font-family:inherit; }
@@ -529,7 +523,6 @@
     details.card[open] > summary{ margin-bottom:14px; }
     details[open] > summary .chev{ transform:rotate(180deg); }
     details.card > summary .s{ display:block; font-size:var(--fs-sm); color:var(--muted); font-weight:400; }
-    .field-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 
     input[type=range]{ width:100%; accent-color:var(--accent-fill); height:32px; }
     @media(pointer:coarse){ input[type=range]{ height:44px; } }
