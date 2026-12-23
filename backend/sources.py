@@ -152,6 +152,20 @@ def _clear(key: str) -> None:
         _problems.pop(key, None)
 
 
+def statement_read(source: str, path, ok: bool) -> None:
+    """Called by a connector each time it reads its uploaded statement. A
+    file that is there but cannot be read (damaged, cut off) counts as an
+    empty account; that must not pass in silence, so it is said in the
+    dashboard's notes until the file can be read again."""
+    name = str(path).replace("\\", "/").rsplit("/", 1)[-1]
+    if ok:
+        _clear(f"file:{name}")
+    else:
+        _note(f"file:{name}", source, f"Your file {name} could not be read (it is damaged or cut off), so what "
+                                      "it holds is left out of the totals. Upload the statement again in "
+                                      "Settings, or restore a backup.")
+
+
 def _uncached_holdings_each() -> list[Holding]:
     from .datafiles import demo
     mode = demo()

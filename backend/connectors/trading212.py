@@ -422,10 +422,16 @@ def _statement() -> dict | None:
     path, real = _resolve_data(STATEMENT_FILE)
     if not real or not path.exists():
         return None
+    from .. import sources      # here, not at the top: sources imports this module
     try:
-        return _read_statement(str(path), path.stat().st_mtime)
-    except (ValueError, OSError):
+        st = _read_statement(str(path), path.stat().st_mtime)
+    except FileNotFoundError:
         return None
+    except (ValueError, OSError):       # damaged: reads as no statement, and the dashboard says so
+        sources.statement_read("Trading 212", path, False)
+        return None
+    sources.statement_read("Trading 212", path, True)
+    return st
 
 
 @functools.lru_cache(maxsize=2)

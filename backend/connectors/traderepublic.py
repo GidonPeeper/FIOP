@@ -60,10 +60,16 @@ def _read_json(path: str, mtime: float) -> dict:
 
 
 def _load(path: Path) -> dict:
+    from .. import sources      # here, not at the top: sources imports this module
     try:
-        return _read_json(str(path), path.stat().st_mtime)
-    except (OSError, ValueError):
+        data = _read_json(str(path), path.stat().st_mtime)
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):       # damaged: reads as empty, and the dashboard says so
+        sources.statement_read(LABEL, path, False)
+        return {}
+    sources.statement_read(LABEL, path, True)
+    return data
 
 
 def _file_raw() -> list[dict]:

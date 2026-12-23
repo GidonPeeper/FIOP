@@ -30,6 +30,7 @@ try:
 except Exception:  # pragma: no cover - the test client needs httpx
     TestClient = None
 
+ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = {"Origin": "http://localhost:8000"}
 TR_HEAD = ("datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,"
            "currency,transaction_id\n")
@@ -151,7 +152,9 @@ class TotalsTest(unittest.TestCase):
 
 # ------------------------------------------------------------- through the app
 @unittest.skipIf(TestClient is None, "starlette's test client is not available")
-class UploadsTest(unittest.TestCase):
+class AppCase(unittest.TestCase):
+    """The app on an empty data folder of its own."""
+
     @classmethod
     def setUpClass(cls):
         sample_world(cls)
@@ -184,6 +187,8 @@ class UploadsTest(unittest.TestCase):
             self.assertIn(w, r.json()["detail"])
         self.assertEqual(list(self.dir.iterdir()), [], "nothing may be saved")
 
+
+class UploadsTest(AppCase):
     def test_good_files_are_still_taken(self):
         for kind, raw, saved in (("degiro", DEGIRO_HEAD + degiro_row("Koop 3 @ 600 EUR"), "degiro_account.csv"),
                                  ("trade_republic", TR_HEAD + tr_row(), "trades_trade_republic.json"),
@@ -257,6 +262,39 @@ class UploadsTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text[:300])
         self.assertEqual(json.loads((self.dir / "cash_accounts.json").read_text(encoding="utf-8"))
                          ["accounts"][0]["balance"], 1250.5)
+
+
+class DamagedStatementTest(AppCase):
+    """A statement file that is there but cannot be read counted as an empty
+    account, without a word. The dashboard now says which file it is."""
+
+    def portfolio(self, name: str, raw: bytes) -> dict:
+        for f in self.dir.iterdir():
+            f.unlink()
+        (self.dir / name).write_bytes(raw)
+        datafiles.refresh()
+        cache.clear()
+        for d in (sources._problems, sources._last_good):
+            d.clear()
+        return self.client.get("/api/portfolio").json()
+
+    def test_a_damaged_statement_is_named_on_the_dashboard(self):
+        for name, key in (("trades_trade_republic.json", "value"), ("trading212_statement.json", "value"),
+                          ("income_trade_republic.json", "dividends")):
+            good = (ROOT / "data" / name.replace(".json", ".sample.json")).read_bytes()
+            with self.subTest(name):
+                p = self.portfolio(name, good)
+                self.assertGreater(p["totals"][key], 0)
+                self.assertEqual(p["problems"], [])
+                for raw in (good[:len(good) // 2], b"\x00\xff\xfe junk"):
+                    p = self.portfolio(name, raw)
+                    self.assertEqual(p["totals"][key], 0)
+                    notes = [x["message"] for x in p["problems"]]
+                    self.assertEqual(len(notes), 1, notes)                         # before: no note at all
+                    self.assertIn(f"Your file {name} could not be read", notes[0])
+                    self.assertIn("left out of the totals", notes[0])
+                self.assertEqual(self.portfolio(name, good)["problems"], [])       # read again: the note goes
+        self.addCleanup(sources._problems.clear)
 
 
 if __name__ == "__main__":
