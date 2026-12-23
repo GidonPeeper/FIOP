@@ -251,6 +251,42 @@ class DataFileError(ValueError):
             f"Restore it from a backup, or move it out of the data folder to start that part again.")
 
 
+# A statement or a broker can hold "NaN", "Infinity" or "1e999" where a number
+# belongs. Added to a total, one of those turns the whole total into nothing
+# (shown as a dash), without an error. They are refused where they come in.
+MAX_NUMBER = 1e15       # far above any share count, price or balance
+
+
+class UnusableNumber(ValueError):
+    """A file holds a number the app cannot add up."""
+
+    def __init__(self, value):
+        super().__init__(f"That file holds a number the app cannot use ({str(value)[:24]}): it is not a "
+                         "number, or far too large. Nothing was saved. Check it is the file your broker made.")
+
+
+def usable_number(value) -> bool:
+    """A number the app can add up: not NaN or infinity, and not absurdly large."""
+    try:
+        return isinstance(value, (int, float)) and abs(value) <= MAX_NUMBER      # False for NaN
+    except OverflowError:
+        return False
+
+
+def check_numbers(value) -> None:
+    """Raise UnusableNumber when `value` (dicts, lists and plain values, as
+    read from JSON) holds a number that is not usable_number()."""
+    todo = [value]
+    while todo:
+        v = todo.pop()
+        if isinstance(v, dict):
+            todo.extend(v.values())
+        elif isinstance(v, (list, tuple)):
+            todo.extend(v)
+        elif isinstance(v, (int, float)) and not usable_number(v):
+            raise UnusableNumber(v)
+
+
 def write_atomic(path: Path, content: bytes | str) -> None:
     """Write `path` so a reader (or a crash, or a full disk) never sees half a
     file: write a temporary file next to it, then rename it over the old one."""
@@ -291,7 +327,7 @@ def read_json(path: Path, default, lists: tuple[str, ...] = ()):
         raise DataFileError(path, f"it cannot be opened: {e.strerror or type(e).__name__}") from None
     try:
         data = json.loads(raw.decode("utf-8-sig"))
-    except ValueError:
+    except (ValueError, RecursionError):      # RecursionError: brackets nested thousands deep
         raise DataFileError(path, "it is empty or cut off" if len(raw.strip()) < 2 or raw.strip()[-1:] not in b"}]"
                             else "it is not valid JSON") from None
     if not isinstance(data, type(default)):

@@ -30,7 +30,7 @@ from ..positions import Trade, compute_positions
 
 from ..datafiles import resolve as _resolve_data
 
-from ..datafiles import DATA_DIR
+from ..datafiles import DATA_DIR, UnusableNumber
 
 
 def _csv_file() -> Path:
@@ -242,6 +242,15 @@ def check_statement(text: str, pdf: bool = False) -> dict:
                              f"(it reads {lang.NAMES}). Try the CSV export instead.")
         raise ValueError("That DEGIRO statement has no rows. " + how)
     fills = [r for r in data if lang.fill(r[5])]
+    for r in data:      # "nan", "inf" or "1e999" as an amount: refused, with the number named
+        f = lang.fill(r[5])
+        for cell in (r[6], r[8], r[10]) + ((f.qty, f.price or "") if f else ()):
+            try:
+                lang.to_float(cell, ",")
+            except UnusableNumber:
+                raise
+            except ValueError:
+                pass    # a cell that is not a number at all: as before, left to the reader
     if not fills:
         odd = next((r[5] for r in data if lang.looks_like_fill(r[5]) and not lang.find_fill(r[5])), None)
         if odd:

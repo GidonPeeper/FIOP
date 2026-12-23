@@ -20,6 +20,8 @@ import re
 from collections import Counter
 from typing import Iterable, NamedTuple
 
+from .datafiles import UnusableNumber, usable_number
+
 # Per language. Row-text lists are matched case-sensitively from the start of
 # the description, except the income lists (lower case): "dividends" are
 # prefixes, "interest" and "fees" are found anywhere in the row text.
@@ -310,7 +312,10 @@ def to_float(s: str, mark: str) -> float:
     if not s or not s.strip():
         return 0.0
     m = _own_mark(s) or mark
-    return float(s.strip().translate(_STRIP).replace("," if m == "." else ".", "").replace(m, "."))
+    value = float(s.strip().translate(_STRIP).replace("," if m == "." else ".", "").replace(m, "."))
+    if not usable_number(value):         # "nan", "inf", "1e999": never a statement's own number
+        raise UnusableNumber(s.strip())
+    return value
 
 
 def plain(s: str, mark: str) -> str:

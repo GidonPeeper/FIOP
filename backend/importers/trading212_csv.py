@@ -22,6 +22,7 @@ import sys
 import time
 from collections import defaultdict
 from datetime import date, timedelta
+from pathlib import Path
 
 from ..fx import to_eur
 from ..instruments import NAMES, ticker_for
@@ -78,12 +79,12 @@ def _kind(action: str, amount: float) -> str | None:
 
 
 def convert(source) -> tuple[dict, dict]:
-    """CSV (text, bytes or path) -> (statement dict, report)."""
+    """CSV (text, bytes, or a Path to read) -> (statement dict, report).
+    Text is never taken for a file name, whatever it looks like."""
     if isinstance(source, bytes):
         text = source.decode("utf-8-sig", errors="replace")
-    elif isinstance(source, str) and "\n" not in source and source.lower().endswith(".csv"):
-        with open(source, encoding="utf-8-sig") as f:
-            text = f.read()
+    elif isinstance(source, Path):
+        text = source.read_text(encoding="utf-8-sig")
     else:
         text = source
     rows = list(csv.DictReader(io.StringIO(text.lstrip("﻿"))))
@@ -332,7 +333,7 @@ if __name__ == "__main__":
                  "[--base earlier_statement.json] [-o out.json]")
     args = sys.argv[1:]
     out_path = args[args.index("-o") + 1] if "-o" in args else None
-    st, report = convert(args[0])
+    st, report = convert(Path(args[0]))
     if "--base" in args:
         with open(args[args.index("--base") + 1]) as f:
             st, report = merge(json.load(f), st)

@@ -91,11 +91,39 @@ def _holding_sources() -> list[tuple[str, Callable[[], list[Holding]]]]:
             ("Accounts added in Settings", lambda: connections.holdings())]
 
 
+class _BadNumbers(ValueError):
+    """A source reported a quantity, price or amount that is not a usable
+    number (NaN, infinity, or absurdly large)."""
+
+
+def _bad(*values) -> bool:
+    from .datafiles import usable_number
+    return any(isinstance(v, (int, float)) and not usable_number(v) for v in values)
+
+
+def _checked_holdings(got: list[Holding]) -> list[Holding]:
+    """`got`, or _BadNumbers: one NaN added to the totals would turn every
+    total into a dash without saying why."""
+    for h in got:
+        if _bad(*(getattr(h, f, None) for f in ("quantity", "buy_price", "price", "broker_profit_eur"))):
+            raise _BadNumbers(f"It holds a number the app cannot use (for {str(h.name)[:40] or h.ticker or '?'}: "
+                              "not a number, or far too large)")
+    return got
+
+
+def _checked_trades(got: list[Trade]) -> list[Trade]:
+    for t in got:
+        if _bad(t.quantity, t.amount):
+            raise _BadNumbers(f"Its trade history holds a number the app cannot use (for {str(t.name)[:40] or '?'} "
+                              f"on {str(t.when)[:10]}: not a number, or far too large)")
+    return got
+
+
 def _why(exc: BaseException, what: str = "it") -> str:
     """A plain sentence (no trailing full stop) on why a source failed."""
     from .connectors.live import ConnectorError
     from .datafiles import DataFileError
-    if isinstance(exc, (DataFileError, ConnectorError)):
+    if isinstance(exc, (DataFileError, ConnectorError, _BadNumbers)):
         return str(exc).rstrip(". ")          # already plain words
     return f"{what} could not be read just now ({type(exc).__name__})"
 
@@ -120,7 +148,7 @@ def _uncached_holdings_each() -> list[Holding]:
     for name, get in _holding_sources():
         key = f"holdings:{name}"
         try:
-            got = get()
+            got = _checked_holdings(get())
         except Exception as exc:
             with _plock:
                 prev = _last_good.get((name, mode))
@@ -216,7 +244,8 @@ def holdings() -> list[Holding]:  # noqa: F811 - cached wrapper of the function 
 def _cached_trades(label: str, get_trades: Callable[[], list[Trade]]) -> list[Trade]:
     key = f"trades:{label}"
     try:
-        out = list(_cache.get(f"sources.trades:{label}", get_trades, ttl=300, stale=3600))
+        out = list(_cache.get(f"sources.trades:{label}", lambda: _checked_trades(get_trades()),
+                              ttl=300, stale=3600))
     except Exception as exc:
         _note(key, label, f"{_why(exc, 'Its trade history')}. "
                           "Profit from selling and the chart leave it out for now.")

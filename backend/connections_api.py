@@ -65,7 +65,7 @@ def _json_form(text: str, what: str) -> dict:
         return {}
     try:
         value = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):      # RecursionError: brackets nested thousands deep
         raise HTTPException(400, f"Could not read the {what}. Reload the page and try again.")
     if not isinstance(value, dict):
         raise HTTPException(400, f"Could not read the {what}. Reload the page and try again.")

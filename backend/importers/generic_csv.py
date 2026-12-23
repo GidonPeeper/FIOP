@@ -23,6 +23,7 @@ import json
 import re
 import sys
 
+from ..datafiles import usable_number
 from ..instruments import TICKERS, is_valid_isin, price_currency, ticker_for
 
 FIELDS = ("symbol", "isin", "name", "quantity", "cost", "value", "price", "currency")
@@ -157,7 +158,11 @@ def read_table(content: bytes) -> tuple[list[str], list[list[str]], str]:
     "Account: ..." above the table are skipped)."""
     text = decode(content)
     delim = _delimiter(text)
-    rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
+    except csv.Error:       # most often one "cell" of more than 131,072 characters
+        raise ValueError("That file has a line far longer than a positions file has, or is not a "
+                         "table. Export the positions as CSV again and upload that.") from None
     rows = [[c.strip() for c in r] for r in rows if any(c.strip() for c in r)]
     if not rows:
         raise ValueError("The file is empty.")
@@ -247,6 +252,8 @@ def number(s: str, decimal_comma: bool = False) -> float | None:
     try:
         v = float(s)
     except ValueError:
+        return None
+    if not usable_number(v):            # "1e999": no number at all
         return None
     return -abs(v) if neg else v
 
