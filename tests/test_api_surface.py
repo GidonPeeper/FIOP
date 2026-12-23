@@ -21,6 +21,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -129,6 +130,9 @@ class SecretsTest(unittest.TestCase):
 
         def t212_down(url, **kw):
             raise requests.ConnectionError(f"Max retries exceeded with url: {url}")
+
+        def offline(req, **kw):      # news feeds, NewsAPI, GitHub: nothing leaves this computer in a test
+            raise urllib.error.URLError(f"no network in tests ({getattr(req, 'full_url', req)}, {getattr(req, 'headers', {})})")
         for p in (mock.patch.object(datafiles, "_SEARCH_DIRS", [self.dir]),
                   mock.patch.object(datafiles, "DATA_DIR", self.dir),
                   mock.patch.object(connections, "_file", lambda name: self.dir / name),
@@ -136,6 +140,7 @@ class SecretsTest(unittest.TestCase):
                   mock.patch.object(main.github_sync, "push_vault_async", lambda: None),
                   mock.patch("backend.connectors.live.requests.get", refused),
                   mock.patch("backend.connectors.trading212._session.get", t212_down),
+                  mock.patch("urllib.request.urlopen", offline),
                   mock.patch.dict(os.environ, {"T212_API_KEY": s["t212"], "T212_API_SECRET": s["t212s"],
                                                "GITHUB_TOKEN": s["github"], "NEWSAPI_KEY": s["news"],
                                                "MCP_TOKEN": s["mcp"], "DASHBOARD_SECRET": s["dash"],
