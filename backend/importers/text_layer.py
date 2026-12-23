@@ -17,7 +17,6 @@ too the character is left as "?" and reported, so nothing is silently guessed.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 from pathlib import Path
 
@@ -107,15 +106,14 @@ def extract_pages(source, table: tuple[dict, dict] | None = None,
     appended as (hash, name, page, line_index, word_index, char_index) so a
     caller can build the lookup table from an independent decoding.
     """
-    import pdfplumber
+    from .pdf_limits import open_pdf     # pdfplumber, with limits on what a file may unpack to
 
     by_hash, by_name = table if table else _load_table()
     report = {"unmapped_chars": 0, "decoded_by_hash": 0, "decoded_by_name": 0,
               "unknown": 0, "unknown_glyphs": {}}
     pages: list[dict] = []
     with _Patch() as patch:
-        opened = pdfplumber.open(io.BytesIO(source) if isinstance(source, bytes) else source)
-        with opened as pdf:
+        with open_pdf(source) as pdf:
             for pno, page in enumerate(pdf.pages, start=1):
                 words = page.extract_words(x_tolerance=1.5, y_tolerance=2)
                 rows: dict[int, list] = {}

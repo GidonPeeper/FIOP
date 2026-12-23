@@ -14,7 +14,6 @@ traderepublic_csv.convert, so either file can be uploaded.
 
 from __future__ import annotations
 
-import io
 import json
 import re
 import sys
@@ -117,10 +116,9 @@ def _rows(pdf) -> list[dict]:
 
 def convert(source) -> tuple[dict, dict, dict]:
     """PDF (path or bytes) -> (trades_json, income_json, report)."""
-    import pdfplumber
+    from .pdf_limits import open_pdf     # pdfplumber, with limits on what a file may unpack to
 
-    stream = io.BytesIO(source) if isinstance(source, (bytes, bytearray)) else source
-    with pdfplumber.open(stream) as pdf:
+    with open_pdf(source) as pdf:
         rows = _rows(pdf)
     if not rows:
         raise ValueError("No bookings found — is this the Trade Republic account statement PDF?")

@@ -148,12 +148,11 @@ def _lines(page):
 def parse(source) -> list[Row]:
     """source: path or bytes of the PDF. Returns rows in statement order
     (newest first, as printed)."""
-    import pdfplumber  # heavy import kept local: only needed when importing a PDF
+    from .pdf_limits import open_pdf     # pdfplumber, with limits on what a file may unpack to
 
     rows: list[Row] = []
     cols: _Columns | None = None
-    opened = pdfplumber.open(io.BytesIO(source) if isinstance(source, bytes) else source)
-    with opened as pdf:
+    with open_pdf(source) as pdf:
         for pno, page in enumerate(pdf.pages, start=1):
             prev: Row | None = None
             lines = _lines(page)
