@@ -370,14 +370,22 @@ def projection(start_value: float | None = None) -> dict:
 
 
 # ------------------------------------------------------------------ export
+def _csv_text(value) -> str:
+    """Text for a cell of an exported file. A spreadsheet runs a cell that
+    starts with = + - or @ as a formula, and a name comes from a statement or
+    a broker: such text gets a leading ' so it stays text."""
+    text = str(value or "")
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def holdings_csv(holdings: list[dict]) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["name", "ticker", "isin", "brokers", "quantity", "price",
                 "currency", "value_eur", "profit_eur", "profit_pct", "daily_eur"])
     for h in holdings:
-        w.writerow([h["name"], h["ticker"], h.get("isin", ""),
-                    "|".join(h["brokers"]), h["quantity"], h["price"],
-                    h["currency"], h["value_eur"], h["profit_eur"],
+        w.writerow([_csv_text(h["name"]), _csv_text(h["ticker"]), _csv_text(h.get("isin", "")),
+                    _csv_text("|".join(h["brokers"])), h["quantity"], h["price"],
+                    _csv_text(h["currency"]), h["value_eur"], h["profit_eur"],
                     h["profit_pct"], h.get("daily_eur", "")])
     return buf.getvalue()

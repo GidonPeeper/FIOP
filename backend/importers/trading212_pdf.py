@@ -142,7 +142,8 @@ def _parse_overview(texts, ov):
                 if m:
                     put(key, m[1])
                 break
-        m = re.search(r"covering from (\d{2}\.\d{2}\.\d{4}).*?to (\d{2}\.\d{2}\.\d{4})", t)
+        # (the first 500 characters: on a made-up line of 500,000 this search took over 8 s)
+        m = re.search(r"covering from (\d{2}\.\d{2}\.\d{4}).*?to (\d{2}\.\d{2}\.\d{4})", t[:500])
         if m:
             put("period", [_ddmmyyyy(m.group(1)), _ddmmyyyy(m.group(2))])
 

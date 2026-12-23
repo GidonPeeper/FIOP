@@ -132,6 +132,10 @@ The message says what is wrong. The usual ones:
 | *"in a language the app does not read yet"* | Switch DEGIRO to English (or another listed language), export again; or use the CSV export |
 | *"larger than 12 MB"* | Export a shorter period, or the CSV instead of the PDF |
 | *"No trades or positions found"* | Check it is the right report: Trading 212 *Activity statement* (Invest account), Trade Republic *Account statement* or *Transaction export* |
+| *"holds a number the app cannot use"* | A value in the file is not a normal number (for example `nan` or `inf`). Export the file again from the broker; do not edit it by hand |
+| *"That PDF unpacks to far more than a statement does"* | The PDF is not a normal statement. Download it again from the broker, or use the CSV export |
+| *"That PDF could not be read"* | The file is damaged or not a PDF. Download it again from the broker |
+| *"could not be read as a table"* | A line in the file is far longer than a statement's. Export it again as CSV from the broker |
 | *"could not be read just now"* on a statement you uploaded before | The file is damaged: upload it again, or restore a backup |
 
 On a small host a long PDF can take a while. Keep the page open.

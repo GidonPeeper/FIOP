@@ -30,6 +30,7 @@ import json
 import sys
 import time
 from collections import defaultdict
+from pathlib import Path
 
 from ..instruments import NAMES, ticker_for
 
@@ -52,11 +53,12 @@ def looks_like(text: str) -> bool:
 
 
 def convert(source) -> tuple[dict, dict, dict]:
-    """CSV (path or bytes/str) -> (trades_json, income_json, report)."""
+    """CSV (text, bytes, or a Path to read) -> (trades_json, income_json, report).
+    Text is never taken for a file name: an upload without a line break was."""
     if isinstance(source, bytes):
         text = source.decode("utf-8-sig")
-    elif isinstance(source, str) and "\n" not in source:
-        text = open(source, encoding="utf-8-sig").read()
+    elif isinstance(source, Path):
+        text = source.read_text(encoding="utf-8-sig")
     else:
         text = source
     text = text.lstrip("﻿")
@@ -161,9 +163,8 @@ def convert(source) -> tuple[dict, dict, dict]:
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit("usage: python -m backend.importers.traderepublic_csv <Transaction export.csv> [data_dir]")
-    from pathlib import Path
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[2] / "data"
-    t, i, rep = convert(sys.argv[1])
+    t, i, rep = convert(Path(sys.argv[1]))
     (out_dir / "trades_trade_republic.json").write_text(json.dumps(t, indent=1, ensure_ascii=False), encoding="utf-8")
     (out_dir / "income_trade_republic.json").write_text(json.dumps(i, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(rep, indent=1))

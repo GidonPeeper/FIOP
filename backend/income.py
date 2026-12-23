@@ -20,7 +20,6 @@ trade's cash amount, so in realized and unrealized P/L, not here.
 from __future__ import annotations
 
 import csv
-from pathlib import Path
 
 from . import cache, degiro_lang
 from .connectors import traderepublic, trading212

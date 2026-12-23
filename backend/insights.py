@@ -32,7 +32,7 @@ from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
-from . import cache
+from . import cache, net
 
 _UA = {"User-Agent": "Mozilla/5.0 (StockOverview dashboard)"}
 
@@ -138,13 +138,29 @@ def _fetch_rss(name: str, url: str, limit: int = 10) -> list[dict]:
     if not _http_url(url):
         raise ValueError("not an http(s) feed address")
     req = urllib.request.Request(url, headers=_UA)
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    with urllib.request.urlopen(req, timeout=10) as resp:      # redirects: only as backend/net.py allows
         body = resp.read(_MAX_FEED_BYTES + 1)
     if len(body) > _MAX_FEED_BYTES:
         raise ValueError("feed too large")
+    return _parse_feed(_feed_xml(body), name, limit)
+
+
+def _feed_xml(body: bytes) -> ET.Element:
+    """The feed as XML. One that declares entities is refused: no entity
+    tricks from an untrusted feed. A feed in UTF-16 does not hold the bytes
+    "<!ENTITY" and got past that check before, so it is read as text first."""
+    if body[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\x00" in body[:4]:
+        codec = "utf-16" if body[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-16-be" if body[:1] == b"\x00" else "utf-16-le"
+        try:
+            text = body.decode(codec)
+        except UnicodeDecodeError:
+            raise ValueError("feed in an unreadable encoding") from None
+        if "<!ENTITY" in text:
+            raise ValueError("feed declares entities")
+        return ET.fromstring(text)      # as text: what was checked is what is read
     if b"<!ENTITY" in body:
-        raise ValueError("feed declares entities")       # no entity tricks from an untrusted feed
-    return _parse_feed(ET.fromstring(body), name, limit)
+        raise ValueError("feed declares entities")
+    return ET.fromstring(body)
 
 
 def _newsapi(limit: int = 8) -> list[dict]:
@@ -152,10 +168,11 @@ def _newsapi(limit: int = 8) -> list[dict]:
     if not key:
         return []
     import json
-    url = ("https://newsapi.org/v2/top-headlines?category=business&language=en"
-           f"&pageSize={limit}&apiKey={key}")
-    data = json.load(urllib.request.urlopen(
-        urllib.request.Request(url, headers=_UA), timeout=10))
+    # the key goes in a header, never in the address: addresses end up in logs and error texts
+    url = f"https://newsapi.org/v2/top-headlines?category=business&language=en&pageSize={limit}"
+    req = urllib.request.Request(url, headers={**_UA, "X-Api-Key": key})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(net.read(resp, _MAX_FEED_BYTES))
     out = []
     for a in data.get("articles", []):
         title, link = _plain(a.get("title")), _http_url(a.get("url"))

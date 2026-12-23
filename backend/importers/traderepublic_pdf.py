@@ -14,7 +14,6 @@ traderepublic_csv.convert, so either file can be uploaded.
 
 from __future__ import annotations
 
-import io
 import json
 import re
 import sys
@@ -40,6 +39,9 @@ _SAVINGS = re.compile(rf"(Savings plan|Sparplan|Spaarplan|Saveback|Round ?up).*?
                       rf"(?:quantity|Anzahl|aantal|quantité|Stück)\s*:?\s*([\d.,]+)", re.I)
 _DIVIDEND = re.compile(rf"(Dividend|Dividende|Distribution|Ausschüttung).*?({_ISIN})", re.I)
 _MONEY = re.compile(r"^-?[\d.]+,\d{2}$")
+# A booking's text is a line or two. Only this much is searched: on a made-up
+# row of 30,000 characters the patterns above took more than 8 s.
+_MAX_TEXT = 600
 _FOOTER_WORDS = ("Aangemaakt", "Erstellt", "Created", "Pagina", "Seite", "Page")
 
 
@@ -114,10 +116,9 @@ def _rows(pdf) -> list[dict]:
 
 def convert(source) -> tuple[dict, dict, dict]:
     """PDF (path or bytes) -> (trades_json, income_json, report)."""
-    import pdfplumber
+    from .pdf_limits import open_pdf     # pdfplumber, with limits on what a file may unpack to
 
-    stream = io.BytesIO(source) if isinstance(source, (bytes, bytearray)) else source
-    with pdfplumber.open(stream) as pdf:
+    with open_pdf(source) as pdf:
         rows = _rows(pdf)
     if not rows:
         raise ValueError("No bookings found — is this the Trade Republic account statement PDF?")
@@ -141,7 +142,7 @@ def convert(source) -> tuple[dict, dict, dict]:
                                 f"does not fit amount {amount:.2f}")
                 signed = amount if signed >= 0 else -amount
         balance = new_balance
-        text = r["text"]
+        text = r["text"][:_MAX_TEXT]
         m = _TRADE.search(text) or _SAVINGS.search(text)
         if m:
             word, isin, name, qty_tok = m.groups()

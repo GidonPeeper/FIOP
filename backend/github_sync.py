@@ -41,9 +41,12 @@ import time
 import urllib.error
 import urllib.request
 
+from . import net
+
 BRANCH = "data-sync"
 VAULT_PATH = "data/vault.enc"
 _API = "https://api.github.com"
+MAX_ANSWER = 200_000_000     # bytes read of one answer (GitHub serves files up to 100 MB)
 PULL_RETRY_SECONDS = 60
 PUSH_RETRY_SECONDS = (10, 30, 60)
 
@@ -111,9 +114,10 @@ def _req(path: str, method: str = "GET", body: dict | None = None):
         data=json.dumps(body).encode() if body is not None else None,
         headers={"Authorization": f"Bearer {_token()}",
                  "Accept": "application/vnd.github+json",
-                 "User-Agent": "stock-overview"})
+                 "User-Agent": "fiop"})
+    # (a redirect to another host never gets the token: backend/net.py)
     with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
+        raw = net.read(r, MAX_ANSWER)
         return json.loads(raw) if raw.strip() else {}   # DELETE answers 204, no body
 
 

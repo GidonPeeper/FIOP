@@ -25,20 +25,17 @@ from .base import Holding
 from .. import degiro_lang as lang
 from ..degiro_lang import Numbers
 from ..fx import to_eur
-from ..instruments import TICKERS, prefetch, price_currency, ticker_for
+from ..instruments import prefetch, price_currency, ticker_for
 from ..positions import Trade, compute_positions
 
 from ..datafiles import resolve as _resolve_data
 
-from ..datafiles import DATA_DIR
+from ..datafiles import UnusableNumber
 
 
 def _csv_file() -> Path:
     """Real statement wherever it's mounted (data/, root, /etc/secrets), else sample."""
     return _resolve_data("degiro_account.csv")[0]
-
-# ISIN -> yfinance ticker (shared table in backend/instruments.py). "" => no live price.
-TICKER = TICKERS
 
 # Row wording (buys/sells, corporate actions) and number formats live in
 # backend/degiro_lang.py, for every statement language the app reads.
@@ -242,6 +239,15 @@ def check_statement(text: str, pdf: bool = False) -> dict:
                              f"(it reads {lang.NAMES}). Try the CSV export instead.")
         raise ValueError("That DEGIRO statement has no rows. " + how)
     fills = [r for r in data if lang.fill(r[5])]
+    for r in data:      # "nan", "inf" or "1e999" as an amount: refused, with the number named
+        f = lang.fill(r[5])
+        for cell in (r[6], r[8], r[10]) + ((f.qty, f.price or "") if f else ()):
+            try:
+                lang.to_float(cell, ",")
+            except UnusableNumber:
+                raise
+            except ValueError:
+                pass    # a cell that is not a number at all: as before, left to the reader
     if not fills:
         odd = next((r[5] for r in data if lang.looks_like_fill(r[5]) and not lang.find_fill(r[5])), None)
         if odd:

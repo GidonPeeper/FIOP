@@ -187,7 +187,7 @@ _BAD_LOGIN = ("Trade Republic did not accept that phone number and PIN. Check bo
 _WAF_MESSAGE = ("Trade Republic's bot protection blocked the sign-in. Try again later.")
 _V1_NEEDS_BROWSER = ("The sign-in with a 4-digit code needs a browser token that this app cannot "
                      "make by itself. Install Playwright (pip install playwright && playwright "
-                     "install chromium) or set TR_WAF_TOKEN, see the README.")
+                     "install chromium) or set TR_WAF_TOKEN.")
 # Answers that mean "this route is refused" (not "wrong PIN"): try the v1 route.
 _V2_REFUSED = {404, 405, 410, "BLOCKED", "MOBILE_APP_VERSION_NOT_SUPPORTED", "CLIENT_VERSION_OUTDATED"}
 

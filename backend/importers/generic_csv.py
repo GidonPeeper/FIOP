@@ -23,7 +23,8 @@ import json
 import re
 import sys
 
-from ..instruments import TICKERS, is_valid_isin, price_currency, ticker_for
+from ..datafiles import usable_number
+from ..instruments import is_valid_isin, price_currency, ticker_for
 
 FIELDS = ("symbol", "isin", "name", "quantity", "cost", "value", "price", "currency")
 
@@ -125,8 +126,16 @@ def decode(content: bytes) -> str:
     return content.decode("latin-1")
 
 
+_SNIFF_CHARS = 8000     # Python's sniffer slows down steeply on long text: 60,000 odd characters took 7 s
+
+
 def _delimiter(text: str) -> str:
-    sample = "\n".join(text.splitlines()[:30])
+    lines: list[str] = []
+    for line in text[:_SNIFF_CHARS * 4].splitlines()[:30]:      # whole lines, up to about 8,000 characters
+        if lines and sum(map(len, lines)) + len(line) > _SNIFF_CHARS:
+            break
+        lines.append(line[:_SNIFF_CHARS])
+    sample = "\n".join(lines)
     try:
         return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
     except csv.Error:
@@ -149,7 +158,11 @@ def read_table(content: bytes) -> tuple[list[str], list[list[str]], str]:
     "Account: ..." above the table are skipped)."""
     text = decode(content)
     delim = _delimiter(text)
-    rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
+    try:
+        rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
+    except csv.Error:       # most often one "cell" of more than 131,072 characters
+        raise ValueError("That file has a line far longer than a positions file has, or is not a "
+                         "table. Export the positions as CSV again and upload that.") from None
     rows = [[c.strip() for c in r] for r in rows if any(c.strip() for c in r)]
     if not rows:
         raise ValueError("The file is empty.")
@@ -239,6 +252,8 @@ def number(s: str, decimal_comma: bool = False) -> float | None:
     try:
         v = float(s)
     except ValueError:
+        return None
+    if not usable_number(v):            # "1e999": no number at all
         return None
     return -abs(v) if neg else v
 

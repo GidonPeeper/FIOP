@@ -12,7 +12,6 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 from .datafiles import DATA_DIR as _DATA_DIR
 CACHE_FILE = _DATA_DIR / "sectors.json"

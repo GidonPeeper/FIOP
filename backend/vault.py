@@ -1,13 +1,13 @@
-"""Encrypted data vault — ships private statement files inside a public repo.
+"""The encrypted copy of your data files.
 
-The problem: the repo is public (no plaintext personal data allowed), and free
-hosting has an ephemeral disk (uploads vanish whenever the service restarts).
-The fix: the private data files are encrypted into `data/vault.enc` (committed —
-it's ciphertext) and decrypted on boot with a key derived from an env secret
-that already lives on the host (DATA_KEY if set, else DASHBOARD_SECRET). The
-key never enters the repository.
+Free hosting has a disk that is wiped whenever the service restarts. So the
+data files are encrypted into one file, `data/vault.enc`. backend/github_sync.py
+saves that file to a private GitHub repository and reads it back at start-up;
+it never saves to a public one. The key is derived from a secret that lives
+only on the host (DATA_KEY if set, else DASHBOARD_SECRET) and is never part of
+any repository.
 
-Re-encrypt after updating statements:  .venv/bin/python -m backend.vault
+Make the file by hand:  .venv/bin/python -m backend.vault
 """
 
 from __future__ import annotations

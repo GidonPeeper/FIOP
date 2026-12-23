@@ -59,7 +59,7 @@ from ..positions import Trade
 NAME = "Interactive Brokers"
 BASE_URL = os.getenv("IBKR_FLEX_URL",
                      "https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService")
-_HEADERS = {"User-Agent": "stock-overview/1.0 Python/3"}
+_HEADERS = {"User-Agent": "fiop/1.0 Python/3"}
 
 # Codes that mean "not ready yet, ask again shortly".
 RETRY_CODES = {"1001", "1004", "1005", "1006", "1007", "1008", "1009", "1018", "1019", "1021"}

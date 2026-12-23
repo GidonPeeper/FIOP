@@ -42,13 +42,13 @@ from concurrent.futures import TimeoutError as _Timeout
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import cache, clock, closes, fx, market, watch
+from . import cache, clock, closes, fx, instruments, market, watch
 from .prices import _number
 
 log = logging.getLogger("stock_overview.lookup")
 
 # A Yahoo symbol: AAPL, RMV.L, BRK-B, ^GSPC, EURUSD=X, BTC-EUR, M&M.NS, ES=F.
-_TICKER = re.compile(r"\^?[A-Z0-9][A-Z0-9.=&-]{0,23}")
+_TICKER = instruments.TICKER_SHAPE
 _ISIN = re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]")
 RANGES = ("1d", "5d", "1mo", "6mo", "1y", "5y")   # 1D, 1W, 1M, 6M, 1Y, 5Y (market._RANGES)
 

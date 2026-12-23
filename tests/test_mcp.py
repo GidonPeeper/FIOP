@@ -265,7 +265,7 @@ class HttpProtocolTest(unittest.TestCase):
         res = self.rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
                                       "clientInfo": {"name": "test", "version": "0"}})["result"]
         self.assertEqual(res["protocolVersion"], "2025-11-25")
-        self.assertEqual(res["serverInfo"]["name"], "stock-overview")
+        self.assertEqual(res["serverInfo"]["name"], "fiop")
         self.assertIn("tools", res["capabilities"])
         self.assertIn("sample_data", res["instructions"])
         r = self.post({"jsonrpc": "2.0", "method": "notifications/initialized"})
@@ -452,7 +452,7 @@ class StdioTest(unittest.TestCase):
             self.assertTrue("result" in m or "error" in m)
         by_id = {m["id"]: m for m in messages}
         self.assertEqual(set(by_id), {1, 2, 3})
-        self.assertEqual(by_id[1]["result"]["serverInfo"]["name"], "stock-overview")
+        self.assertEqual(by_id[1]["result"]["serverInfo"]["name"], "fiop")
         self.assertEqual({t["name"] for t in by_id[2]["result"]["tools"]}, TOOL_NAMES)
         self.assertFalse(by_id[3]["result"].get("isError"), by_id[3])
         self.assertNotIn(b"NOISE", out)

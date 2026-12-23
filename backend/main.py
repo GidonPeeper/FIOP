@@ -12,6 +12,7 @@ Open: http://127.0.0.1:8000
 
 from __future__ import annotations
 
+import csv
 import errno
 import functools
 import ipaddress
@@ -784,13 +785,13 @@ def sparklines() -> dict[str, list[float]]:
 @app.get("/api/news/{ticker}")
 def news(ticker: str) -> list[dict]:
     """Recent headlines for one holding (used in the detail view)."""
-    return market.news(ticker)
+    return market.news(ticker) if instruments.is_ticker(ticker) else []     # other text never goes to Yahoo
 
 
 @app.get("/api/ticker_history/{ticker}")
 def ticker_history(ticker: str, range: str = "1mo") -> list[float]:
     """Price history for the detail-sheet chart at a chosen range."""
-    return market.ticker_history(ticker, range)
+    return market.ticker_history(ticker, range) if instruments.is_ticker(ticker) else []
 
 
 @app.get("/api/quote/{ticker}")
@@ -841,6 +842,7 @@ def datastatus() -> dict:
     out["_mcp"] = {"dir": str(datafiles.ROOT) if own_computer and not app_exe else None,
                    "python": sys.executable if own_computer and not app_exe else None,
                    "app": sys.executable if app_exe else None,
+                   "no_p": sys.version_info < (3, 11),      # Python 3.10 has no -P
                    "url_on": bool(os.getenv("MCP_TOKEN"))}
     return out
 
@@ -872,7 +874,7 @@ def backup_download():
     except backup.BackupError as e:
         raise HTTPException(404, str(e))
     backup.mark_downloaded()
-    name = f"stock-overview-backup-{time.strftime('%Y-%m-%d')}.zip"
+    name = f"fiop-backup-{time.strftime('%Y-%m-%d')}.zip"
     return Response(blob, media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
@@ -927,6 +929,14 @@ def _currency_code(text: str) -> str:
     return code
 
 
+def _plain_amounts(*amounts: float) -> None:
+    """Amounts typed in a form. "nan", "inf" and "1e999" pass as numbers, and
+    one of them saved turns every total it is added to into a dash."""
+    if not all(datafiles.usable_number(a) for a in amounts):
+        raise HTTPException(400, "One of the amounts is not a number the app can use. "
+                                 "Type it in digits, for example 1250.50.")
+
+
 @app.post("/api/cash")
 @_one_save_at_a_time
 def cash_upsert(name: str = Form(...), institution: str = Form(""),
@@ -934,6 +944,7 @@ def cash_upsert(name: str = Form(...), institution: str = Form(""),
                 type: str = Form("cash"), rate: float = Form(0)) -> dict:
     if not name.strip():
         raise HTTPException(400, "Fill in the account name.")
+    _plain_amounts(balance, rate)
     out = cash.upsert(name, institution, balance, _currency_code(currency), type, rate)
     github_sync.push_vault_async()
     return out
@@ -1010,21 +1021,23 @@ def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
                 if not trades["trades"] and not income_["income"]:
                     raise HTTPException(400, "No trades or payouts found in that PDF. Upload the account statement from "
                                              "the Trade Republic app: Profile → Account statements.")
+                datafiles.check_numbers([trades, income_])
                 datafiles.save_file("trades_trade_republic.json", _json.dumps(trades, indent=1).encode())
                 datafiles.save_file("income_trade_republic.json", _json.dumps(income_, indent=1).encode())
             elif traderepublic_csv.looks_like(text):
                 trades, income_, report = traderepublic_csv.convert(text)
+                datafiles.check_numbers([trades, income_])
                 datafiles.save_file("trades_trade_republic.json", _json.dumps(trades, indent=1).encode())
                 datafiles.save_file("income_trade_republic.json", _json.dumps(income_, indent=1).encode())
             else:
-                if "trades" not in _loads_or_400(text, _NOT_TR):
+                if "trades" not in _loads_or_400(text, _NOT_TR, ("trades",)):
                     raise HTTPException(400, _NOT_TR)
                 datafiles.save_upload("trade_republic", content)
         elif kind == "tr_income":
             wrong = ('That is not a Trade Republic dividends file: it must be JSON with an "income" '
                      'list, as data/income_trade_republic.sample.json. Most people do not need this: '
                      'the transaction export (CSV) already holds dividends and interest.')
-            if "income" not in _loads_or_400(text, wrong):
+            if "income" not in _loads_or_400(text, wrong, ("income",)):
                 raise HTTPException(400, wrong)
             datafiles.save_upload("tr_income", content)
         elif kind == "t212_statement" and (is_pdf or trading212_csv.looks_like(text)):
@@ -1038,10 +1051,12 @@ def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
             # joined to the statement already uploaded, never silently replacing it
             path, real = datafiles.resolve("trading212_statement.json")
             st, report = trading212_csv.combine(_json.loads(datafiles.read_text(path)) if real else None, st, report)
+            datafiles.check_numbers(st)
             datafiles.save_upload("t212_statement",
                                   _json.dumps(st, indent=1, ensure_ascii=False).encode())
         elif kind == "t212_statement":
-            if not {"positions", "trades"} & set(_loads_or_400(text, _NOT_T212)):
+            if not {"positions", "trades"} & set(_loads_or_400(
+                    text, _NOT_T212, ("trades", "positions", "dividends", "transactions"))):
                 raise HTTPException(400, _NOT_T212)
             datafiles.save_upload("t212_statement", content)
         else:
@@ -1050,6 +1065,10 @@ def upload_statement(kind: str, file: UploadFile = File(...)) -> dict:
         raise
     except ValueError as e:
         raise HTTPException(400, str(e))
+    except csv.Error:      # most often one "field" of more than 131,072 characters
+        raise HTTPException(400, "That file could not be read as a table: a line is far longer than a statement "
+                                 "has, or its line breaks are unusual. Download it again from your broker and "
+                                 "upload the new file.")
     # (the trendline rebuilds itself: trend.py notices the new trades)
     github_sync.push_vault_async()
     out = datafiles.status()
@@ -1096,15 +1115,24 @@ _NOT_T212 = ("That doesn't look like a Trading 212 statement. Upload the activit
              "History export (CSV): in Trading 212, Menu → History → Export.")
 
 
-def _loads_or_400(text: str, wrong_file: str) -> dict:
+def _loads_or_400(text: str, wrong_file: str, lists: tuple[str, ...] = ()) -> dict:
     """The upload as JSON (the app's own format, for hand-made files), or a
-    400 with `wrong_file`: it is then most likely another broker's file."""
+    400 with `wrong_file`: it is then most likely another broker's file.
+    Each key in `lists` must be a list of entries when present, and every
+    number one the app can add up (ValueError otherwise, shown as a 400)."""
     import json as _json
     try:
         payload = _json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):      # RecursionError: brackets nested thousands deep
         raise HTTPException(400, wrong_file)
-    return payload if isinstance(payload, dict) else {}
+    if not isinstance(payload, dict):
+        return {}
+    for key in lists:
+        rows = payload.get(key, [])
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise HTTPException(400, wrong_file)
+    datafiles.check_numbers(payload)
+    return payload
 
 
 # "Add an account": catalog, connected accounts, live connectors, CSV import,
@@ -1387,6 +1415,7 @@ def finances_upsert(kind: str, name: str = Form(...), balance: float = Form(0),
         raise HTTPException(404, "Unknown kind of entry. Reload the page and try again.")
     if not name.strip():
         raise HTTPException(400, "Fill in a name.")
+    _plain_amounts(balance, rate, monthly_payment, monthly_eur, pension_pct, employer_pct, value, paid)
     ccy = _currency_code(currency).upper()
     if kind == "loans":
         fields = {"balance": balance, "rate": rate, "monthly_payment": monthly_payment,
@@ -1428,7 +1457,9 @@ def watchlist_get() -> dict:
 @app.post("/api/watchlist")
 @_one_save_at_a_time
 def watchlist_add(ticker: str = Form(...), name: str = Form("")) -> dict:
-    out = watch.add(ticker.strip(), name.strip() or ticker.strip())
+    if not instruments.is_ticker(ticker):
+        raise HTTPException(400, "That is not a ticker. Search for the share and pick it from the list.")
+    out = watch.add(ticker.strip(), name.strip()[:120] or ticker.strip())
     github_sync.push_vault_async()
     return out
 
@@ -1452,7 +1483,7 @@ def search_tickers(q: str, kinds: str = "") -> list[dict]:
             return lookup.search(q)
         except lookup.QuoteError as e:
             raise HTTPException(e.status, str(e))
-    return watch.search(q.strip())
+    return watch.search(q.strip()[:64])
 
 
 @app.get("/api/hindsight")
@@ -1493,5 +1524,16 @@ def index(request: Request):
     return _page("index.html", request)
 
 
+class _Static(StaticFiles):
+    """The app's own files (scripts, icons, the chart library). The browser
+    may keep a copy but asks each time whether it changed, as for the pages
+    (_page): without this it could go on using an old script after an update."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
+
 # Static assets (icons, manifest, etc.). Mounted last so routes take precedence.
-app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+app.mount("/", _Static(directory=FRONTEND_DIR, html=True), name="frontend")

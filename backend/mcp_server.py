@@ -156,7 +156,7 @@ async def _preload(_server):
 
 
 server = MCPServer(
-    "stock-overview", title="Fiop", version="1.0.0",
+    "fiop", title="Fiop", version="1.0.0",
     instructions=INSTRUCTIONS, log_level="WARNING", lifespan=_preload,
     subscriptions=False,   # the tool list never changes: no long-lived listen streams
 )
@@ -186,7 +186,7 @@ for _fn in mcp_tools.TOOLS:
                            "and tax points worth a look.")
 def portfolio_review() -> str:
     return (
-        "Please review my investment portfolio with the stock-overview tools.\n"
+        "Please review my investment portfolio with the Fiop tools.\n"
         "1. get_data_status. If sample_data is true, tell me the review uses demo numbers.\n"
         "2. get_portfolio_summary.\n"
         "3. get_performance for period 'month' and for period 'year'.\n"
@@ -244,7 +244,7 @@ class _Endpoint:
         scheme, _, given = headers.get("authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not secrets.compare_digest(
                 given.strip().encode(), token.encode()):
-            challenge = 'Bearer realm="stock-overview"' + (', error="invalid_token"' if given else "")
+            challenge = 'Bearer realm="fiop"' + (', error="invalid_token"' if given else "")
             return await _error(401, "Missing or wrong bearer token",
                                 {"WWW-Authenticate": challenge})(scope, receive, send)
         if scope["method"] != "POST":

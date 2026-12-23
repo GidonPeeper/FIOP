@@ -41,7 +41,7 @@ class Routes:
         self.routes = routes
         self.calls = []
 
-    def __call__(self, url, headers=None, params=None, auth=None, timeout=None):
+    def __call__(self, url, headers=None, params=None, auth=None, timeout=None, allow_redirects=True):
         self.calls.append({"url": url, "headers": headers or {}, "params": params or {}})
         for key, value in self.routes.items():
             if key in url:

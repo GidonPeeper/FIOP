@@ -23,7 +23,6 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 TICKERS: dict[str, str] = {
     # --- equities ---
@@ -73,6 +72,16 @@ NAMES: dict[str, str] = {
     "IE00BJ38QD84": "SPDR Russell 2000 US Small Cap UCITS ETF",
     "US30233Q1085": "ExxonMobil Holdings Corp",
 }
+
+
+# What a ticker looks like to Yahoo Finance: AAPL, RMV.L, ^GSPC, EURUSD=X,
+# BTC-EUR. A ticker can come from a statement, a positions file or a broker;
+# text of any other shape is never put in a request (is_ticker).
+TICKER_SHAPE = re.compile(r"\^?[A-Z0-9][A-Z0-9.=&-]{0,23}")
+
+
+def is_ticker(text) -> bool:
+    return isinstance(text, str) and bool(TICKER_SHAPE.fullmatch(text.strip().upper()))
 
 
 from .datafiles import DATA_DIR as _DATA_DIR

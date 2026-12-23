@@ -12,7 +12,7 @@ currency the resulting cost basis and realized P/L come out in.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass

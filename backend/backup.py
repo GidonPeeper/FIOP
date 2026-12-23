@@ -144,7 +144,7 @@ def _check_content(name: str, data: bytes) -> None:
     if name.endswith(".json"):
         try:
             value = json.loads(data.decode("utf-8-sig"))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):    # RecursionError: nested thousands deep
             raise BackupError(f"{name} in the backup is damaged (not valid JSON). Nothing was changed.") from None
         if not isinstance(value, dict):
             raise BackupError(f"{name} in the backup is not what the app writes. Nothing was changed.")
@@ -158,7 +158,10 @@ def _check_content(name: str, data: bytes) -> None:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             raise BackupError(f"{name} in the backup is not readable text. Nothing was changed.") from None
-        head = next(csv.reader(io.StringIO(text)), [])
+        try:
+            head = next(csv.reader(io.StringIO(text)), [])
+        except csv.Error:       # one "cell" longer than any statement has
+            head = []
         if len(head) < 12:
             raise BackupError(f"{name} in the backup is not a DEGIRO account statement. Nothing was changed.")
 
