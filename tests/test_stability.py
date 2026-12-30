@@ -363,7 +363,7 @@ class SharedFailureTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 cache.get("k", fn, ttl=60)                     # within the hold: no new attempt
             self.assertEqual(fn.calls, 1)
-            time.sleep(0.06)
+            time.sleep(0.12)                                   # Windows clocks step in 16 ms
             with self.assertRaises(RuntimeError):
                 cache.get("k", fn, ttl=60)
             self.assertEqual(fn.calls, 2)
