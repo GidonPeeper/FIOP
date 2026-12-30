@@ -5,18 +5,9 @@ What changed for users, newest first. Downloads are on the
 
 ## Unreleased
 
-- A Trading 212 key set on the server (`.env` or your host's settings) can be
-  removed in Settings → Connected accounts.
-- Each section of the dashboard keeps your place. Back from Settings, you are
-  where you were. Tap the section you are on to go to its top.
-- On a phone, a link to a part of Settings (such as the check-up) now lands
-  there, also while the page is still loading.
-- When the check-up finds something, a small link at the top of the dashboard
-  and of Settings goes straight to it.
-- A refused Trading 212 key is listed once in the check-up, with a link to
-  Connected accounts.
+Nothing yet.
 
-## 0.4.0 (23 December 2026)
+## 0.4.0 (30 December 2026)
 
 Safety:
 
@@ -58,6 +49,16 @@ Other:
   name keeps working.
 - The backup download is called `fiop-backup`.
 - A statement file that cannot be read is named on the dashboard.
+- A Trading 212 key set on the server (`.env` or your host's settings) can be
+  removed in Settings → Connected accounts.
+- Each section of the dashboard keeps your place. Back from Settings, you are
+  where you were. Tap the section you are on to go to its top.
+- On a phone, a link to a part of Settings (such as the check-up) now lands
+  there, also while the page is still loading.
+- When the check-up finds something, a small link at the top of the dashboard
+  and of Settings goes straight to it.
+- A refused Trading 212 key is listed once in the check-up, with a link to
+  Connected accounts.
 - Pages are compressed once, and saving is faster on a host.
 - The documentation says what leaves your computer, which connectors exist
   and what the known limits are.
