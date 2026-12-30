@@ -1,11 +1,15 @@
-# Dependabot opens a pull request when a newer version is out: of the actions
-# the workflows use, of the container's base image, and of the Python
-# packages. The tests (.github/workflows/ci.yml) run on each one.
+# Dependabot opens a pull request when a newer version is out of the actions
+# the workflows use and of the container's base image. The tests
+# (.github/workflows/ci.yml) run on each one.
 #
-# Python packages: check that a pull request changes requirements.txt for
-# every system (the lines with "sys_platform" and "python_full_version" must
-# still be there). If not, make the file again by hand: MAINTAINING.md,
-# "dependencies".
+# Python packages: Dependabot cannot make requirements.txt for every system
+# and Python version (its pull requests broke Windows and Python 3.10 and
+# 3.11), so it opens none for ordinary updates. It still opens one when a
+# package has a known security problem. Take that as a signal and make the
+# files again by hand: MAINTAINING.md, "dependencies".
+#
+# Container: the image stays on Python 3.12, the version the app is run on.
+# Dependabot proposes newer builds of 3.12, not 3.13 and up.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -19,11 +23,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0   # security updates only
     groups:
       python-packages:
         patterns: ["*"]

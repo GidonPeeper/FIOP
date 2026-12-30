@@ -118,8 +118,10 @@ Two files name the Python packages:
 `desktop/requirements.in` and `desktop/requirements.txt` are the same pair
 for building the downloadable app.
 
-Dependabot (`.github/dependabot.yml`) opens a pull request when newer versions
-are out, and the tests run on it. To do it by hand:
+Dependabot (`.github/dependabot.yml`) cannot make these files for every system,
+so it only opens a pull request when a package has a known security problem.
+Do not merge that pull request: make the files again by hand, about once a
+month and when Dependabot warns:
 
 1. Make both files again, with [uv](https://docs.astral.sh/uv/) (`pip install uv`):
 
