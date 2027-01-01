@@ -144,8 +144,9 @@ class ToolsTest(unittest.TestCase):
         self.assertNotIn("dashboard_card", everything)
 
     def test_performance_as_the_first_question(self):
-        """Sample data: the demo trendline exists even before any other tool ran."""
-        out = self.t.get_performance(period="year")
+        """Sample data: the demo trendline exists even before any other tool ran.
+        (Not "year": on 1 January this year is a single day.)"""
+        out = self.t.get_performance(period="last_12_months")
         self.assertNotIn("message", out)
         self.assertGreater(len(out["series"]), 2)
 

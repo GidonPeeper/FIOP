@@ -349,6 +349,10 @@
     .chart-sub{ min-height:46px; margin:-4px 0 8px; }
     .chart-sub .big{ font-size:var(--fs-2xl); font-weight:600; letter-spacing:-.02em; margin-right:8px; }
     .chart-sub .muted{ font-size:var(--fs-sm); }
+    .chart-sub .bench-sum{ font-size:var(--fs-sm); color:var(--muted); margin-top:4px; }
+    .chart-sub .bench-sum b{ color:var(--text); font-weight:600; }
+    .chart-sub .bench-sum b.pos{ color:var(--green); } .chart-sub .bench-sum b.neg{ color:var(--red); }
+    select.chip{ appearance:auto; padding-right:8px; }
     #chart-wrap{ height:270px; position:relative; }
     @media(max-width:640px){ #chart-wrap{ height:230px; } }
     .range-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
@@ -853,11 +857,16 @@
                 <button id="m-profit" class="active" onclick="setChartMode('profit')">Return</button>
                 <button id="m-value" onclick="setChartMode('value')">Value</button>
               </div>
+              <div class="seg" role="group" aria-label="Show amounts or percentages">
+                <button id="u-eur" class="active" onclick="setUnit('eur')" aria-label="Amounts">€</button>
+                <button id="u-pct" onclick="setUnit('pct')" aria-label="Percentages">%</button>
+              </div>
               <button class="info" data-help="h-chart" aria-expanded="false" aria-label="What does this chart show?"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.3-.9.7-.9 1.3"/><path d="M8 11.5v.1"/></svg></button>
             </div></div>
           <div class="help" id="h-chart" hidden>
-            <p><b>Return</b> is your total return on each day. <b>Value</b> is the market value of your investments; it also rises when you deposit money.</p>
-            <p><b>Compare</b> shows what the same contributions would be worth in the S&amp;P 500 (an index of 500 large US companies).</p>
+            <p><b>Return</b> is what you made: price gains, sales, dividends and interest, after fees. <b>Value</b> is the market value of your investments; it also rises when you put money in.</p>
+            <p><b>%</b> shows your return as a percentage. Money you put in or take out does not count as gain, so the figure compares fairly with an index (a time-weighted return).</p>
+            <p><b>Compare with</b> sets an index beside you. In <b>%</b>, it is the index's own change over the same time. In <b>€</b>, it is what the same money would have done: every time you bought, the same amount goes into the index, and every time you sold, it comes out. Each index is followed through an index fund that reinvests dividends, as your return counts them.</p>
             <p>The four figures below show your return today, week to date, month to date and year to date.</p>
           </div>
           <div id="chart-sub" class="chart-sub"></div>
@@ -871,7 +880,16 @@
               <button data-r="1y" onclick="setRange('1y')">1Y</button>
               <button data-r="all" class="active" onclick="setRange('all')">All</button>
             </div>
-            <button class="chip" id="bench-toggle" aria-pressed="false" onclick="toggleBench()">Compare with S&amp;P 500</button>
+            <select class="chip" id="bench-pick" aria-label="Compare with an index" onchange="setBench(this.value)">
+              <option value="">Compare with…</option>
+              <option value="sp500">S&amp;P 500</option>
+              <option value="world">MSCI World</option>
+              <option value="acwi">MSCI All Country World</option>
+              <option value="nasdaq">Nasdaq 100</option>
+              <option value="europe">STOXX Europe 600</option>
+              <option value="aex">AEX</option>
+              <option value="ftse">FTSE 100</option>
+            </select>
           </div>
         </div>
         <div class="sum-foot">
@@ -1449,7 +1467,7 @@
       loadPage(current);
     }
     let PORT,PROFIT,HISTORY=[],CLOSED,SPARKS={},CASH=null,PROJ=null,chartMode="profit",sortBy="value",allocBy="sector";
-    let chart,ac,dchart,incChart,detailTicker=null,detailRange="1mo",BENCH=null,benchmarkOn=false,chartRange="all",current="overview";
+    let chart,ac,dchart,incChart,detailTicker=null,detailRange="1mo",chartRange="all",current="overview";
     // Every API call: never waits for ever (a card that cannot load says so),
     // and a failure carries the server's reason ({"detail": "..."}) when there is one.
     async function fetchJSON(url,ms){
@@ -2670,8 +2688,29 @@
     document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeDetail(); });
 
     /* ---- performance chart (overview) ---- */
-    function setChartMode(m){ chartMode=m;
-      $("m-profit").classList.toggle("active",m==="profit"); $("m-value").classList.toggle("active",m==="value"); renderChart(); }
+    // € or %, and the index to compare with, are remembered on this device
+    const keep=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }, kept=(k,d)=>{ try{ return localStorage.getItem(k)??d; }catch(e){ return d; } };
+    let chartUnit=kept("so.unit","eur")==="pct"?"pct":"eur", benchKey=kept("so.bench",""), BENCHES={};
+    function syncChartButtons(){
+      $("m-profit").classList.toggle("active",chartMode==="profit"); $("m-value").classList.toggle("active",chartMode==="value");
+      $("u-eur").classList.toggle("active",chartUnit==="eur"); $("u-pct").classList.toggle("active",chartUnit==="pct");
+      $("u-eur").textContent=SYM[CUR]||"€";
+      if($("bench-pick").value!==benchKey) $("bench-pick").value=benchKey;
+      $("bench-pick").classList.toggle("active",!!benchKey);
+    }
+    function setChartMode(m){ chartMode=m; if(m==="value") chartUnit="eur";   // a value in % would count deposits as gain
+      keep("so.unit",chartUnit); syncChartButtons(); renderChart(); renderPeriods(); }
+    function setUnit(u){ chartUnit=u; if(u==="pct") chartMode="profit"; keep("so.unit",u); syncChartButtons(); renderChart(); renderPeriods(); }
+    function setBench(k){
+      benchKey=k in {sp500:1,world:1,acwi:1,nasdaq:1,europe:1,aex:1,ftse:1}?k:""; keep("so.bench",benchKey); syncChartButtons();
+      renderChart();
+    }
+    function loadBench(){
+      if(!benchKey||BENCHES[benchKey]) return;
+      const want=benchKey; BENCHES[want]={loading:true,points:{}};
+      fetchJSON("/api/benchmark?id="+want).then(b=>{ BENCHES[want]=b; if(benchKey===want) renderChart(); })
+        .catch(()=>{ BENCHES[want]={error:true,points:{}}; if(benchKey===want) renderChart(); });
+    }
     function setRange(r){ chartRange=r;
       document.querySelectorAll("#range-seg button").forEach(b=>b.classList.toggle("active",b.dataset.r===r)); renderChart(); }
     /* chart-range:start (tests/test_numbers.py runs this part) */
@@ -2696,6 +2735,28 @@
       if(!h.length) h=hist.slice(-1);
       return {h, all:!from||hist[0].day>from};
     }
+    // Your line in the chart's window h. pct: your time-weighted return (g,
+    // trend.growth) since the window's first point. Return in €: total return,
+    // counted from the window's first point unless the window is everything.
+    // Value: market value.
+    function ownSeries(h, mode, unit, all){
+      if(unit==="pct"){ const g0=h[0].g; return h.map(d=>d.g==null||!g0?null:(d.g/g0-1)*100); }
+      if(mode==="profit"){ const b=all?0:h[0].total_profit; return h.map(d=>d.total_profit-b); }
+      return h.map(d=>d.total_value);
+    }
+    // The index's line in the same window, from /api/benchmark points
+    // {day:[value of the same money, money in so far, index level]}. pct: the
+    // index's own change since the first point it has in the window. Return in
+    // €: what the same money made in it (value minus money in), from the same
+    // start as ownSeries. Value: what the same money would be worth.
+    function benchSeries(h, pts, mode, unit, all){
+      const f=h.map(d=>pts[d.day]).find(Boolean);
+      if(!f) return h.map(()=>null);
+      return h.map(d=>{ const b=pts[d.day]; if(!b) return null;
+        if(unit==="pct") return (b[2]/f[2]-1)*100;
+        if(mode==="profit") return (b[0]-b[1])-(all?0:f[0]-f[1]);
+        return b[0]; });
+    }
     /* chart-range:end */
     const fmtDay=(iso,withYear)=>new Date(iso+"T12:00:00").toLocaleDateString("en-GB",withYear?{month:"short",year:"numeric"}:{day:"numeric",month:"short"});
     let histLoaded=false;
@@ -2705,58 +2766,72 @@
         if(histLoaded) $("chart-sub").innerHTML='<div class="empty">The chart starts once your first trade is in. <a href="/settings#add-account">Add a broker account</a> or upload a statement.</div>';
         return;
       }
-      const profit=chartMode==="profit";
+      syncChartButtons(); loadBench();
+      const profit=chartMode==="profit", inPct=chartUnit==="pct";
       const {h, all}=chartWindow(HISTORY, rangeStart(chartRange));   // a range longer than your history = everything
-      const first=h[0], last=h[h.length-1], key=profit?"total_profit":"total_value";
-      const change=last[key]-first[key];
+      const first=h[0];
+      const own=ownSeries(h, chartMode, chartUnit, all), ownEnd=own[own.length-1];
+      const pctTxt=v=>v==null?"—":pct(v), amt=v=>signed(v);
       let big, label;
-      if(all){ big=profit?signed(last.total_profit):money(last.total_value);
+      if(inPct){ big=pctTxt(ownEnd); label=all?`return since ${dateGB(first.day)}`:`return since ${fmtDay(first.day,false)}`; }
+      else if(all){ big=profit?signed(ownEnd):money(ownEnd);
                label=profit?`total return since ${dateGB(first.day)}`:"current market value"; }
-      else { big=signed(change); label=(profit?"return":"change in value")+` since ${fmtDay(first.day,false)}`+(profit?"":" (includes deposits and withdrawals)"); }
-      const bigCls=profit||!all?cls(all?last.total_profit:change):"";
-      let note="";
-      if(benchmarkOn&&!profit&&BENCH&&!Object.keys(BENCH).length) note='<div class="tiny">The S&amp;P 500 comparison needs your own trade history, so it is not available for example data.</div>';
+      else { big=profit?signed(ownEnd):signed(h[h.length-1].total_value-first.total_value);
+             label=(profit?"return":"change in value")+` since ${fmtDay(first.day,false)}`+(profit?"":" (includes deposits and withdrawals)"); }
+      const bigCls=inPct||profit?cls(ownEnd||0):(all?"":cls(h[h.length-1].total_value-first.total_value));
+      // the index beside it
+      const B=benchKey?BENCHES[benchKey]:null, bName=B&&B.label?B.label:($("bench-pick").selectedOptions[0]||{}).textContent;
+      let bench=null, note="";
+      if(B&&B.demo) note=`<div class="tiny">The comparison needs your own trade history, so it is not available for example data.</div>`;
+      else if(B&&B.error) note=`<div class="tiny">Could not load ${esc(bName)} prices right now. Try again later.</div>`;
+      else if(B&&B.loading) note=`<div class="tiny">Loading ${esc(bName)}…</div>`;
+      else if(B&&B.points&&Object.keys(B.points).length){
+        bench=benchSeries(h, B.points, chartMode, chartUnit, all);
+        const bEnd=[...bench].reverse().find(v=>v!=null);
+        if(bEnd!=null&&ownEnd!=null){
+          const diff=ownEnd-bEnd, ahead=diff>=0;
+          let txt;
+          if(inPct) txt=`${esc(bName)}: <b class="num">${pct(bEnd)}</b> over the same time. You are <b class="num ${cls(diff)}">${Math.abs(diff).toFixed(1)} percentage points ${ahead?"ahead":"behind"}</b>.`;
+          else if(profit) txt=`The same money in the ${esc(bName)} would have made <b class="num">${amt(bEnd)}</b>. You made <b class="num ${cls(diff)}">${money0(Math.abs(diff))} ${ahead?"more":"less"}</b>.`;
+          else txt=`The same money in the ${esc(bName)} would be worth <b class="num">${money0(bEnd)}</b>, <b class="num ${cls(diff)}">${money0(Math.abs(diff))} ${ahead?"less":"more"}</b> than yours.`;
+          note=`<div class="bench-sum">${txt}</div>`;
+        }
+        if(bench.every(v=>v==null)) note=`<div class="tiny">${esc(bName)} has no prices for this period.</div>`;
+      }
       $("chart-sub").className="chart-sub";
       $("chart-sub").innerHTML=`<span class="big num ${bigCls}">${big}</span><span class="muted">${label}</span>${note}`;
       if(!window.Chart||current!=="overview") return;
       const DAY=864e5, xs=h.map(d=>Date.parse(d.day+"T12:00:00Z")/DAY);   // days on a true time axis
-      const vals=h.map(d=>cv(d[key])), pts=xs.map((x,i)=>({x,y:vals[i]}));
+      const conv=v=>v==null?null:(inPct?v:cv(v));
+      const pts=xs.map((x,i)=>({x,y:conv(own[i])}));
       const tc=chartColors();
-      const up=profit?(all?vals[vals.length-1]>=0:change>=0):true;
+      const up=(ownEnd||0)>=0;
       const color=profit?(up?tc.green:tc.red):tc.accent,ctx=$("chart");
       if(chart) chart.destroy();
       const g=color+"14";
-      const datasets=[{label:profit?"Return":"Value",data:pts,borderColor:color,backgroundColor:g,fill:"origin",tension:.15,pointRadius:0,pointHoverRadius:3,borderWidth:1.75}];
-      const showBench = !profit && benchmarkOn && BENCH && Object.keys(BENCH).length;
+      const showBench=!!(bench&&bench.some(v=>v!=null));
+      const datasets=[{label:showBench?"You":(profit?"Return":"Value"),data:pts,borderColor:color,backgroundColor:g,fill:showBench?false:"origin",tension:.15,pointRadius:0,pointHoverRadius:3,borderWidth:1.75,spanGaps:true}];
       if(showBench){
-        datasets.push({label:"S&P 500 (same contributions)",data:h.map((d,i)=>({x:xs[i],y:BENCH[d.day]==null?null:cv(BENCH[d.day])})),
-          borderColor:tc.accent2,borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false,tension:.15,spanGaps:true});
+        datasets.push({label:bName+(inPct?"":" (same money)"),data:xs.map((x,i)=>({x,y:conv(bench[i])})),
+          borderColor:tc.accent2,borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:3,fill:false,tension:.15,spanGaps:true});
       }
       const longRange=xs.length>1&&xs[xs.length-1]-xs[0]>400, dayOf=x=>new Date(x*DAY).toISOString().slice(0,10);
+      const yTick=inPct?(v=>(v<0?"−":"")+Math.abs(v).toLocaleString("en-GB",{maximumFractionDigits:1})+"%"):axisK;
+      const yLab=inPct?(v=>pct(v)):(v=>shown0(v));
       chart=new Chart(ctx,{type:"line",data:{datasets},
         options:{maintainAspectRatio:false,interaction:{intersect:false,mode:"index"},animation:{duration:300},
-          plugins:{legend:{display:!!showBench,align:"start",labels:{color:tc.legend,boxWidth:16,boxHeight:0,padding:16,font:{size:12}}},
+          plugins:{legend:{display:showBench,align:"start",labels:{color:tc.legend,boxWidth:16,boxHeight:0,padding:16,font:{size:12}}},
           tooltip:{callbacks:{title:i=>dateGB(dayOf(i[0].parsed.x)),
-                              label:c=>c.dataset.label+" "+shown0(c.parsed.y)}}},
+                              label:c=>c.dataset.label+" "+yLab(c.parsed.y)}}},
           scales:{x:{type:"linear",min:xs[0],max:xs[xs.length-1],ticks:{color:tc.tick,maxTicksLimit:6,maxRotation:0,font:{size:11},callback:v=>fmtDay(dayOf(v),longRange)},grid:{display:false}},
-            y:{border:{display:false},ticks:{color:tc.tick,font:{size:11},maxTicksLimit:6,callback:axisK},grid:{color:tc.grid}}}}});
-    }
-    function toggleBench(){
-      benchmarkOn=!benchmarkOn;
-      $("bench-toggle").classList.toggle("active",benchmarkOn); $("bench-toggle").setAttribute("aria-pressed",String(benchmarkOn));
-      if(benchmarkOn){
-        chartMode="value";
-        $("m-profit").classList.remove("active");
-        $("m-value").classList.add("active");
-        if(!BENCH){ fetchJSON("/api/benchmark").then(b=>{ BENCH=b; renderChart(); }).catch(()=>{ BENCH={}; renderChart(); }); return; }
-      }
-      renderChart();
+            y:{border:{display:false},ticks:{color:tc.tick,font:{size:11},maxTicksLimit:6,callback:yTick},grid:{color:tc.grid}}}}});
     }
     function renderPeriods(){
       const el=$("period-stats"),p=PROFIT?PROFIT.periods:{};
       const noLive=PORT.holdings.length&&!PORT.holdings.some(h=>h.daily_eur!=null)&&(PORT.quotes||{}).unpriced;
-      const items=[["Today",noLive?null:PORT.totals.daily]]; [["Week to date","week"],["Month to date","month"],["Year to date","year"]].forEach(([lab,k])=>items.push([lab,p[k]===undefined?null:p[k]]));
-      el.innerHTML=items.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v num ${v==null?'flat':cls(v)}">${v==null?'—':signed(v)}</div></div>`).join("");
+      const inPct=chartUnit==="pct", pp=PROFIT&&PROFIT.periods_pct||{};
+      const items=[["Today",noLive?null:(inPct?PORT.totals.daily_pct:PORT.totals.daily)]]; [["Week to date","week"],["Month to date","month"],["Year to date","year"]].forEach(([lab,k])=>{ const v=inPct?(pp[k]===null?items[0][1]:pp[k]):p[k]; items.push([lab,v===undefined?null:v]); });
+      el.innerHTML=items.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v num ${v==null?'flat':cls(v)}">${v==null?'—':(inPct?pct(v):signed(v))}</div></div>`).join("");
       $("period-note").textContent="Return for each period: unrealised and realised gains, dividends and interest, net of fees. Deposits and withdrawals are excluded. Today is measured from each market's open, so a holding shows no change until its market opens."+(PROFIT&&PROFIT.coverage_pct<100?` ${100-PROFIT.coverage_pct}% of your holdings have no price history and are counted at cost.`:"");
     }
     const hhmm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});

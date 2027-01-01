@@ -743,6 +743,7 @@ def profit() -> dict:
     shown = period["periods"]
     period["price_move"] = {k: shown.get(k) for k in ("week", "month", "year")}
     shown.update(periods.from_history(hist, clock.period_starts(today), today, shown.get("today")))
+    period["periods_pct"] = periods.pct_from_history(hist, clock.period_starts(today), today)
     period.setdefault("starts", {k: v.isoformat() for k, v in clock.period_starts(today).items()})
     return {
         "unrealized": round(unrealized, 2),
@@ -766,7 +767,9 @@ def _history() -> list[dict]:
 
 @app.get("/api/history")
 def history() -> list[dict]:
-    return _history()
+    """The chart's points, each with `g`: your return as a growth factor
+    (trend.growth), for the chart's percentage view."""
+    return trend.with_growth(_history())
 
 
 @app.get("/api/indices")
@@ -1507,13 +1510,20 @@ def export_holdings():
 
 
 @app.get("/api/benchmark")
-def benchmark() -> dict[str, float]:
-    """Money-weighted S&P 500 comparison: what the portfolio would be worth today
-    if every euro put in (or taken out) had gone into the S&P 500 instead, valued
-    on each day of the chart. Directly comparable to the portfolio value curve."""
+def benchmark(id: str = "sp500") -> dict:
+    """Your portfolio set beside an index (trend.BENCHMARKS): per chart day,
+    what the same money would be worth in it, the money put in so far, and
+    the index level for its own percentage change. Empty points for example
+    data, which has no trades to copy."""
+    if id not in trend.BENCHMARKS:
+        raise HTTPException(status_code=404, detail="Unknown index")
     if _demo():
-        return {}
-    return trend.benchmark(_history())
+        return {**trend.compare([], id), "demo": True}
+    try:
+        return trend.compare(_history(), id)
+    except Exception:
+        logging.getLogger("stock_overview").warning("benchmark %s failed", id, exc_info=True)
+        return {**trend.compare([], id), "error": True}
 
 
 # Serve the dashboard explicitly at "/" (as the login page is) rather than

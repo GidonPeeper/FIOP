@@ -188,6 +188,33 @@ def from_history(hist: list[dict], starts: dict[str, date], today: date,
     return out
 
 
+def pct_from_history(hist: list[dict], starts: dict[str, date], today: date) -> dict[str, float | None]:
+    """The same periods as from_history(), as a percentage: your
+    time-weighted return since the last close before the period began
+    (trend.growth), so money put in or taken out does not count as gain.
+    None for a period that begins today: the dashboard shows today's change
+    for it, as from_history() does."""
+    from .trend import growth
+
+    out: dict[str, float | None] = {}
+    if len(hist) < 2:
+        return {k: None for k in starts if k != "today"}
+    g = growth(hist)
+    for name, start in starts.items():
+        if name == "today":
+            continue
+        if start >= today:
+            out[name] = None
+            continue
+        iso, base = start.isoformat(), 1.0
+        for p, gi in zip(hist, g):
+            if p["day"] >= iso:
+                break
+            base = gi
+        out[name] = round((g[-1] / base - 1) * 100, 2) if base else None
+    return out
+
+
 def _closes(tickers: list[str]) -> dict[str, list[tuple[date, float]]]:
     """{ticker: [(exchange date, close)] over the last ~13 months}, oldest
     first. Closes are split-adjusted (today's share count) but not dividend-

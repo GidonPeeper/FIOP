@@ -309,3 +309,123 @@ def benchmark(hist: list[dict]) -> dict[str, float]:
         if sp:
             out[day] = round(units * sp, 2)
     return out
+
+
+# ------------------------------------------------- compare with an index
+# Each index is followed through an index fund that reinvests its dividends
+# (Yahoo's dividend-adjusted closes), so it is measured the way your own return
+# is: price gains plus dividends. A fund costs a little (0.07-0.3% a year);
+# a bare index level (^GSPC) leaves dividends out and would flatter you.
+BENCHMARKS: dict[str, dict] = {
+    "sp500":  {"label": "S&P 500", "symbol": "SXR8.DE",
+               "fund": "iShares Core S&P 500 (Acc)", "about": "500 large US companies"},
+    "world":  {"label": "MSCI World", "symbol": "EUNL.DE",
+               "fund": "iShares Core MSCI World (Acc)", "about": "about 1,400 companies in 23 rich countries"},
+    "acwi":   {"label": "MSCI All Country World", "symbol": "IUSQ.DE",
+               "fund": "iShares MSCI ACWI (Acc)", "about": "rich and emerging countries together"},
+    "nasdaq": {"label": "Nasdaq 100", "symbol": "SXRV.DE",
+               "fund": "iShares Nasdaq 100 (Acc)", "about": "100 large US companies, mostly tech"},
+    "europe": {"label": "STOXX Europe 600", "symbol": "EXSA.DE",
+               "fund": "iShares STOXX Europe 600", "about": "600 companies across Europe"},
+    "aex":    {"label": "AEX", "symbol": "IAEX.AS",
+               "fund": "iShares AEX", "about": "25 large Dutch companies"},
+    "ftse":   {"label": "FTSE 100", "symbol": "ISF.L",
+               "fund": "iShares Core FTSE 100", "about": "100 large UK companies"},
+}
+
+
+def growth(hist: list[dict]) -> list[float]:
+    """Your return as a growth factor per point, 1.0 at the first point
+    (time-weighted): money put in or taken out does not move it, so it can be
+    set beside an index. Each step is the profit made between two points
+    divided by what was invested at the start of the step, plus half of the
+    money that came in or went out during it (modified Dietz). Money in or out
+    = change in cost minus change in realized profit: a sale takes out its
+    cost plus its gain."""
+    out: list[float] = []
+    g = 1.0
+    for i, p in enumerate(hist):
+        if i:
+            q = hist[i - 1]
+            flow = (p.get("total_cost", 0) - q.get("total_cost", 0)) - (p.get("realized", 0) - q.get("realized", 0))
+            base = q.get("total_value", 0) + 0.5 * flow
+            made = p.get("total_profit", 0) - q.get("total_profit", 0)
+            r = made / base if base > 1 else 0.0
+            g *= 1 + max(r, -0.99)
+        out.append(round(g, 6))
+    return out
+
+
+def with_growth(hist: list[dict]) -> list[dict]:
+    """The points with `g`, the growth factor from growth(), added (copies)."""
+    return [dict(p, g=g) for p, g in zip(hist, growth(hist))]
+
+
+def _levels(key: str, start: str) -> dict[str, float]:
+    """{day: the index fund's dividend-adjusted close in euros}, at each
+    day's exchange rate. Holidays carry the last close."""
+    import pandas as pd
+    import yfinance as yf
+
+    b = BENCHMARKS[key]
+    tk = b["symbol"]
+    ccy = price_currency(tk)
+    syms = [tk] + ([f"EUR{ccy}=X"] if ccy != "EUR" else [])
+    data = yf.download(syms, start=start, interval="1d", auto_adjust=True, progress=False)["Close"]
+    if not hasattr(data, "columns"):
+        data = data.to_frame(tk)
+    data = data.sort_index().ffill()
+    if tk not in data.columns or not data[tk].notna().any():
+        raise ValueError(f"no prices for {tk}")
+    rate = (1.0 / data[f"EUR{ccy}=X"]) if ccy != "EUR" else pd.Series(1.0, index=data.index)
+    lvl = (data[tk] * quote_scale(tk) * rate).dropna()
+    return {ts.date().isoformat(): round(float(v), 6) for ts, v in lvl.items()}
+
+
+def levels(key: str, start: str) -> dict[str, float]:
+    return cache.get(f"trend.levels:{key}:{start[:7]}", lambda: _levels(key, start[:7] + "-01"),
+                     ttl=6 * 3600, stale=7 * 24 * 3600, data=False)
+
+
+def compare(hist: list[dict], key: str, lv: dict[str, float] | None = None) -> dict:
+    """The chart's points set beside one index (BENCHMARKS), per day:
+    value = what the same money would be worth in the index (every buy bought
+    index units at that day's price, every sale sold them), invested = the
+    money put in so far minus the money taken out, level = the index in
+    euros, for its own percentage change."""
+    b = BENCHMARKS[key]
+    info = {"id": key, "label": b["label"], "fund": b["fund"], "about": b["about"], "points": {}}
+    if not hist:
+        return info
+    if lv is None:
+        lv = levels(key, hist[0]["day"])
+    if not lv:
+        return info
+    days = sorted(lv)
+    accts = _accounts()
+    events = sorted((t.when[:10], (1 if t.side == "BUY" else -1) * t.amount, t.currency)
+                    for ts in accts.values() for t in ts)
+
+    def in_eur(amount: float, ccy: str, day_fx: dict) -> float:
+        scale, c = fx.unit(ccy)
+        if c == "EUR":
+            return amount * scale
+        return amount * scale * day_fx[c] if c in day_fx else fx.to_eur(amount, ccy)
+
+    units = invested = 0.0
+    j = k = 0
+    last = None
+    for p in hist:
+        day = p["day"]
+        while k < len(days) and days[k] <= day:
+            last = lv[days[k]]
+            k += 1
+        if last is None:          # before the fund's first price: nothing to show yet
+            continue
+        while j < len(events) and events[j][0] <= day:
+            amt = in_eur(events[j][1], events[j][2], p.get("fx") or {})
+            units += amt / last
+            invested += amt
+            j += 1
+        info["points"][day] = [round(units * last, 2), round(invested, 2), last]
+    return info

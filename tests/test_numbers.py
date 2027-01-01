@@ -518,6 +518,27 @@ class ChartRangeTest(unittest.TestCase):
         w = self.run_js("2026-11-26T12:00:00", "all", days)
         self.assertEqual((w["first"], w["all"]), ("2026-01-01", True))
 
+    def run_series(self, js_call: str) -> list:
+        html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+        js = html[html.index("/* chart-range:start"):html.index("/* chart-range:end */")] + f"""
+            const H=[{{day:"a",g:1.1,total_profit:100,total_value:1100}},{{day:"b",g:1.21,total_profit:210,total_value:1210}},
+                     {{day:"c",g:1.32,total_profit:320,total_value:1320}}];
+            const P={{a:[1000,1000,50],b:[1040,1000,52],c:[1100,1000,55]}};
+            console.log(JSON.stringify({js_call}.map(v=>v==null?null:Math.round(v*100)/100)));"""
+        out = subprocess.run([NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=30, env=NODE_ENV)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_percent_view_counts_from_the_first_point(self):
+        self.assertEqual(self.run_series('ownSeries(H,"profit","pct",true)'), [0, 10, 20])
+        self.assertEqual(self.run_series('benchSeries(H,P,"profit","pct",true)'), [0, 4, 10])
+
+    def test_return_in_euros_starts_at_zero_unless_the_range_is_everything(self):
+        self.assertEqual(self.run_series('ownSeries(H,"profit","eur",false)'), [0, 110, 220])
+        self.assertEqual(self.run_series('ownSeries(H,"profit","eur",true)'), [100, 210, 320])
+        self.assertEqual(self.run_series('benchSeries(H,P,"profit","eur",false)'), [0, 40, 100])
+        self.assertEqual(self.run_series('benchSeries(H,P,"value","eur",false)'), [1000, 1040, 1100])
+
     def test_just_after_midnight_uses_the_local_date(self):
         # 00:30 in Amsterdam on 26 Nov is still 25 Nov in UTC. 1W must count from
         # 19 Nov (the local date a week ago), not 18 Nov.

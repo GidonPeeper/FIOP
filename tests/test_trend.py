@@ -91,6 +91,56 @@ class TrendTest(unittest.TestCase):
         self.assertEqual(h[-1]["day"], clock.today().isoformat())
         self.assertEqual(h[-1]["total_profit"], 17.0)
 
+    def test_growth_ignores_money_put_in(self):
+        # 1000 in, +10% (1100); then 1000 more goes in at the close (cost 2000,
+        # value 2100): no gain that day; then +10% on 2100 (2310).
+        # Time-weighted: 1.1 * 1.0 * 1.1 = 1.21. Profit / money in would say 15.5%.
+        hist = [{"day": "d0", "total_value": 1000.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 0.0},
+                {"day": "d1", "total_value": 1100.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 100.0},
+                {"day": "d2", "total_value": 2100.0, "total_cost": 2000.0, "realized": 0.0, "total_profit": 100.0},
+                {"day": "d3", "total_value": 2310.0, "total_cost": 2000.0, "realized": 0.0, "total_profit": 310.0}]
+        self.assertEqual(trend.growth(hist), [1.0, 1.1, 1.1, 1.21])
+
+    def test_growth_counts_a_sale_as_money_out(self):
+        # sell half (cost 500, gain 50, 550 out): profit stays 100, no gain that day
+        hist = [{"day": "d0", "total_value": 1000.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 0.0},
+                {"day": "d1", "total_value": 1100.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 100.0},
+                {"day": "d2", "total_value": 550.0, "total_cost": 500.0, "realized": 50.0, "total_profit": 100.0},
+                {"day": "d3", "total_value": 605.0, "total_cost": 500.0, "realized": 50.0, "total_profit": 155.0}]
+        self.assertEqual(trend.growth(hist), [1.0, 1.1, 1.1, 1.21])
+        self.assertEqual(trend.with_growth(hist)[3]["g"], 1.21)
+        self.assertNotIn("g", hist[3])                     # copies, the input is left alone
+
+    def test_period_percentages_from_the_close_before_the_period(self):
+        hist = [{"day": "2024-12-31", "total_value": 1000.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 0.0},
+                {"day": "2025-01-06", "total_value": 1100.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 100.0},
+                {"day": "2025-01-08", "total_value": 1210.0, "total_cost": 1000.0, "realized": 0.0, "total_profit": 210.0}]
+        out = periods.pct_from_history(hist, {"today": date(2025, 1, 8), "week": date(2025, 1, 7),
+                                              "year": date(2025, 1, 1)}, date(2025, 1, 8))
+        self.assertEqual(out, {"week": 10.0, "year": 21.0})
+        out = periods.pct_from_history(hist, {"month": date(2025, 1, 8)}, date(2025, 1, 8))
+        self.assertEqual(out, {"month": None})             # begins today: the dashboard shows today's change
+
+    def test_compare_puts_the_same_money_in_the_index(self):
+        hist = [{"day": "2024-01-02"}, {"day": "2024-01-03"}, {"day": "2024-01-04"}, {"day": "2024-01-05"}]
+        lv = {"2024-01-02": 100.0, "2024-01-03": 110.0, "2024-01-05": 121.0}   # 4 Jan: a holiday
+        with mock.patch.object(trend, "_accounts", return_value={
+                "A": [Trade("2024-01-02", "X", "X", "BUY", 1, 1000.0),
+                      Trade("2024-01-04", "X", "X", "SELL", 1, 550.0)]}):
+            c = trend.compare(hist, "sp500", lv)
+        self.assertEqual(c["label"], "S&P 500")
+        self.assertEqual(c["points"]["2024-01-02"], [1000.0, 1000.0, 100.0])
+        self.assertEqual(c["points"]["2024-01-03"], [1100.0, 1000.0, 110.0])
+        self.assertEqual(c["points"]["2024-01-04"], [550.0, 450.0, 110.0])   # 550 out at the last price
+        self.assertEqual(c["points"]["2024-01-05"], [605.0, 450.0, 121.0])
+
+    def test_compare_waits_for_the_first_index_price(self):
+        hist = [{"day": "2024-01-02"}, {"day": "2024-01-03"}]
+        with mock.patch.object(trend, "_accounts", return_value={
+                "A": [Trade("2024-01-02", "X", "X", "BUY", 1, 1000.0)]}):
+            c = trend.compare(hist, "world", {"2024-01-03": 50.0})
+        self.assertEqual(c["points"], {"2024-01-03": [1000.0, 1000.0, 50.0]})
+
     def test_benchmark_buys_index_units_on_trade_days(self):
         hist = [{"day": "2024-01-02", "sp": 100.0}, {"day": "2024-01-03", "sp": 110.0}]
         with mock.patch.object(trend, "_accounts", return_value={

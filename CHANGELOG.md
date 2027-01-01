@@ -5,7 +5,18 @@ What changed for users, newest first. Downloads are on the
 
 ## Unreleased
 
-Nothing yet.
+Performance chart:
+
+- A € / % switch. In %, your return leaves out money you put in or took
+  out, so it compares fairly with an index. The four period figures follow it.
+- Compare with seven indices: S&P 500, MSCI World, MSCI All Country World,
+  Nasdaq 100, STOXX Europe 600, AEX and FTSE 100. Your choice is remembered.
+- The comparison works with Return as well as Value, and a line under the
+  headline says how far ahead or behind you are.
+- The index now counts reinvested dividends, as your return does. Before, the
+  S&P 500 line left them out.
+- In Return, a shorter range (1M, 1Y) starts the line at zero, so it matches
+  the headline figure.
 
 ## 0.4.0 (30 December 2026)
 
